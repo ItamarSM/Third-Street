@@ -1,0 +1,54 @@
+# PLACEHOLDER: hand-written widths, not measured data. Every number below is a guess; edit by hand.
+#
+# How wide each preflop action goes, as a share of all hands (0 to 1), ranked by the hand
+# order in preflop_order.txt for the number of players dealt in. Used only when the strategy
+# table does not cover a spot. "raise" takes the top share of hands; "call" takes the next
+# share just below the raising hands (so callers rarely hold the very best hands). A limp is
+# a call with no raise before it. A check keeps every hand outside the raising share.
+#
+# Line form:  <players or *> <position or *> <raises before: 0, 1, 2 or 3 (= 3 or more)> <raise|call> <share>
+# For raise and for call separately, the most specific line wins: exact players and position,
+# then exact players, then exact position, then "* *". A line that sets only raise keeps the
+# default call. The "* * N raise" and "* * N call" lines are the required defaults.
+
+format preflop-widths 1
+softness 0.02            # each edge blends over 2% of hands on either side instead of a hard cut
+
+# --- nobody has raised yet (0 raises before) ---
+* * 0 raise 0.18         # default: opens with the top 18% of hands
+* * 0 call 0.06          # default: limps with the next 6% below its opening hands
+* UTG 0 raise 0.12       # UTG opens the top 12%
+* UTG+1 0 raise 0.13     # UTG+1 opens the top 13%
+* UTG+2 0 raise 0.14     # UTG+2 opens the top 14%
+* LJ 0 raise 0.16        # lojack opens the top 16%
+* HJ 0 raise 0.19        # hijack opens the top 19%
+* CO 0 raise 0.26        # cutoff opens the top 26%
+* BTN 0 raise 0.42       # button opens the top 42%
+* SB 0 raise 0.35        # small blind opens (or raises limpers) with the top 35%
+* SB 0 call 0.20         # small blind completes with the next 20%
+* BB 0 raise 0.15        # big blind raises limpers with the top 15% (a check keeps the rest)
+2 BTN 0 raise 0.80       # heads-up button opens the top 80%
+2 BTN 0 call 0.10        # heads-up button limps with the next 10%
+3 BTN 0 raise 0.50       # 3-handed button opens the top 50%
+
+# --- facing one raise (1 raise before) ---
+* * 1 raise 0.04         # default: 3-bets the top 4%
+* * 1 call 0.10          # default: calls an open with the next 10%
+* BTN 1 call 0.14        # button calls an open with the next 14%
+* SB 1 call 0.06         # small blind calls an open with the next 6% (out of position)
+* BB 1 raise 0.06        # big blind 3-bets the top 6%
+* BB 1 call 0.30         # big blind defends with the next 30% (it already has a blind in)
+2 BB 1 raise 0.12        # heads-up big blind 3-bets the top 12%
+2 BB 1 call 0.45         # heads-up big blind calls with the next 45%
+
+# --- facing a 3-bet (2 raises before) ---
+* * 2 raise 0.015        # default: 4-bets the top 1.5%
+* * 2 call 0.045         # default: calls a 3-bet with the next 4.5%
+2 * 2 raise 0.04         # heads-up: 4-bets the top 4%
+2 * 2 call 0.15          # heads-up: calls a 3-bet with the next 15%
+
+# --- facing a 4-bet or more (3 or more raises before) ---
+* * 3 raise 0.006        # default: raises again (usually all-in) with the top 0.6%
+* * 3 call 0.012         # default: calls with the next 1.2%
+2 * 3 raise 0.02         # heads-up: raises again with the top 2%
+2 * 3 call 0.04          # heads-up: calls with the next 4%

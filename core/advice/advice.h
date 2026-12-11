@@ -8,6 +8,7 @@
 
 #include "core/equity/equity.h"
 #include "core/opponent/opponent_stats.h"
+#include "core/ranges/range_data.h"
 #include "core/random.h"
 #include "core/state/events.h"
 #include "core/state/table_state.h"
@@ -74,8 +75,8 @@ struct AdviceParameters {
     double raiseMultiple = 3.0;        // raise to this many times the current bet
     double jamStackToPot = 1.0;        // go all-in instead when stack-to-pot ratio is at most this
     // Added to the equity needed to call a bet after the flop when an opponent's range is the
-    // "random" fallback: equity against any two cards is overstated, because players who bet
-    // after the flop rarely hold any two cards.
+    // "random" fallback (nothing could narrow it): equity against any two cards is overstated,
+    // because players who bet after the flop rarely hold any two cards.
     double randomRangeCallPenalty = 0.10;
 };
 
@@ -84,6 +85,11 @@ struct AdviceInput {
     std::span<const Event> events;  // the hand so far
     OpponentStats stats;            // unused until M8
     const StrategyTable* strategy = nullptr;  // optional
+    // Range estimation data (see range_estimate.h); each is optional. Without them opponents
+    // the strategy table does not cover keep the "random" fallback.
+    const PreflopOrder* preflopOrder = nullptr;
+    const PreflopWidths* preflopWidths = nullptr;
+    const PostflopActionModel* postflopModel = nullptr;
     EquityOptions equityOptions;
     AdviceParameters parameters;
     // Pick an action from the strategy table's mix at random (with the Rng) instead of the most

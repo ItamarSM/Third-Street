@@ -1,94 +1,220 @@
 #include "core/ranges/range_estimate.h"
 
+#include <algorithm>
 #include <map>
 
+#include "core/ranges/hand_groups.h"
 #include "core/state/replay.h"
 #include "core/state/rules.h"
+#include "core/strategy/hand_class.h"
 #include "core/strategy/history.h"
 
 namespace poker {
 
 namespace {
 
-enum class Observed { Check, Call, Raise, AllInRaise };
+constexpr double kEmptyShare = 1e-6;
 
-double frequencyOf(const StrategyLookup& r, Observed observed) {
+// What an opponent did, as the models see it.
+enum class Kind { Check, Call, Raise };
+
+struct Observation {
+    int seat;
+    Kind kind;
+    Chips added;      // chips the action put in
+    Chips potBefore;  // pot before the action
+    Chips toCall;     // what the seat faced
+};
+
+std::optional<Observation> observe(const HandState& s, const Event& event) {
+    int seat = -1;
+    std::optional<Kind> kind;
+    Chips to = 0;
+    if (const auto* e = std::get_if<Check>(&event)) { seat = e->seat; kind = Kind::Check; }
+    else if (const auto* e = std::get_if<Call>(&event)) { seat = e->seat; kind = Kind::Call; }
+    else if (const auto* e = std::get_if<Bet>(&event)) { seat = e->seat; kind = Kind::Raise; to = e->to; }
+    else if (const auto* e = std::get_if<Raise>(&event)) { seat = e->seat; kind = Kind::Raise; to = e->to; }
+    else if (const auto* e = std::get_if<AllIn>(&event)) { seat = e->seat; }
+    if (seat < 0 || seat >= s.config.seatCount || s.toAct != seat) return std::nullopt;
+    const SeatState& me = s.seat(seat);
+    const Chips maxTo = me.streetCommitted + me.stack;
+    if (std::holds_alternative<AllIn>(event)) {
+        kind = maxTo > s.currentBet ? Kind::Raise : Kind::Call;
+        to = maxTo;
+    }
+    const Chips toCall = s.amountToCall(seat);
+    const Chips added = *kind == Kind::Raise ? to - me.streetCommitted : *kind == Kind::Call ? toCall : 0;
+    return Observation{seat, *kind, added, s.pot(), toCall};
+}
+
+double frequencyOf(const StrategyLookup& r, Kind kind, bool allIn) {
     double f = 0.0;
     for (const ActionFrequency& a : r.actions) {
-        const bool match =
-            (observed == Observed::Check && a.action == StrategyAction::Check) ||
-            (observed == Observed::Call && a.action == StrategyAction::Call) ||
-            (observed == Observed::Raise && a.action == StrategyAction::Raise) ||
-            (observed == Observed::AllInRaise &&
-             (a.action == StrategyAction::Raise || a.action == StrategyAction::AllIn));
-        if (match) {
-            f += a.frequency;
-        }
+        const bool match = (kind == Kind::Check && a.action == StrategyAction::Check) ||
+                           (kind == Kind::Call && a.action == StrategyAction::Call) ||
+                           (kind == Kind::Raise && (a.action == StrategyAction::Raise ||
+                                                    (allIn && a.action == StrategyAction::AllIn)));
+        if (match) f += a.frequency;
     }
     return f;
 }
 
+// How much of the slice [from, to) of the hand order lies inside [lo, hi), with edges blended
+// linearly over `soft` on each side; measured at the slice's middle.
+double inBand(std::pair<double, double> slice, double lo, double hi, double soft) {
+    if (hi <= lo) return 0.0;
+    const double x = 0.5 * (slice.first + slice.second);
+    const auto ramp = [&](double edge) {  // 1 below the edge, 0 above, linear in between
+        if (soft <= 0.0) return x < edge ? 1.0 : 0.0;
+        return std::clamp((edge + soft - x) / (2.0 * soft), 0.0, 1.0);
+    };
+    const double below = ramp(hi);
+    const double aboveLo = lo <= 0.0 ? 1.0 : 1.0 - ramp(lo);
+    return std::clamp(below * aboveLo, 0.0, 1.0);
+}
+
 struct Estimate {
     Range range = Range::random();
-    bool acted = false;
-    bool missing = false;  // an action was not found in the table
+    std::vector<RangeStep> steps;
+    bool heuristic = false;
+    bool table = false;
+    std::optional<StrategySource> source;
+    bool placeholder = false;
 };
+
+// Multiplies every weight by `likelihood(combo)`; undoes the step if almost nothing is left.
+template <class F>
+void narrow(Estimate& est, std::size_t index, std::string model, std::string action, F&& likelihood) {
+    const double before = est.range.totalWeight();
+    Range next = est.range;
+    for (int c = 0; c < kComboCount; ++c) {
+        if (next.weight(c) > 0.0) next.setWeight(c, next.weight(c) * likelihood(c));
+    }
+    const double after = next.totalWeight();
+    const bool undo = before <= 0.0 || after < kEmptyShare * before;
+    if (!undo) est.range = next;
+    est.steps.push_back({index, std::move(model), std::move(action), undo ? 1.0 : after / before, undo});
+}
+
+std::string raiseName(int raisesBefore) {
+    switch (raisesBefore) {
+        case 0: return "open";
+        case 1: return "3bet";
+        case 2: return "4bet";
+        default: return "5bet";
+    }
+}
 
 }  // namespace
 
+std::string_view toString(RangeBasis basis) noexcept {
+    switch (basis) {
+        case RangeBasis::Table: return "table";
+        case RangeBasis::Heuristic: return "heuristic";
+        case RangeBasis::Fallback: return "fallback";
+    }
+    return "?";
+}
+
 std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::span<const Event> events,
-                                                  int heroSeat, const StrategyTable* strategy) {
+                                                  int heroSeat, const RangeModel& model) {
     const ReplayResult full = replay(table, events);
     std::map<int, Estimate> estimates;
-
-    if (strategy && !(full.conflict && !full.conflict->eventIndex)) {
+    if (!(full.conflict && !full.conflict->eventIndex)) {
         HandState s = startHand(table, full.state.overrides);
         const double bigBlind = static_cast<double>(table.config.stakes.bigBlind);
+        int raises = 0;  // preflop raises so far
+        std::optional<std::array<std::optional<HandGroup>, kComboCount>> groups;
+        std::size_t groupsBoard = 0;
+
         for (std::size_t i = 0; i < events.size(); ++i) {
             const Event& event = events[i];
-            if (std::holds_alternative<Board>(event)) {
-                break;
-            }
-            std::optional<Observed> observed;
-            int seat = -1;
-            if (const auto* e = std::get_if<Check>(&event)) {
-                seat = e->seat;
-                observed = Observed::Check;
-            } else if (const auto* e = std::get_if<Call>(&event)) {
-                seat = e->seat;
-                observed = Observed::Call;
-            } else if (const auto* e = std::get_if<Bet>(&event)) {
-                seat = e->seat;
-                observed = Observed::Raise;
-            } else if (const auto* e = std::get_if<Raise>(&event)) {
-                seat = e->seat;
-                observed = Observed::Raise;
-            } else if (const auto* e = std::get_if<AllIn>(&event)) {
-                seat = e->seat;
-                if (seat >= 0 && seat < s.config.seatCount) {
-                    const SeatState& me = s.seat(seat);
-                    observed = me.streetCommitted + me.stack > s.currentBet ? Observed::AllInRaise : Observed::Call;
+            const auto seen = observe(s, event);
+            if (seen && seen->seat != heroSeat && s.seat(seen->seat).position) {
+                Estimate& est = estimates[seen->seat];
+                const bool allIn = std::holds_alternative<AllIn>(event);
+                if (s.street == Street::Preflop) {
+                    const Position position = *s.seat(seen->seat).position;
+                    const double stackBB = static_cast<double>(s.startingEffectiveStack(seen->seat)) / bigBlind;
+                    const std::string history = preflopHistory(table, events, i);
+                    bool usedTable = false;
+                    if (model.strategy) {
+                        // The spot must cover every hand still in the range, or the table is not used.
+                        std::array<double, kComboCount> f{};
+                        bool covered = true;
+                        for (int c = 0; c < kComboCount && covered; ++c) {
+                            if (est.range.weight(c) == 0.0) continue;
+                            const auto r = model.strategy->lookup(
+                                {s.playersDealt, position, stackBB, history, {comboHigh(c), comboLow(c)}});
+                            if (!r) covered = false;
+                            else f[static_cast<std::size_t>(c)] = frequencyOf(*r, seen->kind, allIn);
+                        }
+                        if (covered) {
+                            usedTable = true;
+                            narrow(est, i, "strategy table",
+                                   seen->kind == Kind::Raise ? raiseName(raises) : seen->kind == Kind::Call ? "call" : "check",
+                                   [&](int c) { return f[static_cast<std::size_t>(c)]; });
+                            est.table = true;
+                            est.source = model.strategy->info().source;
+                            est.placeholder = est.placeholder || *est.source == StrategySource::Placeholder;
+                        }
+                    }
+                    if (!usedTable && model.order && model.widths) {
+                        const PreflopWidth w = model.widths->lookup(s.playersDealt, position, raises);
+                        const double soft = model.widths->softness();
+                        const int players = s.playersDealt;
+                        const auto bandFor = [&](int c, Kind kind) {
+                            const auto slice = model.order->slice(players, handClass(comboHigh(c), comboLow(c)));
+                            if (kind == Kind::Raise) return inBand(slice, 0.0, w.raise, soft);
+                            if (kind == Kind::Call) return inBand(slice, w.raise, w.raise + w.call, soft);
+                            return 1.0 - inBand(slice, 0.0, w.raise, soft);  // check: did not raise
+                        };
+                        const std::string name = seen->kind == Kind::Raise ? raiseName(raises)
+                                                 : seen->kind == Kind::Call ? (raises == 0 ? "limp" : "call")
+                                                                            : "check";
+                        narrow(est, i, "preflop widths", name, [&](int c) { return bandFor(c, seen->kind); });
+                        est.heuristic = true;
+                        est.placeholder = est.placeholder || model.widths->placeholder();
+                    }
+                } else if (model.postflop) {
+                    if (!groups || groupsBoard != s.board.size()) {
+                        groups = groupCombos(s.board, *model.postflop);
+                        groupsBoard = s.board.size();
+                    }
+                    const PostflopActionModel& pm = *model.postflop;
+                    const double pot = static_cast<double>(seen->potBefore);
+                    PostflopSituation situation = PostflopSituation::NoBet;
+                    if (seen->toCall > 0) {
+                        const double facedShare = static_cast<double>(seen->toCall) / std::max(1.0, pot - static_cast<double>(seen->toCall));
+                        situation = facedShare <= pm.smallBet() ? PostflopSituation::FacingSmall
+                                                                : PostflopSituation::FacingLarge;
+                    }
+                    PostflopAction action = PostflopAction::Check;
+                    std::string name = "check";
+                    if (seen->kind == Kind::Call) {
+                        action = PostflopAction::Call;
+                        name = "call";
+                    } else if (seen->kind == Kind::Raise) {
+                        if (situation == PostflopSituation::NoBet) {
+                            const bool small = static_cast<double>(seen->added) <= pm.smallBet() * pot;
+                            action = small ? PostflopAction::BetSmall : PostflopAction::BetLarge;
+                            name = small ? "bet_small" : "bet_large";
+                        } else {
+                            action = PostflopAction::Raise;
+                            name = "raise";
+                        }
+                    }
+                    const auto& g = *groups;
+                    narrow(est, i, "postflop likelihoods", name, [&](int c) {
+                        const auto group = g[static_cast<std::size_t>(c)];
+                        return group ? pm.likelihood(situation, action, *group) : 0.0;
+                    });
+                    est.heuristic = true;
+                    est.placeholder = est.placeholder || pm.placeholder();
                 }
             }
-            if (observed && seat != heroSeat && seat >= 0 && seat < s.config.seatCount &&
-                s.toAct == seat && s.seat(seat).position) {
-                Estimate& est = estimates[seat];
-                est.acted = true;
-                const std::string history = preflopHistory(table, events, i);
-                const double stackBB = static_cast<double>(s.startingEffectiveStack(seat)) / bigBlind;
-                for (int c = 0; c < kComboCount && !est.missing; ++c) {
-                    if (est.range.weight(c) == 0.0) {
-                        continue;
-                    }
-                    const SpotQuery q{s.playersDealt, *s.seat(seat).position, stackBB, history,
-                                      {comboHigh(c), comboLow(c)}};
-                    const auto r = strategy->lookup(q);
-                    if (!r) {
-                        est.missing = true;
-                    } else {
-                        est.range.setWeight(c, est.range.weight(c) * frequencyOf(*r, *observed));
-                    }
-                }
+            if (s.street == Street::Preflop && seen && seen->kind == Kind::Raise) {
+                ++raises;
             }
             if (applyEvent(s, event)) {
                 break;  // illegal from here on
@@ -99,17 +225,16 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
     std::vector<OpponentRange> out;
     const HandState& end = full.state;
     for (int seat = 0; seat < end.config.seatCount; ++seat) {
-        if (seat == heroSeat || !end.seat(seat).dealtIn || end.seat(seat).folded) {
+        if (seat == heroSeat || !end.seat(seat).dealtIn || end.seat(seat).folded) continue;
+        const auto it = estimates.find(seat);
+        if (it == estimates.end() || it->second.steps.empty()) {
+            out.push_back({seat, Range::random(), RangeBasis::Fallback, std::nullopt, false, {}});
             continue;
         }
-        const auto it = estimates.find(seat);
-        const bool usable = it != estimates.end() && it->second.acted && !it->second.missing &&
-                            !it->second.range.empty();
-        if (usable) {
-            out.push_back({seat, it->second.range, true, strategy->info().source});
-        } else {
-            out.push_back({seat, Range::random(), false, std::nullopt});
-        }
+        const Estimate& e = it->second;
+        const bool undone = std::any_of(e.steps.begin(), e.steps.end(), [](const RangeStep& s) { return s.undone; });
+        const RangeBasis basis = (e.heuristic || undone) ? RangeBasis::Heuristic : RangeBasis::Table;
+        out.push_back({seat, e.range, basis, e.source, e.placeholder, e.steps});
     }
     return out;
 }

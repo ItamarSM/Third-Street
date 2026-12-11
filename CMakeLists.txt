@@ -16,12 +16,17 @@ endif()
 
 option(POKER_BUILD_TESTS "Build the Catch2 test suite" ON)
 option(POKER_BUILD_APP "Build the Qt 6 desktop app (skipped if Qt 6 is not found)" ON)
+option(POKER_BUILD_TOOLS "Build the offline tools in tools/" ON)
 
 add_subdirectory(core)
 
 if(POKER_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(POKER_BUILD_TOOLS)
+    add_subdirectory(tools)
 endif()
 
 if(POKER_BUILD_APP)

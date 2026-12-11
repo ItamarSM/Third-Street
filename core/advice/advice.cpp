@@ -169,7 +169,7 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
     return a;
 }
 
-Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool randomRange, bool postflop,
+Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool randomRange, bool heuristicRange, bool postflop,
                   const AdviceParameters& p, Chips effectiveStack) {
     Advice a;
     a.basis = AdviceBasis::EquityHeuristic;
@@ -255,6 +255,7 @@ Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool 
     const bool multiwayPostflop = postflop && opponents > 1;
     const bool precise = eq.exact || eq.standardError < 0.01;
     if (randomRange) a.confidenceNotes.push_back("an opponent's range is unknown (any two cards)");
+    if (heuristicRange) a.confidenceNotes.push_back("heuristic range model");
     if (multiwayPostflop) a.confidenceNotes.push_back("multiway after the flop has no solved baseline");
     if (thresholdDecided) a.confidenceNotes.push_back("heuristic bet/raise thresholds decided the action");
     if (penaltyUsed) a.confidenceNotes.push_back("heuristic call penalty for an unknown range");
@@ -300,15 +301,18 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     const bool postflop = s.street != Street::Preflop;
 
     // Opponents' ranges, and hero's equity against them.
-    const std::vector<OpponentRange> estimated =
-        estimateOpponentRanges(input.table, input.events, hero, input.strategy);
+    const RangeModel rangeModel{input.strategy, input.preflopOrder, input.preflopWidths, input.postflopModel,
+                                &input.stats};
+    const std::vector<OpponentRange> estimated = estimateOpponentRanges(input.table, input.events, hero, rangeModel);
     std::vector<Range> ranges;
     bool randomRange = false;
+    bool heuristicRange = false;
     bool placeholderRange = false;
     for (const OpponentRange& r : estimated) {
         ranges.push_back(r.range);
-        randomRange = randomRange || !r.fromStrategy;
-        placeholderRange = placeholderRange || (r.source == StrategySource::Placeholder);
+        randomRange = randomRange || r.basis == RangeBasis::Fallback;
+        heuristicRange = heuristicRange || r.basis == RangeBasis::Heuristic;
+        placeholderRange = placeholderRange || r.placeholder;
     }
     const EquityResult eq = computeEquity(*s.heroCards, ranges, s.board, CardSet{}, input.equityOptions, rng);
 
@@ -328,7 +332,7 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
                                     static_cast<double>(spot.pot() + spot.legal.callAmount);
         }
     } else {
-        advice = fromEquity(spot, eq, static_cast<int>(estimated.size()), randomRange, postflop,
+        advice = fromEquity(spot, eq, static_cast<int>(estimated.size()), randomRange, heuristicRange, postflop,
                             input.parameters, s.effectiveStack(hero));
         if (!postflop && input.strategy) {
             advice.confidenceNotes.push_back("this spot is not in the strategy table");
@@ -336,7 +340,7 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     }
     if (placeholderRange) {
         advice.placeholder = true;
-        advice.confidenceNotes.push_back("opponent ranges come from a placeholder strategy table");
+        advice.confidenceNotes.push_back("opponent ranges use placeholder data");
         advice.confidence = Confidence::Low;
     }
     return advice;

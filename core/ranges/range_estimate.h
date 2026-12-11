@@ -1,37 +1,72 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "core/equity/range.h"
+#include "core/opponent/opponent_stats.h"
+#include "core/ranges/range_data.h"
 #include "core/state/events.h"
 #include "core/state/table_state.h"
 #include "core/strategy/strategy_table.h"
 
 namespace poker {
 
+// Where an opponent's range comes from, worst step first:
+//   Table      every narrowing step came from the strategy table
+//   Heuristic  at least one step came from the heuristic models (preflop widths, postflop
+//              likelihoods), or a step was undone as a contradiction
+//   Fallback   nothing narrowed the range: any two cards
+enum class RangeBasis : std::uint8_t { Table, Heuristic, Fallback };
+
+std::string_view toString(RangeBasis basis) noexcept;  // "table", "heuristic", "fallback"
+
+// One narrowing step, for the UI and tests.
+struct RangeStep {
+    std::size_t eventIndex;
+    std::string model;   // "strategy table", "preflop widths", "postflop likelihoods"
+    std::string action;  // e.g. "open", "call", "check", "bet_large", "raise"
+    double weightKept;   // share of the range's total weight left after the step (0..1)
+    bool undone;         // true if the step would have emptied the range and was undone
+    friend bool operator==(const RangeStep&, const RangeStep&) = default;
+};
+
 struct OpponentRange {
     int seat;
     Range range;
-    // True when the range comes from the strategy table: every voluntary preflop action this
-    // opponent took was found in the table. False means the "random" fallback (any two cards).
-    bool fromStrategy;
-    std::optional<StrategySource> source;  // the table's source when fromStrategy
+    RangeBasis basis;
+    std::optional<StrategySource> tableSource;  // set when a strategy-table step was used
+    bool placeholder;  // a placeholder table or placeholder data file was used
+    std::vector<RangeStep> steps;
 };
 
-// The estimated range of every opponent still in the hand (dealt in, not folded), in seat
-// order, as of the end of `events`. M6 rule (M6b will replace it):
-//   - Preflop, each voluntary action an opponent takes (call, raise, all-in, check) multiplies
-//     each combo's weight by how often the strategy table takes that action with that combo in
-//     that spot (players dealt in, position, starting effective stack, history before the
-//     action). A raise matches the table's raises of any size; an all-in that raises matches
-//     raises and all-ins; one that only calls matches calls.
-//   - If any of the opponent's actions is not in the table, there is no table, the opponent has
-//     not acted yet, or the weights all come out 0, the opponent gets the "random" fallback.
-//   - Nothing narrows ranges after the flop yet.
-// Known cards are not removed here; computeEquity does that.
+// What the estimator may use. Every part is optional; whatever is missing is skipped.
+struct RangeModel {
+    const StrategyTable* strategy = nullptr;       // preflop, first choice
+    const PreflopOrder* order = nullptr;           // preflop fallback: needs order and widths
+    const PreflopWidths* widths = nullptr;
+    const PostflopActionModel* postflop = nullptr;  // after the flop
+    const OpponentStats* stats = nullptr;           // M8; unused until then
+};
+
+// Estimated ranges of every opponent still in the hand (dealt in, not folded), in seat order, as
+// of the end of `events`. Pure and deterministic. Every opponent starts at any two cards (how the
+// cards are dealt) and each action they take multiplies every combo's weight by how likely that
+// combo is to take that action:
+//   Preflop: the strategy table's frequency when the spot is in the table; otherwise the preflop
+//   widths model: the hand order for the number of players dealt in, with "raise" taking the top
+//   share and "call" (or a limp) the next share below it, edges blended over `softness`. A check
+//   keeps the hands outside the raising share. An all-in counts as a raise or a call by what it
+//   does.
+//   After the flop: the postflop likelihood of the action for the combo's board group
+//   (hand_groups.h), never below the floor. Bets and raises are small or large by the chips they
+//   add relative to the pot before them; calls by the size of the bet faced.
+// A step that would leave less than a millionth of the weight is undone and logged. Known cards
+// are not removed here; computeEquity does that.
 std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::span<const Event> events,
-                                                  int heroSeat, const StrategyTable* strategy);
+                                                  int heroSeat, const RangeModel& model);
 
 }  // namespace poker

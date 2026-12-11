@@ -1,0 +1,91 @@
+# PLACEHOLDER: hand-written likelihoods, not measured data. Every number below is a guess; edit by hand.
+#
+# How likely a player is to take each action after the flop, by how their hand fits the board.
+# Each action an opponent takes multiplies every hand's weight in their range by the likelihood
+# for that hand's group, so hands that would rarely act this way become rarer in the range.
+#
+# Hand groups (see core/ranges/hand_groups.h): a hand's percentile is the share of all other
+# possible hands on this board that its current best hand beats. Outs are cards still to come
+# that give a straight or flush (or better) it does not have yet.
+#   strong_made  percentile at or above the strong cut-off
+#   medium_made  percentile at or above the medium cut-off
+#   strong_draw  at least the strong number of outs
+#   weak_made    percentile at or above the weak cut-off
+#   weak_draw    at least the weak number of outs
+#   air          everything else
+#
+# Likelihood lines: <situation> <action> <group> <probability>. For each situation and group the
+# actions add up to 1:
+#   no_bet        nobody has bet on this street yet: check, bet_small, bet_large
+#   facing_small  facing a bet of at most small_bet of the pot: fold, call, raise
+#   facing_large  facing a bigger bet: fold, call, raise
+
+format postflop-actions 1
+floor 0.05               # no likelihood is used below 5%, so bluffs and slow-plays never vanish from a range
+small_bet 0.5            # a bet adding at most 50% of the pot (before the bet) is small; more is large
+
+group strong_made 0.85   # beats at least 85% of possible hands: strong made hand
+group medium_made 0.60   # beats at least 60%: medium made hand
+group weak_made 0.35     # beats at least 35%: weak made hand
+draw strong 8            # 8 or more outs (flush draw, open-ended straight draw): strong draw
+draw weak 4              # 4 to 7 outs (gutshot and similar): weak draw
+
+# --- nobody has bet yet ---
+no_bet check strong_made 0.30      # strong hands check 30% (slow-play)
+no_bet bet_small strong_made 0.30  # strong hands bet small 30%
+no_bet bet_large strong_made 0.40  # strong hands bet large 40%
+no_bet check medium_made 0.50      # medium hands check half the time
+no_bet bet_small medium_made 0.40  # medium hands bet small 40%
+no_bet bet_large medium_made 0.10  # medium hands rarely bet large
+no_bet check strong_draw 0.45      # strong draws check 45%
+no_bet bet_small strong_draw 0.30  # strong draws bet small 30%
+no_bet bet_large strong_draw 0.25  # strong draws bet large 25% (semi-bluff)
+no_bet check weak_made 0.75        # weak made hands mostly check
+no_bet bet_small weak_made 0.20    # weak made hands bet small 20%
+no_bet bet_large weak_made 0.05    # weak made hands rarely bet large
+no_bet check weak_draw 0.70        # weak draws mostly check
+no_bet bet_small weak_draw 0.20    # weak draws bet small 20%
+no_bet bet_large weak_draw 0.10    # weak draws bet large 10%
+no_bet check air 0.70              # air checks 70%
+no_bet bet_small air 0.15          # air bets small 15% (bluff)
+no_bet bet_large air 0.15          # air bets large 15% (bluff)
+
+# --- facing a small bet ---
+facing_small fold strong_made 0.00   # strong hands never fold to a small bet
+facing_small call strong_made 0.60   # strong hands call 60%
+facing_small raise strong_made 0.40  # strong hands raise 40%
+facing_small fold medium_made 0.15   # medium hands fold 15%
+facing_small call medium_made 0.75   # medium hands call 75%
+facing_small raise medium_made 0.10  # medium hands raise 10%
+facing_small fold strong_draw 0.10   # strong draws fold 10%
+facing_small call strong_draw 0.65   # strong draws call 65%
+facing_small raise strong_draw 0.25  # strong draws raise 25% (semi-bluff)
+facing_small fold weak_made 0.45     # weak made hands fold 45%
+facing_small call weak_made 0.50     # weak made hands call 50%
+facing_small raise weak_made 0.05    # weak made hands rarely raise
+facing_small fold weak_draw 0.55     # weak draws fold 55%
+facing_small call weak_draw 0.40     # weak draws call 40%
+facing_small raise weak_draw 0.05    # weak draws rarely raise
+facing_small fold air 0.85           # air folds 85%
+facing_small call air 0.05           # air rarely calls
+facing_small raise air 0.10          # air raises 10% (bluff)
+
+# --- facing a large bet ---
+facing_large fold strong_made 0.05   # strong hands rarely fold to a large bet
+facing_large call strong_made 0.60   # strong hands call 60%
+facing_large raise strong_made 0.35  # strong hands raise 35%
+facing_large fold medium_made 0.40   # medium hands fold 40%
+facing_large call medium_made 0.55   # medium hands call 55%
+facing_large raise medium_made 0.05  # medium hands rarely raise
+facing_large fold strong_draw 0.30   # strong draws fold 30%
+facing_large call strong_draw 0.55   # strong draws call 55%
+facing_large raise strong_draw 0.15  # strong draws raise 15%
+facing_large fold weak_made 0.75     # weak made hands fold 75%
+facing_large call weak_made 0.22     # weak made hands call 22%
+facing_large raise weak_made 0.03    # weak made hands almost never raise
+facing_large fold weak_draw 0.80     # weak draws fold 80%
+facing_large call weak_draw 0.17     # weak draws call 17%
+facing_large raise weak_draw 0.03    # weak draws almost never raise
+facing_large fold air 0.92           # air folds 92%
+facing_large call air 0.03           # air almost never calls
+facing_large raise air 0.05          # air raises 5% (bluff)

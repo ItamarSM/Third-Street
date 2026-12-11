@@ -8,6 +8,8 @@ add_library(poker_core STATIC
     equity/equity.cpp
     equity/hand_evaluator.cpp
     equity/range.cpp
+    ranges/hand_groups.cpp
+    ranges/range_data.cpp
     ranges/range_estimate.cpp
     state/edit.cpp
     state/events.cpp

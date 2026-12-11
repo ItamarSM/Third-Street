@@ -61,9 +61,9 @@ Tested against a slow reference equity in `tests/equity/` (plain loops over ever
 
 M6 only narrows ranges preflop, from the strategy table, and falls back to any two cards everywhere else.
 
-- [ ] Narrow each opponent's range after every action, preflop and postflop, using position and player count (and, once M8 exists, that opponent's stats).
-- [ ] Postflop narrowing by how each combo connects with the board and the action taken (bet, raise, call, check), with the rule stated and its parameters in one place, labelled heuristic until sourced.
-- [ ] Replace the "random" fallback (and its call penalty) wherever a range can be estimated; keep it only where nothing is known.
+- [x] Narrow each opponent's range after every action, preflop and postflop, using position and player count (and, once M8 exists, that opponent's stats). (`core/ranges/range_estimate.h`; `RangeModel` has the stats slot for M8.)
+- [x] Postflop narrowing by how each combo connects with the board and the action taken (bet, raise, call, check), with the rule stated and its parameters in one place, labelled heuristic until sourced. (`data/ranges/postflop_actions_placeholder.txt`, `data/ranges/preflop_widths_placeholder.txt`.)
+- [x] Replace the "random" fallback (and its call penalty) wherever a range can be estimated; keep it only where nothing is known.
 - **Checks:** golden hands with expected range shapes after each action; equity against estimated ranges matches the reference equity on small spots; no range ever becomes empty silently (an explicit fallback with lower confidence instead).
 
 ## M7: Desktop UI

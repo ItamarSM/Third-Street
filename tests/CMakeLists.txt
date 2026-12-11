@@ -15,6 +15,7 @@ include(Catch)
 
 add_executable(poker_tests
     reference_evaluator.cpp
+    ranges/test_ranges.cpp
     advice/test_advice.cpp
     equity/reference_equity.cpp
     equity/test_equity.cpp
@@ -27,6 +28,7 @@ add_executable(poker_tests
     state/test_state_properties.cpp
     storage/test_storage.cpp
     strategy/test_strategy.cpp
+    tools/test_hand_order_ties.cpp
 )
 # poker::sqlite3 lets tests write raw SQL to set up broken or foreign database files.
 target_link_libraries(poker_tests PRIVATE poker::core poker::sqlite3 Catch2::Catch2WithMain)

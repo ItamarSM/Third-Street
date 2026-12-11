@@ -32,6 +32,7 @@ Options:
 | --- | --- | --- |
 | `POKER_BUILD_TESTS` | `ON` | Build the Catch2 test suite |
 | `POKER_BUILD_APP` | `ON` | Build the Qt app (skipped with a warning if Qt 6 is not found) |
+| `POKER_BUILD_TOOLS` | `ON` | Build the offline tools in `tools/` |
 | `POKER_USE_BUNDLED_SQLITE` | `OFF` | Always build SQLite from the pinned official source instead of the system one |
 
 ## Layout
@@ -50,6 +51,16 @@ The speed tests (hand evaluator and equity queries) are hidden from `ctest`. Run
 ```sh
 ./build/tests/poker_tests "[.benchmark]"
 ```
+
+## Data files and tools
+
+`data/` holds files the app reads: strategy tables and range data. Files named `*_placeholder.*` are hand-written stand-ins and say so on their first line. `data/ranges/preflop_order.txt` is generated:
+
+```sh
+./build/tools/hand_order data/ranges/preflop_order.txt --verify
+```
+
+It takes about 3 hours on a 12-core machine (both runs). Neighbouring hands that cannot be separated at the sample cap are listed as tied in the file header.
 
 ## Formatting
 

@@ -330,13 +330,13 @@ TEST_CASE("placeholder ranges make equity advice placeholder too", "[advice][con
     CHECK(a.basis == AdviceBasis::EquityHeuristic);
     CHECK(a.placeholder);
     CHECK(a.confidence == Confidence::Low);
-    CHECK(hasNote(a, "placeholder strategy table"));
+    CHECK(hasNote(a, "opponent ranges use placeholder data"));
 }
 
 TEST_CASE("opponent ranges from the strategy table, with the random fallback", "[advice][ranges]") {
     const TableState table = makeTable({200, 200, 200, 200, 200, 200}, 0, kOneTwo, 0);
     const std::vector<Event> events{PostBlind{1, 1}, PostBlind{2, 2}, Raise{3, 5}, Call{4}};
-    const auto ranges = estimateOpponentRanges(table, events, 0, &placeholder());
+    const auto ranges = estimateOpponentRanges(table, events, 0, RangeModel{&placeholder()});
     REQUIRE(ranges.size() == 5);  // seats 2 to 6 are still in
     const auto find = [&](int seat) {
         for (const auto& r : ranges) if (r.seat == seat) return r;
@@ -345,26 +345,31 @@ TEST_CASE("opponent ranges from the strategy table, with the random fallback", "
     };
     // UTG opened: the chart's raising hands, weight 1; everything else 0.
     const OpponentRange utg = find(3);
-    CHECK(utg.fromStrategy);
-    CHECK(utg.source == StrategySource::Placeholder);
+    CHECK(utg.basis == RangeBasis::Table);
+    CHECK(utg.tableSource == StrategySource::Placeholder);
+    CHECK(utg.placeholder);
+    CHECK(utg.steps == std::vector<RangeStep>{{2, "strategy table", "open", utg.steps[0].weightKept, false}});
     CHECK(utg.range.weight(c("Ah"), c("Ad")) == 1.0);
     CHECK(utg.range.weight(c("7c"), c("2d")) == 0.0);
     CHECK(utg.range.comboCount() == 8 * 6 + 4 * 4 + 4 + 2 * 12);  // 77+, ATs+, KQs, AQo+
-    // HJ called the open: that spot is not in the chart, so the random fallback.
-    CHECK_FALSE(find(4).fromStrategy);
+    // HJ called the open: that spot is not in the chart and there are no widths in this model,
+    // so the random fallback.
+    CHECK(find(4).basis == RangeBasis::Fallback);
     CHECK(find(4).range == Range::random());
     // The blinds have not acted voluntarily yet.
-    CHECK_FALSE(find(1).fromStrategy);
-    // Without a table everyone is random.
-    for (const auto& r : estimateOpponentRanges(table, events, 0, nullptr)) {
-        CHECK_FALSE(r.fromStrategy);
+    CHECK(find(1).basis == RangeBasis::Fallback);
+    // Without any model everyone is random.
+    for (const auto& r : estimateOpponentRanges(table, events, 0, RangeModel{})) {
+        CHECK(r.basis == RangeBasis::Fallback);
+        CHECK(r.steps.empty());
     }
     // Weighted: in the test table the heads-up button raises every hand half the time.
     const TableState hu = makeTable({200, 200}, 0, kOneTwo, 1);
     const auto mixed = estimateOpponentRanges(hu, std::vector<Event>{PostBlind{0, 1}, PostBlind{1, 2}, Raise{0, 5}},
-                                              1, &testSolverTable());
+                                              1, RangeModel{&testSolverTable()});
     REQUIRE(mixed.size() == 1);
-    CHECK(mixed[0].fromStrategy);
+    CHECK(mixed[0].basis == RangeBasis::Table);
+    CHECK_FALSE(mixed[0].placeholder);
     CHECK(mixed[0].range.weight(c("7c"), c("2d")) == 0.5);
 }
 

@@ -8,6 +8,7 @@
 
 #include "core/strategy/hand_class.h"
 #include "core/util/decimal.h"
+#include "core/util/text.h"
 
 namespace poker {
 
@@ -15,40 +16,6 @@ namespace {
 
 constexpr int kTextFormatVersion = 1;
 constexpr double kFrequencyTolerance = 1e-6;
-
-std::vector<std::string_view> splitWords(std::string_view line) {
-    std::vector<std::string_view> out;
-    std::size_t i = 0;
-    while (i < line.size()) {
-        while (i < line.size() && (line[i] == ' ' || line[i] == '\t')) ++i;
-        const std::size_t start = i;
-        while (i < line.size() && line[i] != ' ' && line[i] != '\t') ++i;
-        if (i > start) out.push_back(line.substr(start, i - start));
-    }
-    return out;
-}
-
-std::vector<std::string_view> splitOn(std::string_view s, char sep) {
-    std::vector<std::string_view> out;
-    std::size_t start = 0;
-    while (true) {
-        const std::size_t end = s.find(sep, start);
-        out.push_back(s.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start));
-        if (end == std::string_view::npos) break;
-        start = end + 1;
-    }
-    return out;
-}
-
-std::optional<int> parseInt(std::string_view s) {
-    if (s.empty() || s.size() > 9) return std::nullopt;
-    int v = 0;
-    for (const char c : s) {
-        if (c < '0' || c > '9') return std::nullopt;
-        v = v * 10 + (c - '0');
-    }
-    return v;
-}
 
 using Entry = std::vector<ActionFrequency>;
 
