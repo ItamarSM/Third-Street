@@ -87,6 +87,17 @@ M2 records missed blinds (`Seat::missedBlind`, set by `startNextHand` for sittin
 - [ ] `requiredPosts()` lists the owed posts; the flag clears once they are posted.
 - **Checks:** golden hands for a player returning after missing the big blind, after missing both blinds, and choosing to wait for the big blind instead.
 
+## M11: Preflop solver pilot
+
+Real strategy data from our own preflop solver (decision of December 2026; an open-source postflop solver such as TexasSolver stays on the list for after-the-flop tables later). Heads-up only first.
+
+- [ ] Add a third strategy source value, `approximate`, for tables from a simplified game (this solver plays no betting after the flop). The UI and the advice reason label it clearly; a test checks that an approximate table can never be reported as `solver`.
+- [ ] Heads-up preflop solver (CFR family) over the 169 hand classes with a fixed size set, writing our table format with `source approximate`. Play after the flop is replaced by equity at the flop.
+- [ ] Check it against a known result: heads-up push/fold.
+- [ ] Measure and record run time, memory and disk.
+- [ ] Note how much error the equity-at-the-flop shortcut introduces, and how that was measured.
+- **Checks:** push/fold result matches within a stated tolerance; measured run times recorded in `docs/architecture.md`; the approximate label shows in advice and cannot become `solver`.
+
 ## Later
 
-Heads-up postflop strategy tables, study mode review, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
+Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), study mode review, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
