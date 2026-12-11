@@ -1,6 +1,7 @@
 #include "core/equity/range.h"
 
-#include <cstdint>
+#include "core/util/decimal.h"
+
 #include <vector>
 
 namespace poker {
@@ -26,33 +27,13 @@ bool equalsIgnoreCase(std::string_view a, std::string_view b) {
     return true;
 }
 
-// A weight written as digits with an optional decimal part, e.g. "1", "0.5", ".25". Parsed by
-// hand so the result never depends on the C locale's decimal point. The digits are read as
-// one whole number and divided once (".75" is 75 / 100), so the result is correctly rounded.
+// A weight from 0 to 1, e.g. "1", "0.5", ".25".
 std::optional<double> parseWeight(std::string_view s) {
-    std::uint64_t digitsValue = 0;
-    std::uint64_t scale = 1;
-    int count = 0;
-    bool point = false;
-    for (const char c : s) {
-        if (c == '.' && !point) {
-            point = true;
-        } else if (c >= '0' && c <= '9') {
-            if (++count > 15) {
-                return std::nullopt;  // more precision than a weight needs
-            }
-            digitsValue = digitsValue * 10 + static_cast<std::uint64_t>(c - '0');
-            if (point) {
-                scale *= 10;
-            }
-        } else {
-            return std::nullopt;
-        }
+    const auto w = parseDecimal(s);
+    if (!w || *w > 1.0) {
+        return std::nullopt;
     }
-    if (count == 0 || digitsValue > scale) {
-        return std::nullopt;  // no digits, or above 1
-    }
-    return static_cast<double>(digitsValue) / static_cast<double>(scale);
+    return w;
 }
 
 enum class Suitedness { Any, Suited, Offsuit };

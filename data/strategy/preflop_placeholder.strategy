@@ -1,0 +1,147 @@
+# PLACEHOLDER: hand-written, not solver data. Do not use for real advice.
+#
+# This table exists only so the strategy pipeline (load, look up, advise) works end to end
+# before real solver tables are available. Its numbers come from one crude rule, written by
+# hand, with no claim that it is good poker:
+#
+#   Unopened pot, any position: raise with 77+, ATs+, KQs and AQo+; fold everything else.
+#     Raise to 2.5 big blinds (3 from the small blind).
+#   Button facing a UTG open (6 players): raise to 8 big blinds with QQ+ and AKs; call with
+#     JJ, TT, 99, AQs and AKo; A5s raises half the time and folds the other half (so the
+#     mixed-strategy path is used); fold everything else.
+#
+# Only the 60-150 big blind bucket has spots. Lookups for other stacks, positions or histories
+# find nothing.
+
+format poker-strategy 1
+name preflop_placeholder
+version 1
+source placeholder
+buckets 0-30 30-60 60-150 150+
+
+# --- 6 players, unopened ---
+
+spot 6 UTG 60-150 -
+AA raise:2.5bb:1
+KK raise:2.5bb:1
+QQ raise:2.5bb:1
+JJ raise:2.5bb:1
+TT raise:2.5bb:1
+99 raise:2.5bb:1
+88 raise:2.5bb:1
+77 raise:2.5bb:1
+AKs raise:2.5bb:1
+AQs raise:2.5bb:1
+AJs raise:2.5bb:1
+ATs raise:2.5bb:1
+KQs raise:2.5bb:1
+AKo raise:2.5bb:1
+AQo raise:2.5bb:1
+* fold:1
+
+spot 6 HJ 60-150 -
+AA raise:2.5bb:1
+KK raise:2.5bb:1
+QQ raise:2.5bb:1
+JJ raise:2.5bb:1
+TT raise:2.5bb:1
+99 raise:2.5bb:1
+88 raise:2.5bb:1
+77 raise:2.5bb:1
+AKs raise:2.5bb:1
+AQs raise:2.5bb:1
+AJs raise:2.5bb:1
+ATs raise:2.5bb:1
+KQs raise:2.5bb:1
+AKo raise:2.5bb:1
+AQo raise:2.5bb:1
+* fold:1
+
+spot 6 CO 60-150 -
+AA raise:2.5bb:1
+KK raise:2.5bb:1
+QQ raise:2.5bb:1
+JJ raise:2.5bb:1
+TT raise:2.5bb:1
+99 raise:2.5bb:1
+88 raise:2.5bb:1
+77 raise:2.5bb:1
+AKs raise:2.5bb:1
+AQs raise:2.5bb:1
+AJs raise:2.5bb:1
+ATs raise:2.5bb:1
+KQs raise:2.5bb:1
+AKo raise:2.5bb:1
+AQo raise:2.5bb:1
+* fold:1
+
+spot 6 BTN 60-150 -
+AA raise:2.5bb:1
+KK raise:2.5bb:1
+QQ raise:2.5bb:1
+JJ raise:2.5bb:1
+TT raise:2.5bb:1
+99 raise:2.5bb:1
+88 raise:2.5bb:1
+77 raise:2.5bb:1
+AKs raise:2.5bb:1
+AQs raise:2.5bb:1
+AJs raise:2.5bb:1
+ATs raise:2.5bb:1
+KQs raise:2.5bb:1
+AKo raise:2.5bb:1
+AQo raise:2.5bb:1
+* fold:1
+
+spot 6 SB 60-150 -
+AA raise:3bb:1
+KK raise:3bb:1
+QQ raise:3bb:1
+JJ raise:3bb:1
+TT raise:3bb:1
+99 raise:3bb:1
+88 raise:3bb:1
+77 raise:3bb:1
+AKs raise:3bb:1
+AQs raise:3bb:1
+AJs raise:3bb:1
+ATs raise:3bb:1
+KQs raise:3bb:1
+AKo raise:3bb:1
+AQo raise:3bb:1
+* fold:1
+
+# --- 6 players, button facing a UTG open ---
+
+spot 6 BTN 60-150 UTG:open
+AA raise:8bb:1
+KK raise:8bb:1
+QQ raise:8bb:1
+AKs raise:8bb:1
+JJ call:1
+TT call:1
+99 call:1
+AQs call:1
+AKo call:1
+A5s raise:8bb:0.5 fold:0.5
+* fold:1
+
+# --- heads-up, button (small blind) unopened ---
+
+spot 2 BTN 60-150 -
+AA raise:2.5bb:1
+KK raise:2.5bb:1
+QQ raise:2.5bb:1
+JJ raise:2.5bb:1
+TT raise:2.5bb:1
+99 raise:2.5bb:1
+88 raise:2.5bb:1
+77 raise:2.5bb:1
+AKs raise:2.5bb:1
+AQs raise:2.5bb:1
+AJs raise:2.5bb:1
+ATs raise:2.5bb:1
+KQs raise:2.5bb:1
+AKo raise:2.5bb:1
+AQo raise:2.5bb:1
+* fold:1

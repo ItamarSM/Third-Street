@@ -45,9 +45,9 @@ Tested against a slow reference equity in `tests/equity/` (plain loops over ever
 
 ## M5: Strategy tables (placeholder)
 
-- [ ] Table file format and loader, keyed by player count, position, stack bucket and action history.
-- [ ] A small hand-written `preflop_placeholder` chart so the pipeline works end to end. Mark it clearly as not solver data.
-- [ ] Lookup API returning action frequencies.
+- [x] Table file format and loader, keyed by player count, position, stack bucket and action history. (Plain text behind the `StrategyTable` interface; a binary format for solver tables comes later.)
+- [x] A small hand-written `preflop_placeholder` chart so the pipeline works end to end. Mark it clearly as not solver data. (`data/strategy/preflop_placeholder.strategy`; every lookup carries `source = placeholder`.)
+- [x] Lookup API returning action frequencies.
 - **Checks:** lookup tests; loading a file with a wrong version fails with a clear error.
 
 ## M6: Advice

@@ -41,6 +41,7 @@ core/    C++20 library, no Qt (cards, state, equity, ranges, strategy, opponent,
 app/     Qt 6 UI (QML)
 tests/   Catch2 tests
 tools/   offline tools
+data/    shipped data files (strategy tables)
 docs/    design docs and UI mockup
 ```
 

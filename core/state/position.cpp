@@ -19,6 +19,16 @@ std::string_view toString(Position position) noexcept {
     return "?";
 }
 
+std::optional<Position> parsePosition(std::string_view text) noexcept {
+    for (int i = 0; i <= static_cast<int>(Position::CO); ++i) {
+        const auto p = static_cast<Position>(i);
+        if (toString(p) == text) {
+            return p;
+        }
+    }
+    return std::nullopt;
+}
+
 std::vector<Position> positionLabels(int players) {
     if (players == 2) {
         return {Position::BTN, Position::BB};

@@ -18,6 +18,9 @@ add_library(poker_core STATIC
     storage/database.cpp
     storage/event_codec.cpp
     storage/sqlite.cpp
+    strategy/hand_class.cpp
+    strategy/history.cpp
+    strategy/strategy_table.cpp
 )
 add_library(poker::core ALIAS poker_core)
 
