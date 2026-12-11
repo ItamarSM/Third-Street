@@ -1,0 +1,153 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "core/cards/card.h"
+#include "core/state/events.h"
+#include "core/state/replay.h"
+#include "core/state/table_state.h"
+#include "core/storage/storage_error.h"
+
+namespace poker::storage {
+
+namespace sql {
+class Connection;
+}
+
+using Id = std::int64_t;
+
+enum class Mode : std::uint8_t { Study, Live };
+enum class NoteSource : std::uint8_t { Auto, User };
+
+struct SessionRecord {
+    Id id = 0;
+    TableConfig config;
+    Mode mode = Mode::Study;
+    std::int64_t startedAt = 0;  // Unix seconds, supplied by the caller
+    friend bool operator==(const SessionRecord&, const SessionRecord&) = default;
+};
+
+struct PlayerRecord {
+    Id id = 0;
+    Id sessionId = 0;
+    int seat = 0;
+    std::string nickname;
+    std::string tags;  // comma-separated quick tags, e.g. "tilt"
+    friend bool operator==(const PlayerRecord&, const PlayerRecord&) = default;
+};
+
+struct NoteRecord {
+    Id id = 0;
+    Id playerId = 0;
+    std::optional<Id> handId;
+    std::optional<int> eventIndex;
+    NoteSource source = NoteSource::User;
+    std::string label;
+    double nudge = 0.0;  // size of the stat nudge; its meaning is defined by M8
+    std::string text;
+    std::int64_t createdAt = 0;  // Unix seconds
+    friend bool operator==(const NoteRecord&, const NoteRecord&) = default;
+};
+
+struct SessionResultRecord {
+    Id sessionId = 0;
+    Chips buyIns = 0;
+    Chips cashOut = 0;
+    int handsPlayed = 0;
+    std::int64_t durationSeconds = 0;
+    friend bool operator==(const SessionResultRecord&, const SessionResultRecord&) = default;
+};
+
+// Which stored player sits in each seat at the start of a hand (optional).
+using SeatPlayers = std::array<std::optional<Id>, kMaxSeats>;
+
+// List view of a hand. Everything except the ids, number and button is cached from the
+// replay when the hand is saved; the events stay the source of truth.
+struct HandSummary {
+    Id id = 0;
+    Id sessionId = 0;
+    int handNumber = 0;
+    int buttonSeat = 0;
+    std::optional<std::array<Card, 2>> heroCards;
+    std::vector<Card> board;
+    bool complete = false;
+    std::optional<Chips> heroNet;  // hero's final stack minus starting stack, once complete
+    friend bool operator==(const HandSummary&, const HandSummary&) = default;
+};
+
+struct LoadedHand {
+    Id id = 0;
+    Id sessionId = 0;
+    int handNumber = 0;
+    TableState table;
+    SeatPlayers players{};
+    std::vector<Event> events;
+    ReplayResult replay;  // recomputed from table and events on every load
+};
+
+// The app's local database. One open connection; not thread-safe. Every write that touches
+// several rows runs in one transaction. Errors throw StorageError.
+class Database {
+public:
+    static constexpr int kSchemaVersion = 1;
+
+    // Opens or creates the database at `path` (":memory:" for a private in-memory one) and
+    // creates or upgrades the schema. Refuses a database whose schema is newer than this app.
+    static Database open(const std::string& path);
+
+    Database(Database&&) noexcept;
+    Database& operator=(Database&&) noexcept;
+    ~Database();
+
+    int schemaVersion() const;
+
+    // Sessions.
+    Id createSession(const TableConfig& config, Mode mode, std::int64_t startedAt);
+    std::optional<SessionRecord> session(Id id) const;
+    std::vector<SessionRecord> sessions() const;
+    // Deletes the session with its players, hands, events, notes and result.
+    void deleteSession(Id id);
+
+    // Players.
+    Id addPlayer(Id sessionId, int seat, const std::string& nickname, const std::string& tags = {});
+    std::vector<PlayerRecord> players(Id sessionId) const;
+
+    // Hands. A hand is its starting table plus its events. The table's config is taken from
+    // the session. Hands with conflicts can be saved (the user may be in the middle of fixing
+    // them). Hand numbers are unique per session.
+    Id saveHand(Id sessionId, int handNumber, const TableState& start, std::span<const Event> events,
+                const SeatPlayers& players = {});
+    LoadedHand loadHand(Id handId) const;
+    std::vector<HandSummary> hands(Id sessionId) const;
+    void appendEvent(Id handId, const Event& event);
+    // Removes the newest event. Throws if the hand has none.
+    void undoLastEvent(Id handId);
+    // Replaces all of a hand's events, for example with EditResult::result.events.
+    void rewriteEvents(Id handId, std::span<const Event> events);
+
+    // Notes.
+    Id addNote(const NoteRecord& note);
+    std::vector<NoteRecord> notes(Id playerId) const;
+    void deleteNote(Id noteId);
+
+    // Session results.
+    void saveSessionResult(const SessionResultRecord& result);
+    std::optional<SessionResultRecord> sessionResult(Id sessionId) const;
+
+private:
+    explicit Database(std::unique_ptr<sql::Connection> connection);
+    void migrate();
+    void refreshSummary(Id handId);
+    void insertEvents(Id handId, std::size_t firstIndex, std::span<const Event> events);
+    std::vector<Event> loadEvents(Id handId) const;
+
+    std::unique_ptr<sql::Connection> db_;
+};
+
+}  // namespace poker::storage

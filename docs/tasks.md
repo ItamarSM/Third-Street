@@ -30,8 +30,8 @@ M2 was built in two commits: **A** (events, betting rules, replay) and **B** (si
 
 ## M3: Storage
 
-- [ ] SQLite schema for the entities in the data model (events, hands, sessions, players, notes, session results).
-- [ ] Save and load a hand by replaying its events.
+- [x] SQLite schema for the entities in the data model (events, hands, sessions, players, notes, session results). (`core/storage/`; also `hand_seats` for each hand's starting table.)
+- [x] Save and load a hand by replaying its events.
 - **Checks:** round trip test; schema version number stored.
 
 ## M4: Equity
@@ -67,6 +67,14 @@ M2 was built in two commits: **A** (events, betting rules, replay) and **B** (si
 - [ ] Automatic notes from showdowns that nudge stats slightly, with delete.
 - [ ] Session profit from per-hand stack changes, buy-ins and cash-out.
 - **Checks:** shrinkage formula tests; deleting a note removes its nudge exactly; profit equals the sum of hand results.
+
+## M9: Missed blinds
+
+M2 records missed blinds (`Seat::missedBlind`, set by `startNextHand` for sitting-out seats the blinds passed) but nobody is made to post them yet.
+
+- [ ] A returning player with a missed blind must post it before being dealt in (or wait for the big blind), following one stated rule: which blinds are owed, whether the small blind part is dead, and whether the post is live.
+- [ ] `requiredPosts()` lists the owed posts; the flag clears once they are posted.
+- **Checks:** golden hands for a player returning after missing the big blind, after missing both blinds, and choosing to wait for the big blind instead.
 
 ## Later
 

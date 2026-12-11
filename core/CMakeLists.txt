@@ -1,4 +1,6 @@
-# Core library: pure C++20, no Qt dependency.
+# Core library: pure C++20, no Qt dependency. Storage uses SQLite.
+include(${PROJECT_SOURCE_DIR}/cmake/PokerSQLite.cmake)
+
 add_library(poker_core STATIC
     version.cpp
     cards/card.cpp
@@ -11,6 +13,9 @@ add_library(poker_core STATIC
     state/replay.cpp
     state/rules.cpp
     state/table_state.cpp
+    storage/database.cpp
+    storage/event_codec.cpp
+    storage/sqlite.cpp
 )
 add_library(poker::core ALIAS poker_core)
 
@@ -19,6 +24,7 @@ target_include_directories(poker_core PUBLIC
 )
 
 target_compile_features(poker_core PUBLIC cxx_std_20)
+target_link_libraries(poker_core PRIVATE poker::sqlite3)
 
 if(MSVC)
     target_compile_options(poker_core PRIVATE /W4 /permissive-)

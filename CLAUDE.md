@@ -4,7 +4,7 @@ A Texas Hold'em advisor. The user enters table setup and every action as it happ
 
 ## Status
 
-Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine) is done. M3 (storage) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
+Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine) and M3 (storage) are done. M4 (equity) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
 
 ## How to start
 

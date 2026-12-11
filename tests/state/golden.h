@@ -44,9 +44,11 @@ inline TableState makeTable(std::vector<Chips> stacks, int button, Stakes stakes
     t.config.heroSeat = heroSeat;
     t.button = button;
     for (std::size_t i = 0; i < stacks.size(); ++i) {
-        t.seats[i].name = "P" + std::to_string(i + 1);
-        t.seats[i].stack = stacks[i];
-        t.seats[i].status = stacks[i] > 0 ? SeatStatus::Active : SeatStatus::Empty;
+        if (stacks[i] > 0) {
+            t.seats[i].name = "P" + std::to_string(i + 1);
+            t.seats[i].stack = stacks[i];
+            t.seats[i].status = SeatStatus::Active;
+        }
     }
     return t;
 }

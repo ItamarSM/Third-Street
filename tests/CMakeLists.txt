@@ -21,7 +21,9 @@ add_executable(poker_tests
     state/test_golden_betting.cpp
     state/test_golden_table.cpp
     state/test_state_properties.cpp
+    storage/test_storage.cpp
 )
-target_link_libraries(poker_tests PRIVATE poker::core Catch2::Catch2WithMain)
+# poker::sqlite3 lets tests write raw SQL to set up broken or foreign database files.
+target_link_libraries(poker_tests PRIVATE poker::core poker::sqlite3 Catch2::Catch2WithMain)
 
 catch_discover_tests(poker_tests)

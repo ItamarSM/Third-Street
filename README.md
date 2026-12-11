@@ -9,6 +9,7 @@ Design docs: `docs/architecture.md` (system design), `docs/ui.md` (screens), `do
 - CMake 3.21 or newer
 - A C++20 compiler (Clang 15+, GCC 12+, MSVC 2022)
 - Catch2 v3 for tests: used if installed, otherwise CMake downloads v3.7.1 at configure time (needs network once)
+- SQLite 3: the system one if CMake finds it (macOS has it; on Linux install `libsqlite3-dev` or your distribution's equivalent), otherwise CMake downloads the official SQLite 3.55.0 source and checks its SHA3-256
 - Qt 6.5 or newer (Quick module) for the desktop app, optional: without it the app is skipped and the core library and tests still build
 
 ## Build and test
@@ -31,6 +32,7 @@ Options:
 | --- | --- | --- |
 | `POKER_BUILD_TESTS` | `ON` | Build the Catch2 test suite |
 | `POKER_BUILD_APP` | `ON` | Build the Qt app (skipped with a warning if Qt 6 is not found) |
+| `POKER_USE_BUNDLED_SQLITE` | `OFF` | Always build SQLite from the pinned official source instead of the system one |
 
 ## Layout
 

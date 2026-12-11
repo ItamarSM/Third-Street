@@ -144,10 +144,11 @@ Hands are stored as event logs; everything else (state, stats, advice history) i
 
 | Entity | Key fields | Notes |
 | --- | --- | --- |
-| TableConfig | stakes (SB, BB, ante, straddle), seatCount, startingStacks, heroSeat | Saved per session, reused every hand |
-| Session | tableConfig, startTime, mode (study or live), players | Groups hands |
-| Hand | sessionId, buttonSeat, heroCards, board, result | One row per hand |
-| Event | handId, index, type, seat, amount, cards | Append-only; undo removes the last row |
+| TableConfig | stakes (SB, BB, ante, straddle), seatCount, heroSeat | Saved per session (columns of the session row), reused every hand |
+| Session | tableConfig, startedAt, mode (study or live), players | Groups hands. Times are Unix seconds supplied by the caller |
+| Hand | sessionId, handNumber, buttonSeat; cached: heroCards, board, complete, heroNet | One row per hand; hand numbers are unique per session. The cached columns are recomputed by replay on every save; the starting table and events are the source of truth |
+| HandSeat | handId, seat, playerId (optional), name, stack, status, missedBlind | The table at the start of the hand, one row per occupied seat. With the session's TableConfig and the hand's button it rebuilds the `TableState` the hand is replayed from |
+| Event | handId, index, type, seat, seat2, amount, cards, text | Append-only; undo removes the last row. `seat2` holds a second seat (MoveSeat target, SetBlinds small blind, NULL for a dead small blind); `text` holds a SitDown name or AwardPot winners as `"0,2"`; `cards` is a card string like `"QhJd3c"`. Column use per type is listed in `core/storage/event_codec.h` |
 | Player | sessionId, seat, nickname, tags (tilt, type) | Persists across sessions if the user links the nickname |
 | OpponentStats | playerId, stat, successes, opportunities | Counts, so the shrinkage formula can use n |
 | StrategyTable | version, playerCount, position, stackBucket, actionKey, frequencies | Read-only, shipped with the app, updated via CDN |
@@ -155,7 +156,8 @@ Hands are stored as event logs; everything else (state, stats, advice history) i
 | PlayerNote | playerId, handId, eventIndex, source (auto or user), label, nudge, text, createdAt | Created automatically at showdown, or by the user; each carries a small stat nudge |
 | SessionResult | sessionId, buyIns, cashOut, handsPlayed, duration | Profit is derived from hero's per-hand stack changes |
 
-- **Storage:** local SQLite; no personal data leaves the device unless backup is turned on.
+- **Storage:** local SQLite (`core/storage/database.h`); no personal data leaves the device unless backup is turned on. The schema version is stored in SQLite's `user_version` (currently 1); opening a database from a newer version of the app, or a SQLite file the app did not make, fails with a clear error. Foreign keys are on, so deleting a session deletes its players, hands, seats, events, notes and result. Every multi-row write runs in one transaction. OpponentStats and AdviceLog tables come with the milestones that fill them (M8, M6).
+- **SQLite source:** the system SQLite when CMake finds one; otherwise the official amalgamation at a fixed version (3.55.0), checked against the SHA3-256 published by sqlite.org (`cmake/PokerSQLite.cmake`; `POKER_USE_BUNDLED_SQLITE=ON` forces it).
 - **Versioning:** strategy tables carry a version, and each AdviceLog row records the version used, so old advice can be reproduced.
 
 **Session profit tracking.** Hero's stack before and after every hand is already in the event log, so the profit curve builds itself. The user records the buy-in and rebuys (linked to Rebuy events) and the cash-out at the end. The session screen shows net profit in money and in big blinds, big blinds won per 100 hands, hands played, profit per hour, and a profit-over-time chart. A mismatch between the tracked stack and the cash-out is flagged.
@@ -199,7 +201,7 @@ Each part of this document maps to a folder (see `CLAUDE.md` for the full tree):
 
 ## Roadmap
 
-The roadmap below is the product view. The step-by-step build order, with acceptance checks, is in `docs/tasks.md` (milestones M0 to M8 cover roadmap items 1 and 3 and part of 4).
+The roadmap below is the product view. The step-by-step build order, with acceptance checks, is in `docs/tasks.md` (milestones M0 to M9 cover roadmap items 1 and 3 and part of 4).
 
 1. **MVP:** state engine, preflop charts, equity and pot-odds advice, hand history store. Includes editing past actions. Desktop only (Windows, macOS, Linux).
 2. **Postflop baseline:** heads-up solver tables and bet sizing.
