@@ -1,0 +1,21 @@
+# Core library: pure C++20, no Qt dependency.
+add_library(poker_core STATIC
+    version.cpp
+)
+add_library(poker::core ALIAS poker_core)
+
+target_include_directories(poker_core PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
+)
+
+target_compile_features(poker_core PUBLIC cxx_std_20)
+
+if(MSVC)
+    target_compile_options(poker_core PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(poker_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+target_compile_definitions(poker_core PRIVATE
+    POKER_VERSION_STRING="${PROJECT_VERSION}"
+)

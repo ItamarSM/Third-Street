@@ -1,0 +1,218 @@
+# Poker advisor: architecture
+
+## Overview and scope
+
+The app is a real-time Texas Hold'em advisor: the user enters each action as it happens, and the app answers fold, check/call or raise, with a bet size and a one-line reason.
+
+- **Table setup:** stakes (blinds, ante, straddle), number of players (2 to 9), each player's stack, hero seat, dealer button.
+- **Per hand:** hero's hole cards, then every action (fold, check, call, bet, raise, all-in) and every board card.
+- **Output:** action, size (chips and % of pot), equity and pot odds, and the main reason (range advantage, blockers, opponent tendency).
+- **Player count matters.** It changes preflop ranges, hand equity and how aggressive the optimal strategy is.
+- **Stakes matter less for the math, more for the people.** Blinds set bet-size units and rake; stakes mainly select which population tendencies to assume.
+
+**Compliance.** Most online poker sites and many card rooms ban real-time assistance. The app ships Study mode (post-hand review) as the default and makes Live mode an explicit opt-in with a rules warning.
+
+## System architecture
+
+```mermaid
+flowchart TB
+    UI["App UI (desktop first, phones later)<br/>table setup, action entry, advice screen, study mode"]
+    STATE["Game state engine<br/>legal-action validation, dealer/blinds/positions,<br/>pot/stacks/side pots, street and betting round"]
+    DEC["Decision engine<br/>range estimator, equity (Monte Carlo),<br/>solver strategy lookup, exploit adjuster, bet sizer"]
+    OPP["Opponent model<br/>per-player stats, stake and table priors,<br/>Bayesian updating, showdown range updates"]
+    HIST[("Hand history store<br/>SQLite")]
+    TABLES[("Strategy tables<br/>bundled, CDN updates")]
+    STATS[("Player stats store<br/>per seat, per session")]
+    UI -- actions in --> STATE
+    DEC -- advice out --> UI
+    STATE --> DEC
+    OPP --> DEC
+    STATE --> HIST
+    TABLES --> DEC
+    OPP --> STATS
+```
+
+The app runs on the user's own device and needs no network at the table. The state engine turns taps into a validated hand state; the decision engine combines that state with opponent stats and returns one recommendation.
+
+- **On-device first:** the cloud is only for strategy-table updates and optional backup.
+- **Pure decision function:** `advise(HandState, OpponentStats) -> Advice`, so it can be tested against known solver outputs.
+
+## Game state engine
+
+A deterministic, event-sourced rules machine: a hand is an ordered list of events, and the current state is always recomputed by replaying them.
+
+| Event | Fields | Checked against |
+| --- | --- | --- |
+| PostBlind / Ante / Straddle | seat, amount | Stakes config, button position |
+| DealHero | two cards | No duplicate cards |
+| Fold / Check | seat | Seat is next to act; check only if nothing to call |
+| Call | seat | Amount capped at the seat's stack (call all-in) |
+| Bet / Raise | seat, total amount | Min-raise rule, stack size |
+| AllIn | seat | Short all-in does not reopen betting |
+| Board | flop, turn or river cards | Street is complete; no duplicate cards |
+| Showdown | seat, cards | Feeds the opponent model |
+| Undo | none | Drops the last event and replays |
+
+**Table-management events** (allowed at any point, including mid-hand):
+
+- **SitDown / StandUp:** a new player takes an empty seat with a name and stack, or leaves. Standing up mid-hand folds that seat's cards, but chips already committed stay in the pot.
+- **SetButton / SetBlinds:** the user can set the dealer, small blind and big blind seats directly at any time, to fix a mistake or match a dead button. Positions and action order are recomputed from the event log.
+- **MoveSeat, Rebuy, AddOn:** change a seat or stack. Stack changes take effect at the next hand.
+- **Seat status:** each seat is Active, SittingOut or WaitingForBB. A new player waits for the big blind or posts to join, and missed blinds are tracked.
+- **Player count follows the hand, not the room:** strategy tables and ranges are chosen by the number of players dealt into the current hand, and the engine switches tables when that number changes.
+
+**Editing past actions.** Any earlier event can be changed, inserted or deleted from a clickable hand timeline. The engine then replays the whole hand:
+
+- Advice for the current spot recomputes from the corrected state.
+- If a change makes a later event illegal (for example a call that no longer matches the bet), the engine marks the first conflict and asks the user to fix it, auto-matching call amounts where it can.
+- Opponent stats from that hand are reversed and reapplied, and earlier AdviceLog rows are marked outdated.
+
+**Derived state** (the only thing other modules read): street, board, pot and side pots, per-seat stack, committed chips and status, seat to act, amount to call, min-raise, effective stack, stack-to-pot ratio, and position labels.
+
+- **Dealer and positions:** the button seat is set once per hand and moves left each hand; labels (BTN, SB, BB, UTG, HJ, CO) are computed from the player count. Heads-up, the button posts the small blind and acts first preflop.
+- **Fewer taps:** the UI offers only legal actions for the next seat, and raise sizes come from a keypad or one-tap chips (1/3, 1/2, 2/3, pot).
+- **Table setup:** stakes, seat count and starting stacks are a `TableConfig` saved per session.
+
+## Decision engine
+
+Starts from a game-theory-optimal (GTO) baseline, then shifts it toward whatever the current opponents do wrong. Five steps on every hand state:
+
+1. **Range estimation.** For each opponent still in the hand, keep a probability for each of the 1,326 hole-card combinations. Start from a position-based prior (by seat and player count), narrow it after every action, and remove cards hero and the board hold.
+2. **Equity.** Hero's winning share against those ranges: exact enumeration on the turn and river, Monte Carlo sampling earlier, with all remaining opponents simulated together for multiway pots. Use a fast 7-card evaluator so a result returns well under a second (design target).
+3. **GTO baseline.** Look up precomputed solver strategies keyed by player count, positions, effective stack bucket and action history. Preflop is covered fully. Postflop is covered for heads-up pots (single-raised and 3-bet) using flop-texture and hand-strength buckets. Multiway postflop has no solved baseline, so the engine falls back to equity against pot odds with a bluff penalty that grows with each extra opponent.
+4. **Exploit adjustment.** Move the baseline frequencies using the opponent model, scaled by how much data exists on that player.
+5. **Bet sizing.** Choose from a discrete size set (33%, 50%, 75%, 100% of pot, overbet, all-in), using the solver's mix, or for exploits the size with the highest expected value given the opponent's estimated fold rate. Clamp to the min-raise and the stack, and jam when the stack-to-pot ratio is low.
+
+Required equity for a call:
+
+```
+required equity = amount to call / (pot + amount to call)
+```
+
+A call is profitable when hero's equity (adjusted for position and future betting) exceeds that number. Raises are chosen by comparing expected value across fold, call and each raise size.
+
+**Advice object.** `action` (fold, check, call, raise), `size` (chips and % of pot), `mix` (for example raise 60% / call 40% when the solver mixes), `equity`, `requiredEquity`, `confidence`, and a one-line `reason`. When the baseline is a mix, the app shows the dominant action plus the frequency, and offers an optional random pick so hero's play stays balanced.
+
+## Opponent modeling and psychology
+
+Tracks each seat's measured tendencies and turns them into small, bounded shifts away from the GTO baseline. Every update comes from the state engine's event stream.
+
+| Stat | What it measures | Typical exploit |
+| --- | --- | --- |
+| VPIP | Share of hands the player enters | High: value bet thinner, bluff less |
+| PFR | Share of hands raised preflop | Gap to VPIP shows a passive caller |
+| 3-bet % / fold to 3-bet | Re-raise rate and how often they give up | High fold: 3-bet light. Low fold: 3-bet for value |
+| C-bet % / fold to c-bet | Continuation bets and giving up to them | High fold: bluff flops more |
+| Aggression factor | Bets and raises versus calls | Low: fold to their raises. High: call down wider |
+| WTSD / W$SD | Showdown frequency and win rate there | High WTSD: fewer bluffs on the river |
+
+**Small samples are shrunk toward a prior.** A player seen for 15 hands is mostly assumed to play like the average player at that stake:
+
+```
+s_hat = (n * s_observed + k * s_prior) / (n + k)
+```
+
+n is the number of opportunities seen for that stat; k is a confidence constant per stat. The prior comes from the stakes selected at table setup.
+
+**Psychological layer.** Behavioral signals are weak evidence, so each is capped at a small shift and never overrides the math.
+
+- **Player type:** a classifier maps VPIP and PFR to labels (tight-passive, tight-aggressive, loose-passive, loose-aggressive) and picks the matching adjustment profile.
+- **Tilt flag:** one tap by the user after a bad beat or big loss, or an automatic flag after a large lost pot. Widens that player's estimated range and raises estimated aggression.
+- **Timing tag:** optional tap for a snap action or a long think, used only as a light range weight.
+- **Table image:** how hero has played recently, since opponents react to it.
+- **Data source:** prior values need a hand-history dataset or published population stats by stake (open item).
+
+**Automatic player notes.** The app writes notes about each player whenever a revealed hand shows how they actually played, and each note nudges that player's stats a little. Example: a player raises big on the river, then goes all-in and shows a hand with no value. The app logs "bluffed river after raising big", raises that player's estimated river bluff frequency slightly, and treats their next big river bet as a bit more bluff-prone.
+
+- **Triggers:** showdowns and any revealed or mucked-and-shown cards. The app compares the shown hand with the betting line to label it: bluff, thin value bet, slow-play, value overbet, or a hero-call that was right or wrong.
+- **Size of the nudge:** each note counts as one weighted data point in the shrinkage formula. Weights fade with time, and each stat has a cap on how far notes alone can move it.
+- **Visible and correctable:** notes appear on the seat panel. The user can delete one (its nudge is removed) or confirm it. Editing a past action regenerates the notes for that hand.
+- **Manual notes (optional):** a hotkey (`N` on desktop) adds free text and quick tags such as tilting. Tags give a small bounded adjustment; free text is only shown back to the user and never used in the math.
+
+## Data model
+
+Hands are stored as event logs; everything else (state, stats, advice history) is derived from them.
+
+| Entity | Key fields | Notes |
+| --- | --- | --- |
+| TableConfig | stakes (SB, BB, ante, straddle), seatCount, startingStacks, heroSeat | Saved per session, reused every hand |
+| Session | tableConfig, startTime, mode (study or live), players | Groups hands |
+| Hand | sessionId, buttonSeat, heroCards, board, result | One row per hand |
+| Event | handId, index, type, seat, amount, cards | Append-only; undo removes the last row |
+| Player | sessionId, seat, nickname, tags (tilt, type) | Persists across sessions if the user links the nickname |
+| OpponentStats | playerId, stat, successes, opportunities | Counts, so the shrinkage formula can use n |
+| StrategyTable | version, playerCount, position, stackBucket, actionKey, frequencies | Read-only, shipped with the app, updated via CDN |
+| AdviceLog | handId, eventIndex, advice, userAction | Lets the user review decisions in study mode |
+| PlayerNote | playerId, handId, eventIndex, source (auto or user), label, nudge, text, createdAt | Created automatically at showdown, or by the user; each carries a small stat nudge |
+| SessionResult | sessionId, buyIns, cashOut, handsPlayed, duration | Profit is derived from hero's per-hand stack changes |
+
+- **Storage:** local SQLite; no personal data leaves the device unless backup is turned on.
+- **Versioning:** strategy tables carry a version, and each AdviceLog row records the version used, so old advice can be reproduced.
+
+**Session profit tracking.** Hero's stack before and after every hand is already in the event log, so the profit curve builds itself. The user records the buy-in and rebuys (linked to Rebuy events) and the cash-out at the end. The session screen shows net profit in money and in big blinds, big blinds won per 100 hands, hands played, profit per hour, and a profit-over-time chart. A mismatch between the tracked stack and the cash-out is flagged.
+
+## Tech stack
+
+C++ fits this app: the heavy work is Monte Carlo equity and hand evaluation, and one C++20 core can be reused on desktop first and phones later. The UI uses Qt 6, which is also C++ and ships on Windows, macOS, Linux, iOS and Android.
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Core engines | C++20 library (state, equity, decision, opponent model) | Fast Monte Carlo, one codebase for desktop, iOS and Android |
+| App UI | Qt 6 (C++ and QML) | Desktop first with keyboard entry; same code later on phones |
+| Local data | SQLite | Offline, event-log friendly |
+| Strategy tables | Generated offline with a poker solver, compressed, shipped in the app | No solving at the table; updates via CDN |
+| Backend (optional) | Small API plus object storage | Table updates and encrypted backup only |
+
+## Screen flow
+
+1. **Pick the table:** stakes, number of players, starting stacks.
+2. **Seat the hand:** tap the dealer button seat and hero's seat, then enter hero's two cards, rank first and suit second.
+3. **Enter actions:** tap the seat, then fold, check, call, bet or raise, with an amount for bets. Advice refreshes after every tap.
+4. **Enter board cards** as each street is dealt.
+5. **Finish the hand:** record showdown cards if shown. Stats update and the next hand starts with the button moved.
+
+**Card entry.** Every card is two taps: pick the rank (A, K, Q, J, T, 9 to 2), then the suit. After the rank is chosen, only suits that still have that card left are enabled, so duplicates cannot be entered. On desktop the same entry works from the keyboard (for example `a`, `h` for the ace of hearts).
+
+## Code layout
+
+Each part of this document maps to a folder (see `CLAUDE.md` for the full tree):
+
+| Section | Folder |
+| --- | --- |
+| Game state engine | `core/state/` |
+| Decision engine: equity and ranges | `core/equity/`, `core/ranges/` |
+| Decision engine: strategy lookup | `core/strategy/` |
+| Opponent model and automatic notes | `core/opponent/` |
+| Advice object | `core/advice/` |
+| Data model | `core/storage/` |
+| UI | `app/` (screens in `docs/ui.md`) |
+
+## Roadmap
+
+The roadmap below is the product view. The step-by-step build order, with acceptance checks, is in `docs/tasks.md` (milestones M0 to M8 cover roadmap items 1 and 3 and part of 4).
+
+1. **MVP:** state engine, preflop charts, equity and pot-odds advice, hand history store. Includes editing past actions. Desktop only (Windows, macOS, Linux).
+2. **Postflop baseline:** heads-up solver tables and bet sizing.
+3. **Opponent model:** stat tracking, shrinkage priors by stake, automatic showdown notes, exploit adjuster.
+4. **Study mode:** post-hand review of advice against what the user did, optional manual notes, and session profit tracking.
+5. **Multiway and psychology:** better multiway heuristics, tilt and table-image signals, tuned against real hand data.
+
+**Phones come last:** iOS and Android builds reuse the same C++ core and Qt screens, with a touch-friendly layout and larger tap targets.
+
+## Risks and open items
+
+- **Rule violations:** real-time assistance is banned on most online sites and in many card rooms. Study mode first, with a clear warning in Live mode.
+- **Multiway accuracy:** no solved GTO strategy exists for multiway postflop, so advice there is approximate and the app should say so through its confidence field.
+- **Entry speed:** typing every action at a live table is slow and error-prone. Undo, large tap targets and a legal-actions-only keypad are essential.
+- **Prior data:** per-stake population stats need a licensed or self-collected hand-history dataset.
+- **Weak signals:** timing and tilt tells are noisy, so their influence stays capped.
+- **Performance:** Monte Carlo must stay inside a battery and latency budget; test on low-end devices.
+
+## Further additions to consider
+
+- **Cash and tournament modes:** tournaments need blind levels, antes and ICM (chip value versus prize value), which change advice near the bubble.
+- **Hand history export and replay:** export to a common hand-history format for review in other tools.
+- **Rake and straddle settings:** rake changes marginal calls, and straddles change preflop ranges.
+- **Settings:** advice detail level, always showing frequencies, and a quiet mode that shows only the action.
+- **Voice or hotkey entry:** hotkeys on desktop now, optional voice later.
+- **Accuracy tracking:** compare predicted equity with real showdown results to find where the estimator is off.

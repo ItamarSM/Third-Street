@@ -1,0 +1,26 @@
+# Build output
+/build/
+/build-*/
+/out/
+CMakeUserPresets.json
+compile_commands.json
+
+# Qt Creator / IDEs
+*.user
+*.user.*
+.qtcreator/
+.vscode/
+.idea/
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local data
+*.sqlite
+*.sqlite3
+*.db
+
+# Local Claude Code settings
+.claude/settings.local.json
