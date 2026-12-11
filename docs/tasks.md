@@ -36,9 +36,11 @@ M2 was built in two commits: **A** (events, betting rules, replay) and **B** (si
 
 ## M4: Equity
 
-- [ ] Exact enumeration for turn and river, Monte Carlo before that, multiway.
-- [ ] Hand-versus-range equity using the 1,326-combination range representation, with removed cards.
-- [ ] Seeded random number generator passed in.
+- [x] Exact enumeration for turn and river, Monte Carlo before that, multiway. (Chosen by the work an exact answer needs, with a settable limit, `EquityOptions::exactLimit`; see `docs/architecture.md`.)
+- [x] Hand-versus-range equity using the 1,326-combination range representation, with removed cards. (Range text includes `random` and per-item weights such as `QQ:0.5`.)
+- [x] Seeded random number generator passed in.
+
+Tested against a slow reference equity in `tests/equity/` (plain loops over every opponent hand and board, scored with the M1 reference evaluator) on 175 generated random small spots (spots where every deal has two opponents sharing a card are skipped; the test requires at least 150), including multiway spots, dead cards and weighted ranges; Monte Carlo agrees within 4 standard errors. Also: equities sum to 1, identical hands get identical equity, and exact heads-up preflop covers all 1,712,304 boards. AsAh against KdKc is 81.26%. The only outside figure used is the 82% from `CLAUDE.md`. Measured times per query are in `docs/architecture.md` (1 to 30 ms).
 - **Checks:** AA versus KK preflop is about 82% to 18% and other known matchups agree within a stated tolerance; same seed gives the same result; time per query measured and reported.
 
 ## M5: Strategy tables (placeholder)

@@ -44,7 +44,7 @@ tools/   offline tools
 docs/    design docs and UI mockup
 ```
 
-The hand-evaluator speed test is hidden from `ctest`. Run it by hand:
+The speed tests (hand evaluator and equity queries) are hidden from `ctest`. Run them by hand on a Release build:
 
 ```sh
 ./build/tests/poker_tests "[.benchmark]"
