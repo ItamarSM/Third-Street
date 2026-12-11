@@ -1,6 +1,6 @@
 # Milestones
 
-Work top to bottom. Do one milestone at a time, tick it when its checks pass, then stop and report. Rules for the whole project are in `CLAUDE.md`.
+Work top to bottom (M6b comes right after M6). Do one milestone at a time, tick it when its checks pass, then stop and report. Rules for the whole project are in `CLAUDE.md`.
 
 ## M0: Project skeleton
 
@@ -52,10 +52,19 @@ Tested against a slow reference equity in `tests/equity/` (plain loops over ever
 
 ## M6: Advice
 
-- [ ] `advise(HandState, OpponentStats) -> Advice` with action, size, mix, equity, required equity, confidence, reason.
-- [ ] Pot-odds logic, bet-size set, clamping to min-raise and stack.
-- [ ] Multiway postflop lowers confidence.
+- [x] `advise(HandState, OpponentStats) -> Advice` with action, size, mix, equity, required equity, confidence, reason. (`advise(AdviceInput, Rng)`: the input carries the starting table and events, which the history key needs, plus `OpponentStats`.)
+- [x] Pot-odds logic, bet-size set, clamping to min-raise and stack. (Heuristic parameters in `AdviceParameters`, labelled heuristic; see `docs/architecture.md`.)
+- [x] Multiway postflop lowers confidence.
 - **Checks:** unit tests for fold, call and raise cases; the function has no hidden state.
+
+## M6b: Range estimation
+
+M6 only narrows ranges preflop, from the strategy table, and falls back to any two cards everywhere else.
+
+- [ ] Narrow each opponent's range after every action, preflop and postflop, using position and player count (and, once M8 exists, that opponent's stats).
+- [ ] Postflop narrowing by how each combo connects with the board and the action taken (bet, raise, call, check), with the rule stated and its parameters in one place, labelled heuristic until sourced.
+- [ ] Replace the "random" fallback (and its call penalty) wherever a range can be estimated; keep it only where nothing is known.
+- **Checks:** golden hands with expected range shapes after each action; equity against estimated ranges matches the reference equity on small spots; no range ever becomes empty silently (an explicit fallback with lower confidence instead).
 
 ## M7: Desktop UI
 

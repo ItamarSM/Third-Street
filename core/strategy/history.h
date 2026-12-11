@@ -24,4 +24,8 @@ namespace poker {
 // The key stops at the first Board event, or at the first illegal event.
 std::string preflopHistory(const TableState& table, std::span<const Event> events);
 
+// The key just before event `upTo` (only events [0, upTo) count), with SetButton / SetBlinds
+// corrections taken from the whole list, as replay() applies them to the whole hand.
+std::string preflopHistory(const TableState& table, std::span<const Event> events, std::size_t upTo);
+
 }  // namespace poker

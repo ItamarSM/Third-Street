@@ -19,6 +19,10 @@ std::string raiseLabel(int raises) {
 }  // namespace
 
 std::string preflopHistory(const TableState& table, std::span<const Event> events) {
+    return preflopHistory(table, events, events.size());
+}
+
+std::string preflopHistory(const TableState& table, std::span<const Event> events, std::size_t upTo) {
     const ReplayResult full = replay(table, events);
     if (full.conflict && !full.conflict->eventIndex) {
         return "-";  // the table itself is invalid
@@ -26,7 +30,7 @@ std::string preflopHistory(const TableState& table, std::span<const Event> event
     HandState s = startHand(table, full.state.overrides);
     std::string key;
     int raises = 0;
-    for (const Event& event : events) {
+    for (const Event& event : events.first(std::min(upTo, events.size()))) {
         if (std::holds_alternative<Board>(event)) {
             break;
         }

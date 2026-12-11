@@ -177,6 +177,16 @@ Chips HandState::effectiveStack(int index) const {
     return std::min(seat(index).stack, largestOther);
 }
 
+Chips HandState::startingEffectiveStack(int index) const {
+    Chips largestOther = 0;
+    for (int i = 0; i < config.seatCount; ++i) {
+        if (i != index && seat(i).dealtIn && !seat(i).folded) {
+            largestOther = std::max(largestOther, seat(i).stack + seat(i).handCommitted);
+        }
+    }
+    return std::min(seat(index).stack + seat(index).handCommitted, largestOther);
+}
+
 double HandState::stackToPotRatio(int index) const {
     const Chips p = pot();
     return p == 0 ? 0.0 : static_cast<double>(effectiveStack(index)) / static_cast<double>(p);

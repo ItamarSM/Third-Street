@@ -169,6 +169,9 @@ struct HandState {
     std::vector<RequiredPost> requiredPosts() const;
     // The seat's stack, capped at the largest stack among other players still in the hand.
     Chips effectiveStack(int seat) const;
+    // Like effectiveStack, but with stacks as they were when the hand started (chips behind
+    // plus chips put in), while the hand is in progress. Strategy tables are keyed by this.
+    Chips startingEffectiveStack(int seat) const;
     // effectiveStack(seat) / pot(); 0 when the pot is empty.
     double stackToPotRatio(int seat) const;
     // Hole cards known for the seat: shown cards, or hero's own cards.

@@ -15,6 +15,7 @@ include(Catch)
 
 add_executable(poker_tests
     reference_evaluator.cpp
+    advice/test_advice.cpp
     equity/reference_equity.cpp
     equity/test_equity.cpp
     equity/test_range.cpp
