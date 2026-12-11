@@ -69,7 +69,10 @@ A deterministic, event-sourced rules machine: a hand is an ordered list of event
 
 **Derived state** (the only thing other modules read): street, board, pot and side pots, per-seat stack, committed chips and status, seat to act, amount to call, min-raise, effective stack, stack-to-pot ratio, and position labels.
 
-- **Dealer and positions:** the button seat is set once per hand and moves left each hand; labels (BTN, SB, BB, UTG, HJ, CO) are computed from the player count. Heads-up, the button posts the small blind and acts first preflop.
+- **Dealer and positions:** the button seat is set once per hand and moves left each hand; labels are computed from the number of players dealt in (BTN, SB, BB, then UTG for the first seat after the big blind, and CO, HJ, LJ, UTG+1, UTG+2 filling back from the button; the full table is in `docs/ui.md`). Heads-up, the button posts the small blind and acts first preflop, and the big blind acts first after the flop.
+- **Betting rules (`core/state/rules.h`):** a bet or raise must reach the current bet plus the last full raise (the big blind before any raise, the straddle amount after a straddle); an all-in below that is allowed but is not a full raise. Reopening follows TDA rule 47 in one function, `bettingReopenedFor`: a seat that already acted may raise again only if the bet has risen by at least one full raise since it acted, counting several short all-ins together. When a betting round closes, any amount nobody matched goes back to the seat that bet it. A short big blind still makes the others call a full big blind.
+- **Replay (`core/state/replay.h`):** `replay(TableState, events)` starts the hand from the table and applies events in order with `applyEvent`. It stops at the first illegal event and reports its index and reason; the state is the one after the last legal event. Chips are whole numbers in the table's smallest unit.
+- **Players dealt in:** the seats that are Active with chips when the hand starts. This count (`playersDealt`) picks the strategy tables and does not change when players fold.
 - **Fewer taps:** the UI offers only legal actions for the next seat, and raise sizes come from a keypad or one-tap chips (1/3, 1/2, 2/3, pot).
 - **Table setup:** stakes, seat count and starting stacks are a `TableConfig` saved per session.
 

@@ -19,7 +19,7 @@ cmake --build build
 ctest --test-dir build
 ```
 
-To build the app with Qt installed outside the default search path:
+Qt installed with Homebrew (`brew install qt`) is found automatically. To build the app with Qt installed outside the default search path:
 
 ```sh
 cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/<platform>/lib/cmake

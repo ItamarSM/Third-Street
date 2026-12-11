@@ -1,0 +1,87 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "core/cards/card.h"
+#include "core/state/chips.h"
+
+namespace poker {
+
+// A hand is an ordered list of these events; the hand state is always recomputed by
+// replaying them (see replay.h). Seats are 0-based indexes.
+
+// Small or big blind. Which one is decided by the seat; amount must equal the blind, or the
+// whole stack if the seat has less.
+struct PostBlind {
+    int seat;
+    Chips amount;
+    friend bool operator==(const PostBlind&, const PostBlind&) = default;
+};
+// Dead money: counts toward the pot but not toward the bet to match.
+struct Ante {
+    int seat;
+    Chips amount;
+    friend bool operator==(const Ante&, const Ante&) = default;
+};
+// Optional live straddle by the first seat after the big blind, before any action.
+struct Straddle {
+    int seat;
+    Chips amount;
+    friend bool operator==(const Straddle&, const Straddle&) = default;
+};
+// Hero's hole cards; hero's seat comes from the TableConfig.
+struct DealHero {
+    Card first;
+    Card second;
+    friend bool operator==(const DealHero&, const DealHero&) = default;
+};
+struct Fold {
+    int seat;
+    friend bool operator==(const Fold&, const Fold&) = default;
+};
+struct Check {
+    int seat;
+    friend bool operator==(const Check&, const Check&) = default;
+};
+// Matches the current bet, capped at the seat's stack. Carries no amount on purpose, so the
+// amount follows any edit to earlier events.
+struct Call {
+    int seat;
+    friend bool operator==(const Call&, const Call&) = default;
+};
+// First bet on a street. `to` is the seat's total for this street.
+struct Bet {
+    int seat;
+    Chips to;
+    friend bool operator==(const Bet&, const Bet&) = default;
+};
+// Raise to a street total of `to`.
+struct Raise {
+    int seat;
+    Chips to;
+    friend bool operator==(const Raise&, const Raise&) = default;
+};
+// Puts the whole stack in: a call, bet or raise depending on the amount.
+struct AllIn {
+    int seat;
+    friend bool operator==(const AllIn&, const AllIn&) = default;
+};
+// Flop (3 cards), turn (1) or river (1).
+struct Board {
+    std::vector<Card> cards;
+    friend bool operator==(const Board&, const Board&) = default;
+};
+
+using Event =
+    std::variant<PostBlind, Ante, Straddle, DealHero, Fold, Check, Call, Bet, Raise, AllIn, Board>;
+
+// The seat an event belongs to, if any.
+std::optional<int> seatOf(const Event& event);
+
+// Human-readable form, e.g. "seat 4 raises to 12", "flop Qh Jd 3c".
+std::string describe(const Event& event);
+
+}  // namespace poker
