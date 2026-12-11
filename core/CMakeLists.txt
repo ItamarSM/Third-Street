@@ -1,6 +1,8 @@
 # Core library: pure C++20, no Qt dependency.
 add_library(poker_core STATIC
     version.cpp
+    cards/card.cpp
+    equity/hand_evaluator.cpp
 )
 add_library(poker::core ALIAS poker_core)
 

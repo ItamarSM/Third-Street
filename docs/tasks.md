@@ -11,9 +11,9 @@ Work top to bottom. Do one milestone at a time, tick it when its checks pass, th
 
 ## M1: Cards and hand evaluator
 
-- [ ] `Card`, `Rank`, `Suit`, `Deck`; parse and print cards like `Ah`, `Td`.
-- [ ] Fast 7-card hand evaluator returning a comparable hand rank.
-- [ ] Tests: every hand category, kickers, ties, wheel straight (A-2-3-4-5), and a comparison against a slow reference evaluator on random hands.
+- [x] `Card`, `Rank`, `Suit`, `Deck`; parse and print cards like `Ah`, `Td`. (In `core/cards/`, plus a `CardSet` bitmask.)
+- [x] Fast 7-card hand evaluator returning a comparable hand rank. (`core/equity/hand_evaluator.h`, about 10 ns per hand in a Release build.)
+- [x] Tests: every hand category, kickers, ties, wheel straight (A-2-3-4-5), and a comparison against a slow reference evaluator on random hands. (Also checks all 2,598,960 five-card hands.)
 - **Checks:** evaluator agrees with the reference on at least 1,000,000 random 7-card hands.
 
 ## M2: Game state engine

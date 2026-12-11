@@ -35,11 +35,17 @@ Options:
 ## Layout
 
 ```
-core/    C++20 library, no Qt (state, equity, ranges, strategy, opponent, advice, storage)
+core/    C++20 library, no Qt (cards, state, equity, ranges, strategy, opponent, advice, storage)
 app/     Qt 6 UI (QML)
 tests/   Catch2 tests
 tools/   offline tools
 docs/    design docs and UI mockup
+```
+
+The hand-evaluator speed test is hidden from `ctest`. Run it by hand:
+
+```sh
+./build/tests/poker_tests "[.benchmark]"
 ```
 
 ## Formatting

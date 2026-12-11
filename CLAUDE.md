@@ -4,7 +4,7 @@ A Texas Hold'em advisor. The user enters table setup and every action as it happ
 
 ## Status
 
-Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) is done: CMake, an empty `core` library, Catch2 tests and an empty Qt app window. Build commands are in `README.md`.
+Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
 
 ## How to start
 
@@ -32,6 +32,7 @@ Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap 
 
 ```
 core/
+  cards/       Card, Rank, Suit, CardSet, Deck; text parse/print ("Ah")
   state/       game state engine: events, rules, positions, pots
   equity/      hand evaluator and Monte Carlo / exact equity
   ranges/      opponent range estimation

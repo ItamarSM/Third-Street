@@ -14,6 +14,9 @@ endif()
 include(Catch)
 
 add_executable(poker_tests
+    reference_evaluator.cpp
+    test_cards.cpp
+    test_hand_evaluator.cpp
     test_version.cpp
 )
 target_link_libraries(poker_tests PRIVATE poker::core Catch2::Catch2WithMain)

@@ -78,7 +78,7 @@ A deterministic, event-sourced rules machine: a hand is an ordered list of event
 Starts from a game-theory-optimal (GTO) baseline, then shifts it toward whatever the current opponents do wrong. Five steps on every hand state:
 
 1. **Range estimation.** For each opponent still in the hand, keep a probability for each of the 1,326 hole-card combinations. Start from a position-based prior (by seat and player count), narrow it after every action, and remove cards hero and the board hold.
-2. **Equity.** Hero's winning share against those ranges: exact enumeration on the turn and river, Monte Carlo sampling earlier, with all remaining opponents simulated together for multiway pots. Use a fast 7-card evaluator so a result returns well under a second (design target).
+2. **Equity.** Hero's winning share against those ranges: exact enumeration on the turn and river, Monte Carlo sampling earlier, with all remaining opponents simulated together for multiway pots. Use a fast 7-card evaluator so a result returns well under a second (design target). The evaluator (`core/equity/hand_evaluator.h`) uses per-suit rank bitmasks and returns a `HandRank` whose integer value compares directly, so equal values mean a split pot.
 3. **GTO baseline.** Look up precomputed solver strategies keyed by player count, positions, effective stack bucket and action history. Preflop is covered fully. Postflop is covered for heads-up pots (single-raised and 3-bet) using flop-texture and hand-strength buckets. Multiway postflop has no solved baseline, so the engine falls back to equity against pot odds with a bluff penalty that grows with each extra opponent.
 4. **Exploit adjustment.** Move the baseline frequencies using the opponent model, scaled by how much data exists on that player.
 5. **Bet sizing.** Choose from a discrete size set (33%, 50%, 75%, 100% of pot, overbet, all-in), using the solver's mix, or for exploits the size with the highest expected value given the opponent's estimated fold rate. Clamp to the min-raise and the stack, and jam when the stack-to-pot ratio is low.
@@ -179,6 +179,7 @@ Each part of this document maps to a folder (see `CLAUDE.md` for the full tree):
 
 | Section | Folder |
 | --- | --- |
+| Cards (shared by all modules) | `core/cards/` |
 | Game state engine | `core/state/` |
 | Decision engine: equity and ranges | `core/equity/`, `core/ranges/` |
 | Decision engine: strategy lookup | `core/strategy/` |
