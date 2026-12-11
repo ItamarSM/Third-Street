@@ -15,12 +15,16 @@ struct Seat {
     std::string name;
     Chips stack = 0;
     SeatStatus status = SeatStatus::Empty;
+    // Was sitting out when the blinds passed this seat; set by startNextHand(). Recorded only:
+    // the M2 engine does not yet make the player post the missed blind.
+    bool missedBlind = false;
 
     friend bool operator==(const Seat&, const Seat&) = default;
 };
 
 // The table as it stands when a hand starts: config, who sits where with what stack, and
-// the dealer button. A hand is replayed from this plus the hand's event list.
+// the dealer button. A hand is replayed from this plus the hand's event list. The button
+// should be on a player who will be dealt in; a SetButton event in the hand can correct it.
 struct TableState {
     TableConfig config;
     std::array<Seat, kMaxSeats> seats{};

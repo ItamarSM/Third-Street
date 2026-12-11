@@ -18,6 +18,9 @@ std::optional<int> seatOf(const Event& event) {
         Overloaded{
             [](const DealHero&) -> std::optional<int> { return std::nullopt; },
             [](const Board&) -> std::optional<int> { return std::nullopt; },
+            [](const AwardPot&) -> std::optional<int> { return std::nullopt; },
+            [](const SetBlinds& e) -> std::optional<int> { return e.bigBlindSeat; },
+            [](const MoveSeat& e) -> std::optional<int> { return e.from; },
             [](const auto& e) -> std::optional<int> { return e.seat; },
         },
         event);
@@ -46,8 +49,45 @@ std::string describe(const Event& event) {
                 const char* street = e.cards.size() == 3 ? "flop " : "board ";
                 return street + toString(e.cards);
             },
+            [](const Showdown& e) {
+                return seatLabel(e.seat) + " shows " + toString(e.first) + " " + toString(e.second);
+            },
+            [](const AwardPot& e) {
+                std::string out = "pot " + std::to_string(e.pot + 1) + " goes to";
+                for (const int w : e.winners) {
+                    out += " " + seatLabel(w);
+                }
+                return out;
+            },
+            [](const SitDown& e) {
+                return e.name + " sits down in " + seatLabel(e.seat) + " with " +
+                       std::to_string(e.stack);
+            },
+            [](const StandUp& e) { return seatLabel(e.seat) + " stands up"; },
+            [](const SetButton& e) { return "button set to " + seatLabel(e.seat); },
+            [](const SetBlinds& e) {
+                const std::string sb =
+                    e.smallBlindSeat < 0 ? "dead small blind" : "small blind " + seatLabel(e.smallBlindSeat);
+                return "blinds set: " + sb + ", big blind " + seatLabel(e.bigBlindSeat);
+            },
+            [](const MoveSeat& e) {
+                return seatLabel(e.from) + " moves to " + seatLabel(e.to);
+            },
+            [](const Rebuy& e) {
+                return seatLabel(e.seat) + " rebuys " + std::to_string(e.amount);
+            },
+            [](const AddOn& e) {
+                return seatLabel(e.seat) + " adds on " + std::to_string(e.amount);
+            },
         },
         event);
+}
+
+bool isTableEvent(const Event& event) {
+    return std::holds_alternative<SitDown>(event) || std::holds_alternative<StandUp>(event) ||
+           std::holds_alternative<SetButton>(event) || std::holds_alternative<SetBlinds>(event) ||
+           std::holds_alternative<MoveSeat>(event) || std::holds_alternative<Rebuy>(event) ||
+           std::holds_alternative<AddOn>(event);
 }
 
 }  // namespace poker

@@ -53,10 +53,6 @@ std::optional<std::string> validate(const TableState& table) {
     if (table.button < 0 || table.button >= n) {
         return "button is outside the table";
     }
-    const Seat& button = table.seats[static_cast<std::size_t>(table.button)];
-    if (button.status != SeatStatus::Active || button.stack <= 0) {
-        return "the button must be on an active player with chips";
-    }
     return std::nullopt;
 }
 

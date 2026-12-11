@@ -32,6 +32,12 @@ struct SeatState {
     bool hasActed = false;        // acted voluntarily on this street (posting does not count)
     Chips levelAtLastAction = 0;  // the bet level right after this seat last acted
     std::optional<Position> position;
+    std::optional<std::array<Card, 2>> shown;  // cards shown at showdown
+
+    // Table changes made after the hand started; startNextHand() applies them.
+    bool leaving = false;     // stood up: the seat is empty next hand
+    Chips pendingChips = 0;   // rebuys and add-ons
+    int pendingMoveTo = -1;   // MoveSeat target
 
     friend bool operator==(const SeatState&, const SeatState&) = default;
 };
@@ -47,6 +53,13 @@ struct Payout {
     int seat;
     Chips amount;
     friend bool operator==(const Payout&, const Payout&) = default;
+};
+
+// A main or side pot and the seats that can win it (ascending seat order).
+struct Pot {
+    Chips amount = 0;
+    std::vector<int> eligible;
+    friend bool operator==(const Pot&, const Pot&) = default;
 };
 
 // A post the hand still needs before voluntary action can start.
@@ -78,20 +91,46 @@ struct LegalActions {
 // Compact form for tests and logs, e.g. "fold call 4 raise 8..100 allin", or "none".
 std::string describe(const LegalActions& legal);
 
-// Derived state of one hand. Only produced by startHand() and applyEvent() (see rules.h); never
-// edit it directly.
+struct BlindSeats {
+    int smallBlind;  // -1: dead small blind
+    int bigBlind;
+    friend bool operator==(const BlindSeats&, const BlindSeats&) = default;
+};
+
+// Corrections to the hand's setup from SetButton / SetBlinds events (see replay.h).
+struct SetupOverrides {
+    std::optional<int> button;
+    std::optional<BlindSeats> blinds;
+    friend bool operator==(const SetupOverrides&, const SetupOverrides&) = default;
+};
+
+// Why the hand cannot start as set up, and which kind of event can fix it.
+struct SetupProblem {
+    enum class Source : std::uint8_t { Table, Button, Blinds };
+    Source source;
+    std::string message;
+    friend bool operator==(const SetupProblem&, const SetupProblem&) = default;
+};
+
+// Derived state of one hand. Only produced by startHand() and applyEvent() (see rules.h);
+// never edit it directly.
 struct HandState {
     TableConfig config;
+    int tableButton = 0;  // the button from the TableState
+    SetupOverrides overrides;
+    std::optional<SetupProblem> setupProblem;  // checked when the first blind or ante is posted
+
     int button = 0;
     int smallBlindSeat = -1;  // -1: no small blind this hand
     int bigBlindSeat = -1;
     std::array<SeatState, kMaxSeats> seats{};
-    int playersDealt = 0;  // fixed when the hand starts; picks the strategy tables
+    int playersDealt = 0;  // fixed once action starts; picks the strategy tables
 
     std::optional<std::array<Card, 2>> heroCards;
     std::vector<Card> board;
 
     Street street = Street::Preflop;
+    bool started = false;  // the first blind or ante has been posted
     bool smallBlindPosted = false;
     bool bigBlindPosted = false;
     std::optional<int> straddleSeat;
@@ -102,9 +141,13 @@ struct HandState {
     Chips currentBet = 0;        // the street total every seat must match
     Chips lastRaiseSize = 0;     // size of the last full bet or raise on this street
 
-    bool complete = false;  // pot awarded
+    // Set when the hand reaches showdown: the pots then, and each pot's winners once known.
+    std::vector<Pot> showdownPots;
+    std::vector<std::optional<std::vector<int>>> potWinners;
+
+    bool complete = false;  // all pots awarded
     Chips finalPot = 0;
-    std::vector<Payout> payouts;
+    std::vector<Payout> payouts;  // ascending seat order
     std::vector<UncalledReturn> uncalledReturned;
 
     friend bool operator==(const HandState&, const HandState&) = default;
@@ -113,6 +156,9 @@ struct HandState {
 
     // Chips in the middle (0 once awarded).
     Chips pot() const;
+    // Main pot first, then side pots, from what each seat has put in so far. Mid-round, a seat
+    // that is not all-in stays eligible for every pot because it can still match the bet.
+    std::vector<Pot> pots() const;
     // Dealt in and not folded.
     int playersRemaining() const;
     // Dealt in, not folded, not all-in.
@@ -125,7 +171,9 @@ struct HandState {
     Chips effectiveStack(int seat) const;
     // effectiveStack(seat) / pot(); 0 when the pot is empty.
     double stackToPotRatio(int seat) const;
-    // Hero's cards and the board.
+    // Hole cards known for the seat: shown cards, or hero's own cards.
+    std::optional<std::array<Card, 2>> knownCards(int seat) const;
+    // Hero's cards, the board and every shown hand.
     CardSet usedCards() const;
 };
 

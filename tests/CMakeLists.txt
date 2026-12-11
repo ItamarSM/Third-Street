@@ -19,6 +19,7 @@ add_executable(poker_tests
     test_hand_evaluator.cpp
     test_version.cpp
     state/test_golden_betting.cpp
+    state/test_golden_table.cpp
     state/test_state_properties.cpp
 )
 target_link_libraries(poker_tests PRIVATE poker::core Catch2::Catch2WithMain)

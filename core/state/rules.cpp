@@ -3,22 +3,24 @@
 #include <algorithm>
 #include <cassert>
 
+#include "core/equity/hand_evaluator.h"
+
 namespace poker {
 
 namespace {
-
-template <class... Ts>
-struct Overloaded : Ts... {
-    using Ts::operator()...;
-};
 
 using Error = std::optional<std::string>;
 
 SeatState& seatAt(HandState& s, int i) { return s.seats[static_cast<std::size_t>(i)]; }
 
+bool inTable(const HandState& s, int i) { return i >= 0 && i < s.config.seatCount; }
+
 int nextSeat(const HandState& s, int i) { return (i + 1) % s.config.seatCount; }
 
 int nextDealtIn(const HandState& s, int from) {
+    if (from < 0) {
+        return -1;
+    }
     int i = from;
     for (int step = 0; step < s.config.seatCount; ++step) {
         i = nextSeat(s, i);
@@ -28,6 +30,8 @@ int nextDealtIn(const HandState& s, int from) {
     }
     return -1;
 }
+
+bool dealt(const HandState& s, int i) { return inTable(s, i) && s.seat(i).dealtIn; }
 
 bool canAct(const SeatState& seat) { return seat.dealtIn && !seat.folded && !seat.allIn; }
 
@@ -44,6 +48,112 @@ bool needsAction(const HandState& s, int i) {
 }
 
 bool postingComplete(const HandState& s) { return s.requiredPosts().empty(); }
+
+// ---------------------------------------------------------------------------------------------
+// Setup: who is dealt in, button, blind seats, positions.
+
+void assignPositions(HandState& s) {
+    for (int i = 0; i < s.config.seatCount; ++i) {
+        seatAt(s, i).position.reset();
+    }
+    if (dealt(s, s.bigBlindSeat)) {
+        seatAt(s, s.bigBlindSeat).position = Position::BB;
+    }
+    if (dealt(s, s.smallBlindSeat)) {
+        // Heads-up the button is the small blind and is labelled BTN.
+        seatAt(s, s.smallBlindSeat).position =
+            s.smallBlindSeat == s.button ? Position::BTN : Position::SB;
+    }
+    if (dealt(s, s.button) && !s.seat(s.button).position) {
+        seatAt(s, s.button).position = Position::BTN;
+    }
+    // The rest, clockwise from the seat after the big blind: UTG first, CO last.
+    std::vector<int> middle;
+    const int start = s.bigBlindSeat >= 0 ? s.bigBlindSeat : s.button;
+    int i = start;
+    for (int step = 0; step < s.config.seatCount; ++step) {
+        i = nextSeat(s, i);
+        if (s.seat(i).dealtIn && !s.seat(i).position) {
+            middle.push_back(i);
+        }
+    }
+    const int count = std::min(static_cast<int>(middle.size()), 6);
+    const std::vector<Position> labels = positionLabels(count + 3);
+    for (int k = 0; k < count; ++k) {
+        seatAt(s, middle[static_cast<std::size_t>(k)]).position =
+            labels[static_cast<std::size_t>(k + 3)];
+    }
+}
+
+void problem(HandState& s, SetupProblem::Source source, std::string message) {
+    if (!s.setupProblem) {
+        s.setupProblem = SetupProblem{source, std::move(message)};
+    }
+}
+
+// Recomputes the setup before the hand starts (initially and after each table event that
+// comes before the first post). Problems are recorded, not returned: a later table event may
+// still fix them, so they only become errors when the hand starts.
+void recomputeSetup(HandState& s) {
+    using Source = SetupProblem::Source;
+    s.setupProblem.reset();
+    const int bbOverride = s.overrides.blinds ? s.overrides.blinds->bigBlind : -1;
+    s.playersDealt = 0;
+    for (int i = 0; i < s.config.seatCount; ++i) {
+        SeatState& seat = seatAt(s, i);
+        const bool waitingAtBigBlind = seat.status == SeatStatus::WaitingForBB && i == bbOverride;
+        seat.dealtIn = seat.stack > 0 && !seat.leaving &&
+                       (seat.status == SeatStatus::Active || waitingAtBigBlind);
+        s.playersDealt += seat.dealtIn ? 1 : 0;
+    }
+    if (s.playersDealt < 2) {
+        problem(s, Source::Table, "at least two players with chips must be dealt in");
+    }
+
+    s.button = s.overrides.button.value_or(s.tableButton);
+    if (s.overrides.blinds) {
+        const BlindSeats b = *s.overrides.blinds;
+        if (!dealt(s, b.bigBlind)) {
+            problem(s, Source::Blinds, seatLabel(b.bigBlind) + " cannot be the big blind: not dealt in");
+        } else if (b.smallBlind >= 0 && (!dealt(s, b.smallBlind) || b.smallBlind == b.bigBlind)) {
+            problem(s, Source::Blinds,
+                    seatLabel(b.smallBlind) + " cannot be the small blind: not dealt in");
+        }
+        s.smallBlindSeat = b.smallBlind;
+        s.bigBlindSeat = b.bigBlind;
+    } else {
+        if (!s.overrides.button && !dealt(s, s.button)) {
+            problem(s, Source::Button,
+                    "the button (" + seatLabel(s.button) + ") is not on a player dealt in");
+        }
+        if (s.playersDealt == 2 && dealt(s, s.button)) {
+            s.smallBlindSeat = s.button;  // heads-up: the button posts the small blind
+        } else {
+            s.smallBlindSeat = nextDealtIn(s, s.button);
+        }
+        s.bigBlindSeat = nextDealtIn(s, s.smallBlindSeat);
+    }
+    if (s.config.stakes.smallBlind == 0) {
+        s.smallBlindSeat = -1;
+    }
+    s.smallBlindPosted = s.smallBlindSeat < 0;
+    assignPositions(s);
+}
+
+// Called by every post: the first one starts the hand, which fixes the setup.
+Error startIfNeeded(HandState& s) {
+    if (s.started) {
+        return std::nullopt;
+    }
+    if (s.setupProblem) {
+        return s.setupProblem->message;
+    }
+    s.started = true;
+    return std::nullopt;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chips, rounds and payouts.
 
 // Moves `amount` from the seat's stack into the pot.
 void commit(SeatState& seat, Chips amount, bool countsTowardBet) {
@@ -85,6 +195,26 @@ void returnUncalled(HandState& s) {
     s.uncalledReturned.push_back({top, excess, s.street});
 }
 
+void addPayout(HandState& s, int seat, Chips amount) {
+    seatAt(s, seat).stack += amount;
+    auto it = std::find_if(s.payouts.begin(), s.payouts.end(),
+                           [&](const Payout& p) { return p.seat == seat; });
+    if (it != s.payouts.end()) {
+        it->amount += amount;
+    } else {
+        s.payouts.push_back({seat, amount});
+        std::sort(s.payouts.begin(), s.payouts.end(),
+                  [](const Payout& a, const Payout& b) { return a.seat < b.seat; });
+    }
+}
+
+void finishHand(HandState& s, Chips pot) {
+    s.finalPot = pot;
+    s.complete = true;
+    s.toAct.reset();
+    s.bettingClosed = true;
+}
+
 void finishByFold(HandState& s) {
     returnUncalled(s);
     int winner = -1;
@@ -94,12 +224,89 @@ void finishByFold(HandState& s) {
         }
     }
     const Chips pot = s.pot();
-    seatAt(s, winner).stack += pot;
-    s.payouts.push_back({winner, pot});
-    s.finalPot = pot;
-    s.complete = true;
-    s.toAct.reset();
-    s.bettingClosed = true;
+    addPayout(s, winner, pot);
+    finishHand(s, pot);
+}
+
+// Splits every decided pot. Odd chips go one each to the winners closest to the button's
+// left (the first winner clockwise from the button gets the first odd chip).
+void payOut(HandState& s) {
+    Chips total = 0;
+    for (std::size_t p = 0; p < s.showdownPots.size(); ++p) {
+        const Pot& pot = s.showdownPots[p];
+        std::vector<int> winners = *s.potWinners[p];
+        const int n = s.config.seatCount;
+        const auto distance = [&](int seat) { return (seat - s.button - 1 + n) % n; };
+        std::sort(winners.begin(), winners.end(),
+                  [&](int a, int b) { return distance(a) < distance(b); });
+        const auto k = static_cast<Chips>(winners.size());
+        const Chips share = pot.amount / k;
+        Chips odd = pot.amount % k;
+        for (const int w : winners) {
+            addPayout(s, w, share + (odd > 0 ? 1 : 0));
+            odd -= odd > 0 ? 1 : 0;
+        }
+        total += pot.amount;
+    }
+    finishHand(s, total);
+}
+
+HandRank bestHand(const HandState& s, int seat) {
+    const auto cards = *s.knownCards(seat);
+    std::vector<Card> seven(s.board.begin(), s.board.end());
+    seven.push_back(cards[0]);
+    seven.push_back(cards[1]);
+    return evaluate(seven);
+}
+
+// The winners of a pot if every contender's cards are known (or only one contender is left).
+std::optional<std::vector<int>> winnersFromCards(const HandState& s, const Pot& pot) {
+    if (pot.eligible.size() == 1) {
+        return pot.eligible;
+    }
+    HandRank best;
+    std::vector<int> winners;
+    for (const int seat : pot.eligible) {
+        if (!s.knownCards(seat)) {
+            return std::nullopt;
+        }
+        const HandRank r = bestHand(s, seat);
+        if (winners.empty() || r > best) {
+            best = r;
+            winners = {seat};
+        } else if (r == best) {
+            winners.push_back(seat);
+        }
+    }
+    return winners;
+}
+
+void decidePots(HandState& s) {
+    bool allDecided = true;
+    for (std::size_t p = 0; p < s.showdownPots.size(); ++p) {
+        if (!s.potWinners[p]) {
+            s.potWinners[p] = winnersFromCards(s, s.showdownPots[p]);
+        }
+        allDecided = allDecided && s.potWinners[p].has_value();
+    }
+    if (allDecided) {
+        payOut(s);
+    }
+}
+
+// Freezes the pots at showdown (or refreshes them after a stand-up), keeping any decision for
+// a pot that did not change, then awards whatever the known cards decide.
+void enterShowdown(HandState& s) {
+    const std::vector<Pot> pots = s.pots();
+    std::vector<std::optional<std::vector<int>>> winners(pots.size());
+    for (std::size_t p = 0; p < pots.size() && p < s.showdownPots.size(); ++p) {
+        if (pots[p] == s.showdownPots[p]) {
+            winners[p] = s.potWinners[p];
+        }
+    }
+    s.showdownPots = pots;
+    s.potWinners = std::move(winners);
+    decidePots(s);
 }
 
 void closeRound(HandState& s) {
@@ -108,6 +315,7 @@ void closeRound(HandState& s) {
     s.bettingClosed = true;
     if (s.street == Street::River) {
         s.street = Street::Showdown;
+        enterShowdown(s);
     }
 }
 
@@ -129,14 +337,25 @@ void advance(HandState& s, int from) {
 }
 
 void startBettingIfReady(HandState& s) {
-    if (!s.toAct && !s.bettingClosed && !s.actionStarted && postingComplete(s)) {
-        advance(s, s.straddleSeat.value_or(s.bigBlindSeat));
+    if (s.started && !s.toAct && !s.bettingClosed && !s.actionStarted && !s.complete &&
+        postingComplete(s)) {
+        advance(s, s.straddleSeat.value_or(s.bigBlindSeat >= 0 ? s.bigBlindSeat : s.button));
     }
 }
 
-Error checkSeat(const HandState& s, int seat) {
-    if (seat < 0 || seat >= s.config.seatCount) {
+// ---------------------------------------------------------------------------------------------
+// Checks shared by several events.
+
+Error checkInTable(const HandState& s, int seat) {
+    if (!inTable(s, seat)) {
         return "seat " + std::to_string(seat + 1) + " is outside the table";
+    }
+    return std::nullopt;
+}
+
+Error checkSeat(const HandState& s, int seat) {
+    if (auto err = checkInTable(s, seat)) {
+        return err;
     }
     if (!s.seat(seat).dealtIn) {
         return seatLabel(seat) + " is not dealt in";
@@ -158,7 +377,7 @@ Error checkTurn(const HandState& s, int seat) {
     if (s.complete) {
         return "the hand is over";
     }
-    if (!postingComplete(s)) {
+    if (!s.started || !postingComplete(s)) {
         return "blinds and antes must be posted first";
     }
     if (!s.toAct) {
@@ -166,6 +385,35 @@ Error checkTurn(const HandState& s, int seat) {
     }
     if (*s.toAct != seat) {
         return "it is " + seatLabel(*s.toAct) + "'s turn, not " + seatLabel(seat) + "'s";
+    }
+    return std::nullopt;
+}
+
+Error checkOccupied(const HandState& s, int seat) {
+    if (auto err = checkInTable(s, seat)) {
+        return err;
+    }
+    if (s.seat(seat).status == SeatStatus::Empty) {
+        return seatLabel(seat) + " is empty";
+    }
+    return std::nullopt;
+}
+
+bool isPendingMoveTarget(const HandState& s, int seat) {
+    for (int i = 0; i < s.config.seatCount; ++i) {
+        if (s.seat(i).pendingMoveTo == seat) {
+            return true;
+        }
+    }
+    return false;
+}
+
+Error checkFreeSeat(const HandState& s, int seat) {
+    if (auto err = checkInTable(s, seat)) {
+        return err;
+    }
+    if (s.seat(seat).status != SeatStatus::Empty || isPendingMoveTarget(s, seat)) {
+        return seatLabel(seat) + " is taken";
     }
     return std::nullopt;
 }
@@ -218,16 +466,45 @@ Error checkNewCards(const HandState& s, std::initializer_list<Card> cards) {
     return std::nullopt;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Posting.
+
+// A WaitingForBB player posts a big blind to join this hand. The post is live.
+Error joinWithBigBlind(HandState& s, const PostBlind& e) {
+    SeatState& me = seatAt(s, e.seat);
+    const Chips required = std::min(s.config.stakes.bigBlind, me.stack);
+    if (e.amount != required) {
+        return "to join, " + seatLabel(e.seat) + " posts a big blind of " + std::to_string(required);
+    }
+    me.status = SeatStatus::Active;
+    me.dealtIn = true;
+    ++s.playersDealt;
+    commit(me, required, true);
+    assignPositions(s);  // blind seats stay as they are
+    return std::nullopt;
+}
+
 Error handle(HandState& s, const PostBlind& e) {
-    if (auto err = checkSeat(s, e.seat)) {
+    if (auto err = checkInTable(s, e.seat)) {
         return err;
     }
     if (auto err = checkPostingWindow(s)) {
         return err;
     }
+    if (auto err = startIfNeeded(s)) {
+        return err;
+    }
     SeatState& me = seatAt(s, e.seat);
     const Stakes& stakes = s.config.stakes;
-    if (e.seat == s.smallBlindSeat && !s.smallBlindPosted && stakes.smallBlind > 0) {
+    if (!me.dealtIn && me.status == SeatStatus::WaitingForBB && me.stack > 0 && !me.leaving) {
+        if (auto err = joinWithBigBlind(s, e)) {
+            return err;
+        }
+        s.toAct.reset();  // recomputed below, so the new player gets a turn in order
+        s.bettingClosed = false;
+    } else if (auto err = checkSeat(s, e.seat)) {
+        return err;
+    } else if (e.seat == s.smallBlindSeat && !s.smallBlindPosted) {
         const Chips required = std::min(stakes.smallBlind, me.stack);
         if (e.amount != required) {
             return "the small blind is " + std::to_string(required);
@@ -262,6 +539,9 @@ Error handle(HandState& s, const Ante& e) {
     }
     if (s.config.stakes.ante <= 0) {
         return "this table has no ante";
+    }
+    if (auto err = startIfNeeded(s)) {
+        return err;
     }
     SeatState& me = seatAt(s, e.seat);
     if (me.postedAnte) {
@@ -301,14 +581,15 @@ Error handle(HandState& s, const Straddle& e) {
     commit(me, required, true);
     s.straddleSeat = e.seat;
     if (me.streetCommitted > s.currentBet) {
-        if (me.streetCommitted == s.config.stakes.straddle) {
-            s.lastRaiseSize = s.config.stakes.straddle;  // next raise is to at least 2 straddles
-        }
         s.currentBet = me.streetCommitted;
+        s.lastRaiseSize = minRaiseIncrementAfterStraddle(s.config.stakes, required);
     }
     advance(s, e.seat);  // the straddler keeps the option (hasActed stays false)
     return std::nullopt;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Cards and betting.
 
 Error handle(HandState& s, const DealHero& e) {
     if (s.heroCards) {
@@ -324,6 +605,9 @@ Error handle(HandState& s, const DealHero& e) {
         return err;
     }
     s.heroCards = std::array<Card, 2>{e.first, e.second};
+    if (s.street == Street::Showdown && !s.complete) {
+        decidePots(s);
+    }
     return std::nullopt;
 }
 
@@ -450,44 +734,222 @@ Error handle(HandState& s, const Board& e) {
     return std::nullopt;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Showdown.
+
+Error handle(HandState& s, const Showdown& e) {
+    if (auto err = checkSeat(s, e.seat)) {
+        return err;
+    }
+    if (s.street != Street::Showdown && !s.complete) {
+        return "cards are shown once the betting is over";
+    }
+    if (s.seat(e.seat).shown) {
+        return seatLabel(e.seat) + " has already shown";
+    }
+    if (e.first == e.second) {
+        return "the two cards must differ";
+    }
+    if (e.seat == s.config.heroSeat && s.heroCards) {
+        const auto& h = *s.heroCards;
+        const bool same = (h[0] == e.first && h[1] == e.second) || (h[0] == e.second && h[1] == e.first);
+        if (!same) {
+            return "hero holds " + toString(std::span<const Card>(h));
+        }
+    } else if (auto err = checkNewCards(s, {e.first, e.second})) {
+        return err;
+    }
+    seatAt(s, e.seat).shown = std::array<Card, 2>{e.first, e.second};
+    if (!s.complete) {
+        decidePots(s);
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const AwardPot& e) {
+    if (s.complete) {
+        return "the pot has already been awarded";
+    }
+    if (s.street != Street::Showdown) {
+        return "pots are awarded at showdown";
+    }
+    if (e.pot < 0 || static_cast<std::size_t>(e.pot) >= s.showdownPots.size()) {
+        return "there is no pot " + std::to_string(e.pot + 1);
+    }
+    const auto index = static_cast<std::size_t>(e.pot);
+    if (s.potWinners[index]) {
+        return "pot " + std::to_string(e.pot + 1) + " is already decided";
+    }
+    const Pot& pot = s.showdownPots[index];
+    std::vector<int> winners = e.winners;
+    std::sort(winners.begin(), winners.end());
+    if (winners.empty() || std::adjacent_find(winners.begin(), winners.end()) != winners.end()) {
+        return "name each winner once";
+    }
+    for (const int w : winners) {
+        if (std::find(pot.eligible.begin(), pot.eligible.end(), w) == pot.eligible.end()) {
+            return seatLabel(w) + " cannot win pot " + std::to_string(e.pot + 1);
+        }
+    }
+    // Shown cards must not contradict the award: no named winner with shown cards may lose to
+    // another shown hand in this pot, and named winners with shown cards must tie.
+    std::optional<HandRank> bestShown;
+    for (const int seat : pot.eligible) {
+        if (s.knownCards(seat)) {
+            const HandRank r = bestHand(s, seat);
+            bestShown = bestShown ? std::max(*bestShown, r) : r;
+        }
+    }
+    for (const int w : winners) {
+        if (s.knownCards(w) && bestHand(s, w) != *bestShown) {
+            return "the shown cards beat " + seatLabel(w) + " in pot " + std::to_string(e.pot + 1);
+        }
+    }
+    s.potWinners[index] = winners;
+    decidePots(s);
+    return std::nullopt;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Table events.
+
+// After a seat folds out of turn (stand-up): end the hand, or pass the action on if needed.
+void afterOutOfTurnFold(HandState& s, int seat) {
+    if (s.complete) {
+        return;
+    }
+    if (s.street == Street::Showdown) {
+        if (s.playersRemaining() == 1) {
+            // Only one contender left: every pot goes to them.
+            s.showdownPots.clear();
+            s.potWinners.clear();
+        }
+        enterShowdown(s);
+        return;
+    }
+    if (s.playersRemaining() == 1) {
+        finishByFold(s);
+        return;
+    }
+    if (s.toAct) {
+        if (*s.toAct == seat) {
+            advance(s, seat);
+        } else if (!needsAction(s, *s.toAct)) {
+            advance(s, *s.toAct);
+        }
+        return;
+    }
+    startBettingIfReady(s);
+}
+
+Error handle(HandState& s, const SitDown& e) {
+    if (auto err = checkFreeSeat(s, e.seat)) {
+        return err;
+    }
+    if (e.stack <= 0) {
+        return "a new player needs chips";
+    }
+    SeatState& me = seatAt(s, e.seat);
+    me = SeatState{};
+    me.name = e.name;
+    me.stack = e.stack;
+    me.status = SeatStatus::WaitingForBB;
+    if (!s.started) {
+        recomputeSetup(s);
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const StandUp& e) {
+    if (auto err = checkOccupied(s, e.seat)) {
+        return err;
+    }
+    SeatState& me = seatAt(s, e.seat);
+    if (me.leaving) {
+        return seatLabel(e.seat) + " has already stood up";
+    }
+    if (!s.started) {
+        me = SeatState{};  // gone before the hand starts; their chips leave with them
+        recomputeSetup(s);
+        return std::nullopt;
+    }
+    me.leaving = true;
+    if (me.dealtIn && !me.folded && !s.complete) {
+        me.folded = true;  // chips already in stay in the pot
+        afterOutOfTurnFold(s, e.seat);
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const SetButton& e) {
+    // The change itself is applied by replay() from the start of the hand.
+    return checkInTable(s, e.seat);
+}
+
+Error handle(HandState& s, const SetBlinds& e) {
+    if (auto err = checkInTable(s, e.bigBlindSeat)) {
+        return err;
+    }
+    if (e.smallBlindSeat != -1) {
+        return checkInTable(s, e.smallBlindSeat);
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const MoveSeat& e) {
+    if (auto err = checkOccupied(s, e.from)) {
+        return err;
+    }
+    if (auto err = checkFreeSeat(s, e.to)) {
+        return err;
+    }
+    if (s.seat(e.from).leaving || s.seat(e.from).pendingMoveTo >= 0) {
+        return seatLabel(e.from) + " is already leaving or moving";
+    }
+    if (!s.started) {
+        std::swap(seatAt(s, e.from), seatAt(s, e.to));
+        recomputeSetup(s);
+    } else {
+        seatAt(s, e.from).pendingMoveTo = e.to;
+    }
+    return std::nullopt;
+}
+
+Error addChips(HandState& s, int seat, Chips amount) {
+    if (auto err = checkOccupied(s, seat)) {
+        return err;
+    }
+    if (amount <= 0) {
+        return "the amount must be positive";
+    }
+    if (!s.started) {
+        seatAt(s, seat).stack += amount;
+        recomputeSetup(s);
+    } else {
+        seatAt(s, seat).pendingChips += amount;
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const Rebuy& e) { return addChips(s, e.seat, e.amount); }
+Error handle(HandState& s, const AddOn& e) { return addChips(s, e.seat, e.amount); }
+
 }  // namespace
 
-HandState startHand(const TableState& table) {
+HandState startHand(const TableState& table, const SetupOverrides& overrides) {
     HandState s;
     s.config = table.config;
-    s.button = table.button;
+    s.tableButton = table.button;
+    s.overrides = overrides;
     for (int i = 0; i < table.config.seatCount; ++i) {
         const Seat& in = table.seats[static_cast<std::size_t>(i)];
         SeatState& out = seatAt(s, i);
         out.name = in.name;
         out.status = in.status;
         out.stack = in.stack;
-        out.dealtIn = in.status == SeatStatus::Active && in.stack > 0;
-        if (out.dealtIn) {
-            ++s.playersDealt;
-        }
     }
-
-    if (s.playersDealt == 2) {
-        s.smallBlindSeat = s.button;
-        s.bigBlindSeat = nextDealtIn(s, s.button);
-    } else {
-        s.smallBlindSeat = nextDealtIn(s, s.button);
-        s.bigBlindSeat = nextDealtIn(s, s.smallBlindSeat);
-    }
-    if (s.config.stakes.smallBlind == 0) {
-        s.smallBlindSeat = -1;
-        s.smallBlindPosted = true;
-    }
-
-    const std::vector<Position> labels = positionLabels(s.playersDealt);
-    int i = s.button;
-    for (const Position p : labels) {
-        seatAt(s, i).position = p;
-        i = nextDealtIn(s, i);
-    }
-
     s.lastRaiseSize = s.config.stakes.bigBlind;
+    recomputeSetup(s);
     return s;
 }
 
@@ -518,6 +980,10 @@ bool raisingAllowed(const HandState& state, int seat) {
         }
     }
     return false;
+}
+
+Chips minRaiseIncrementAfterStraddle(const Stakes& stakes, Chips posted) {
+    return posted == stakes.straddle ? stakes.straddle : stakes.bigBlind;
 }
 
 }  // namespace poker

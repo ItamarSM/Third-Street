@@ -3,8 +3,10 @@ add_library(poker_core STATIC
     version.cpp
     cards/card.cpp
     equity/hand_evaluator.cpp
+    state/edit.cpp
     state/events.cpp
     state/hand_state.cpp
+    state/next_hand.cpp
     state/position.cpp
     state/replay.cpp
     state/rules.cpp

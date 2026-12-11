@@ -18,14 +18,14 @@ Work top to bottom. Do one milestone at a time, tick it when its checks pass, th
 
 ## M2: Game state engine
 
-M2 is built in two commits: **A** (events, betting rules, replay) and **B** (side pots, showdown and AwardPot, table events, editing past events).
+M2 was built in two commits: **A** (events, betting rules, replay) and **B** (side pots, showdown and AwardPot, table events, editing past events, next hand). Known limit: missed blinds are recorded but the player is not yet made to post them.
 
 - [x] `TableConfig`, seats, seat status (Active, SittingOut, WaitingForBB). (A)
-- [ ] Events: PostBlind, Ante, Straddle, DealHero, Fold, Check, Call, Bet, Raise, AllIn, Board, Showdown, Undo, SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy, AddOn, AwardPot. (A: posting, betting and Board events done. B: Showdown, AwardPot, table events; Undo is a log operation, not a stored event.)
+- [x] Events: PostBlind, Ante, Straddle, DealHero, Fold, Check, Call, Bet, Raise, AllIn, Board, Showdown, Undo, SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy, AddOn, AwardPot. (Undo is a log operation, `undoLast`, not a stored event.)
 - [x] Replay: state is always recomputed from the event list. Derived state matches `docs/architecture.md`. (A)
-- [ ] Rules: turn order, min-raise, short all-in does not reopen betting, side pots, heads-up button rules, legal-action list for the seat to act. (A: all except side pots, which are B.)
-- [ ] Editing a past event: replay, report the first illegal later event, auto-match call amounts where possible. (B; A already reports the first illegal event on replay.)
-- [x] Player count for strategy lookup follows players dealt into the hand. (A; WaitingForBB players posting to join come with the table events in B.)
+- [x] Rules: turn order, min-raise, short all-in does not reopen betting, side pots, heads-up button rules, legal-action list for the seat to act.
+- [x] Editing a past event: replay, report the first illegal later event, auto-match call amounts where possible. (`core/state/edit.h`; automatic fixes are listed in `docs/architecture.md`.)
+- [x] Player count for strategy lookup follows players dealt into the hand.
 - **Checks:** golden-hand tests with state asserted after every event (include a side-pot hand, a heads-up hand, a mid-hand stand-up, a changed button, and an edited past raise); property test that replaying the same events always gives the same state.
 
 ## M3: Storage

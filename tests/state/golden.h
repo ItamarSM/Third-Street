@@ -86,12 +86,24 @@ inline Chips totalChips(const HandState& s) {
     return total;
 }
 
+// Chips an accepted event brings to (+) or takes from (-) the hand: a new player's stack, a
+// rebuy or add-on before the first post, or a stand-up before the first post.
+inline Chips chipsBroughtIn(const HandState& before, const Event& e) {
+    if (const auto* sit = std::get_if<SitDown>(&e)) return sit->stack;
+    if (!before.started) {
+        if (const auto* r = std::get_if<Rebuy>(&e)) return r->amount;
+        if (const auto* a = std::get_if<AddOn>(&e)) return a->amount;
+        if (const auto* up = std::get_if<StandUp>(&e)) return -before.seat(up->seat).stack;
+    }
+    return 0;
+}
+
 // Applies each step and checks it. Rejected steps are left out of the event list. At the end,
 // replaying the accepted events must give exactly the state built step by step.
 inline HandState runGolden(const TableState& table, const std::vector<Step>& steps) {
     REQUIRE_FALSE(validate(table).has_value());
     HandState state = startHand(table);
-    const Chips chips = totalChips(state);
+    Chips chips = totalChips(state);
     std::vector<Event> accepted;
     for (std::size_t i = 0; i < steps.size(); ++i) {
         const Step& step = steps[i];
@@ -107,6 +119,7 @@ inline HandState runGolden(const TableState& table, const std::vector<Step>& ste
             INFO("reason: " << err.value_or(""));
             REQUIRE_FALSE(err.has_value());
             accepted.push_back(step.event);
+            chips += chipsBroughtIn(before, step.event);
         }
         checkExpect(state, step.expect);
         CHECK(totalChips(state) == chips);
