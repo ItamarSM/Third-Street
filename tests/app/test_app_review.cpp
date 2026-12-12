@@ -4,12 +4,15 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
 #include "app/logic/app_model.h"
+#include "app/logic/format.h"
 #include "app/logic/review.h"
 #include "core/version.h"
+#include "../state/random_hands.h"
 
 using namespace poker;
 using namespace poker::app;
@@ -256,4 +259,153 @@ TEST_CASE("the app's review uses this database and today's stats", "[review]") {
     // Hero limped: that matches exactly when the advice was to check or call (or had calls in its mix).
     if (groupOf(shown.action) == ActionGroup::CheckCall) CHECK(r.decisions[0].judgement.verdict == Verdict::Matched);
     CHECK_FALSE(r.decisions[0].judgement.text.empty());
+}
+
+// Not run by default. Run with: ./build/tests/poker_tests "[.benchmark]"
+TEST_CASE("time to build the hands list with 1,000 saved hands", "[.benchmark][review]") {
+    // A database file, like the app's (SQLite's page cache as in normal use).
+    const auto path = std::filesystem::temp_directory_path() / "poker_review_benchmark.sqlite";
+    std::filesystem::remove(path);
+    storage::Database db = storage::Database::open(path.string());
+    Rng rng(2026);
+    int logged = 0;
+    for (int i = 0; i < 1000; ++i) {
+        const testing::RandomHand h = testing::playRandomHand(rng);
+        const storage::Id session = db.createSession(h.table.config, storage::Mode::Study, 1000 + i);
+        const storage::Id hand = db.saveHand(session, 1, h.table, h.events);
+        // Half the hands have every decision logged (a fold as the advice, for the count).
+        if (i % 2 == 0) {
+            Advice fold;
+            fold.action = AdviceAction::Fold;
+            for (const std::size_t d : heroDecisions(h.table, h.events)) {
+                db.logAdvice(hand, static_cast<int>(d), fold, "v", 1);
+                ++logged;
+            }
+        }
+    }
+    const StudyReview review(db, data(), *data()->review, nullptr);
+    std::size_t rows = 0;
+    const auto start = std::chrono::steady_clock::now();
+    for (int k = 0; k < 5; ++k) rows += review.hands().size();
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 5.0;
+    std::size_t first = 0;
+    {
+        // A fresh connection: the first build after opening the file.
+        const storage::Database cold = storage::Database::open(path.string());
+        const StudyReview coldReview(cold, data(), *data()->review, nullptr);
+        const auto t0 = std::chrono::steady_clock::now();
+        first = coldReview.hands().size();
+        const double coldMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        WARN("first build after opening the file: " << coldMs << " ms");
+    }
+    CHECK(first == rows / 5);
+    std::filesystem::remove(path);
+    WARN("hands list with " << rows / 5 << " hands (" << logged << " logged decisions): " << ms << " ms per build");
+}
+
+namespace {
+
+void key(AppModel& m, KeyPress::Kind kind, char ch = 0) { m.press({kind, ch}); }
+
+}  // namespace
+
+TEST_CASE("the review screen works from the keyboard and never changes the live hand", "[review][screen]") {
+    AppModel m{storage::Database::open(":memory:"), data(), nullptr};
+    REQUIRE_FALSE(m.startTable(sixMax(), 1000));
+    // Hand 1: hero limps on the button against the advice, then the hand ends.
+    type(m, "ah kd f f f");
+    REQUIRE(m.waitForAdvice(std::chrono::seconds(10)));
+    const Advice first = *m.shownAdvice()->advice;
+    type(m, "c f f");  // hero limps; Lee and Ori fold: hero wins
+    REQUIRE(m.session().state().complete);
+    // Hand 2 in progress: hero's cards entered, nobody has acted.
+    type(m, "{enter} 7c 2d");
+    const std::vector<Event> live = m.session().events();
+
+    // Opened from the palette.
+    m.openPalette("review");
+    CHECK(m.view().editor.applyText == "Open review");
+    REQUIRE_FALSE(m.applyEdit());
+    REQUIRE(m.reviewOpen());
+    ReviewView v = m.view().review;
+    CHECK(v.open);
+    REQUIRE(v.rows.size() == 2);
+    CHECK(v.listTitle == "Saved hands · 2");
+    CHECK(v.selectedRow == 0);
+    CHECK_THAT(v.rows[0].title, StartsWith("Hand 2"));  // newest first
+    CHECK(v.rows[0].result == "Unfinished");
+    CHECK(v.rows[0].decisions == "No decisions of yours");
+    CHECK(v.rows[1].cards == "A♥ K♦");
+    CHECK(v.rows[1].result == "+$3");
+    const bool limpDiffered = groupOf(first.action) != ActionGroup::CheckCall;
+    CHECK(v.rows[1].decisions == (limpDiffered ? "1 decision · 1 differed" : "1 decision · all matched"));
+    CHECK_FALSE(v.handOpen);
+
+    // Down, Enter: hand 1 opens on its decision, with the table as hero faced it.
+    key(m, KeyPress::Kind::Down);
+    key(m, KeyPress::Kind::Down);  // stays on the last row
+    CHECK(m.view().review.selectedRow == 1);
+    key(m, KeyPress::Kind::Enter);
+    v = m.view().review;
+    REQUIRE(v.handOpen);
+    CHECK(v.rows[1].open);
+    CHECK_THAT(v.handTitle, StartsWith("Hand 1"));
+    CHECK(v.stepText == "Decision 1 of 1");
+    REQUIRE(v.decisions.size() == 1);
+    CHECK(v.decisions[0].selected);
+    CHECK(v.decisions[0].title == "Decision 1 · Preflop · pot $3 · $2 to call");
+    CHECK(v.decisions[0].advice == adviceHeadline(first));
+    CHECK(v.decisions[0].yours == "You called $2");
+    CHECK(v.decisions[0].differed == limpDiffered);
+    CHECK(v.potText == "Pot $3");
+    REQUIRE(v.seats.size() == 6);
+    CHECK(v.seats[0].toAct);           // hero to act
+    CHECK(v.seats[0].cards.size() == 2);
+    CHECK(v.seats[3].action == "Folded");
+    // Left and right stay within the decisions.
+    key(m, KeyPress::Kind::Right);
+    key(m, KeyPress::Kind::Left);
+    key(m, KeyPress::Kind::End);
+    CHECK(m.view().review.decision == 0);
+
+    // Up, Enter: hand 2 (no decisions) opens with its table so far.
+    key(m, KeyPress::Kind::Up);
+    key(m, KeyPress::Kind::Enter);
+    v = m.view().review;
+    CHECK(v.handOpen);
+    CHECK(v.decisions.empty());
+    CHECK(v.stepText == "No decisions of yours in this hand");
+
+    // F: only hands that differed.
+    key(m, KeyPress::Kind::Text, 'f');
+    v = m.view().review;
+    CHECK(v.differedOnly);
+    CHECK(v.rows.size() == (limpDiffered ? 1u : 0u));
+    if (!limpDiffered) CHECK_THAT(v.emptyText, StartsWith("No hand is known to differ"));
+    key(m, KeyPress::Kind::Text, 'F');
+    CHECK(m.view().review.rows.size() == 2);
+
+    // Keys that would act at the table do nothing here; Esc returns to the live table.
+    type(m, "f c r");
+    CHECK(m.session().events() == live);
+    key(m, KeyPress::Kind::Escape);
+    CHECK_FALSE(m.reviewOpen());
+    CHECK_FALSE(m.view().review.open);
+    CHECK(m.session().events() == live);
+    type(m, "f f f");  // the live hand carries on: Mika, Dana and Sam fold
+    CHECK(m.session().events().size() == live.size() + 3);
+}
+
+TEST_CASE("a hand from before the advice log opens with recomputed advice in the review screen", "[review][screen]") {
+    AppModel m{storage::Database::open(":memory:"), data(), nullptr};
+    REQUIRE_FALSE(m.startTable(sixMax(), 1000));
+    type(m, "ah kd f f f c f f");  // hero limps at once, before advice arrives (or not): then forget the log
+    REQUIRE(m.session().state().complete);
+    m.openReview();
+    key(m, KeyPress::Kind::Enter);
+    const ReviewView v = m.view().review;
+    REQUIRE(v.decisions.size() == 1);
+    // Either logged (advice arrived first) or recomputed: a recomputed one is labelled.
+    if (v.decisions[0].recomputed) CHECK(v.decisions[0].label == "Recomputed now, not what was shown");
+    CHECK_FALSE(v.decisions[0].advice.empty());
 }

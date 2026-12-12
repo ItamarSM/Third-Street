@@ -59,6 +59,53 @@ void runDemo(HandController* controller, bool history) {
     controller->selectSeat(3);  // inspect Mika, as in the mockup
 }
 
+// --demo-open review / review-hand: two finished hands played with advice, then the Study
+// review. Hand 1: everyone folds to hero (A♥ K♦ on the button), who limps instead of raising and
+// checks it down; Ori shows 8♠ 8♥. Hand 2: hero folds 7♣ 2♦ as advised.
+void runReviewDemo(HandController* controller, bool openHand) {
+    controller->startTable({{"players", 6}, {"smallBlind", 1}, {"bigBlind", 2}, {"stack", 250}, {"heroSeat", 1},
+                            {"button", 1}, {"names", QStringList{"You", "Lee", "Ori", "Mika", "Dana", "Sam"}}});
+    const auto keys = [&](const QString& text) {
+        for (const QChar c : text) {
+            if (c == ' ') continue;
+            if (c == '\n') controller->handleKey(Qt::Key_Return, {}, 0);
+            else if (c == '~') controller->handleKey(Qt::Key_Escape, {}, 0);
+            else controller->handleKey(0, QString(c), 0);
+        }
+    };
+    const auto act = [&](const QString& text) {  // hero acts once the advice is on screen
+        controller->waitForAdvice(10000);
+        keys(text);
+    };
+    keys("ahkd f f f");
+    act("c");
+    keys("f c 2c7d9h c");
+    act("c");
+    keys("js c");
+    act("c");
+    keys("4d c");
+    act("c");
+    keys("8s8h \n");
+    keys("\n 7c2d");
+    // Hand 2: the button moved to Ori; hero is in the small blind... play until hero acts.
+    for (int guard = 0; guard < 10; ++guard) {
+        const QVariantMap s = controller->screen();
+        bool heroToAct = false;
+        for (const QVariant& seat : s.value("seats").toList()) {
+            const QVariantMap m = seat.toMap();
+            if (m.value("hero").toBool() && m.value("toAct").toBool()) heroToAct = true;
+        }
+        if (heroToAct) break;
+        keys("f");
+    }
+    act("f");
+    controller->openReview();
+    if (openHand) {
+        controller->handleKey(Qt::Key_Down, {}, 0);   // hand 1 (the list is newest first)
+        controller->handleKey(Qt::Key_Return, {}, 0);  // open it: decision 1, which differed
+    }
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -87,7 +134,11 @@ int main(int argc, char* argv[]) {
     auto* controller = window ? window->findChild<HandController*>() : nullptr;
     if (args.contains("--demo") && controller) {
         const QString openWhat = argument(args, "--demo-open");
-        runDemo(controller, openWhat == "stats" || openWhat == "notes");
+        if (openWhat == "review" || openWhat == "review-hand") {
+            runReviewDemo(controller, openWhat == "review-hand");
+        } else {
+            runDemo(controller, openWhat == "stats" || openWhat == "notes");
+        }
         if (openWhat == "notes") controller->selectSeat(2);  // Ori, who bluffed in hand 2
         // --demo-open edit: the edit dialog on Mika's raise, changed to 20.
         // --demo-open conflict: deleting Mika's raise, which makes a later step illegal.

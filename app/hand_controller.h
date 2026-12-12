@@ -83,6 +83,16 @@ public:
     Q_INVOKABLE void openEndSession();
     // Refreshes time-dependent text (session time).
     Q_INVOKABLE void tick();
+    // For --demo only: waits for the pending advice (so the demo logs it like a real session).
+    void waitForAdvice(int milliseconds);
+    // Study review (M10b).
+    Q_INVOKABLE void openReview();
+    Q_INVOKABLE void closeReview();
+    Q_INVOKABLE void reviewOpenHand(int row);
+    Q_INVOKABLE void reviewSelectDecision(int index);
+    Q_INVOKABLE void reviewStep(int delta);
+    Q_INVOKABLE void reviewSetDifferedOnly(bool only);
+    Q_INVOKABLE void reviewRecomputeOutdated();
     Q_INVOKABLE void setDraftField(const QString& key, const QString& value);
     Q_INVOKABLE void setCommand(const QString& text);
     Q_INVOKABLE void applyEdit();

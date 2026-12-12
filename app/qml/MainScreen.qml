@@ -140,6 +140,15 @@ Rectangle {
         }
     }
 
+    ReviewScreen {
+        objectName: "reviewScreen"
+        anchors.fill: parent
+        visible: root.screen.review.open
+        screen: root.screen
+        controller: ctl
+        onDone: root.refocus()
+    }
+
     EditDialog {
         id: editDialog
         objectName: "editDialog"

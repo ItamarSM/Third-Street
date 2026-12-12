@@ -174,6 +174,55 @@ struct ProfitView {
     Chips trackedStack = 0;  // buy-ins plus profit
 };
 
+// The Study review screen (M10b). Read-only: it never changes the live hand.
+struct ReviewRowView {
+    std::int64_t handId = 0;
+    std::string title;      // "Hand 3 · 12 Dec 16:40"
+    std::string cards;      // "A♥ K♦", or "Cards not entered"
+    std::string result;     // "+$12", "-$20", "Unfinished"
+    std::string decisions;  // "2 decisions · 1 differed", "3 decisions · open to recompute"
+    bool differed = false;
+    bool negative = false;
+    bool selected = false;
+    bool open = false;      // the hand shown on the right
+};
+
+struct ReviewDecisionView {
+    std::string title;      // "Decision 2 · Flop · pot $14 · $6 to call"
+    std::string advice;     // "Raise to $15"
+    std::string mix;        // "Mix: raise to $15 70%, call $4 30%"
+    std::string equity;     // "Equity 41% · needed 25%"
+    std::string reason;
+    std::string label;      // source label, or "Recomputed now, not what was shown", or the outdated note
+    std::string yours;      // "You called $4"
+    std::string verdict;    // "Matched the advice (call $4)."
+    bool differed = false;
+    bool sizeDiffers = false;
+    bool recomputed = false;
+    bool outdated = false;
+    bool selected = false;
+};
+
+struct ReviewView {
+    bool open = false;
+    std::vector<ReviewRowView> rows;
+    int selectedRow = -1;
+    bool differedOnly = false;
+    std::string listTitle;  // "Saved hands · 24", "Hands that differed · 3"
+    std::string emptyText;  // when there are no rows
+    bool handOpen = false;
+    std::string handTitle;  // "Hand 3 · 12 Dec 16:40"
+    std::string handSub;    // "A♥ K♦ · +$12 · 2 decisions, 1 differed"
+    std::string stepText;   // "Decision 2 of 3"
+    int decision = -1;
+    std::vector<ReviewDecisionView> decisions;
+    // The table as hero faced the selected decision.
+    std::string potText;
+    std::vector<CardView> board;
+    std::vector<SeatView> seats;
+    std::string help;       // the keys
+};
+
 struct ScreenView {
     bool hasHand = false;
     Expect expect = Expect::NoHand;
@@ -194,6 +243,7 @@ struct ScreenView {
     EditorView editor;
     StatsView stats;
     ProfitView profit;
+    ReviewView review;
 };
 
 class AppModel {
@@ -275,6 +325,19 @@ public:
     // this database using them.
     OpponentStats statsForHand(const storage::LoadedHand& hand) const;
     StudyReview review() const;
+
+    // The Study review screen (M10b). While it is open, keys go to it: Up/Down choose a hand,
+    // Enter opens it, Left/Right (Home/End) move between its decisions, F shows only hands that
+    // differed, R recomputes outdated advice, Esc returns to the live table.
+    void openReview();
+    void closeReview();
+    bool reviewOpen() const { return reviewOpen_; }
+    void reviewSelectRow(int row);
+    void reviewOpenHand(int row);
+    void reviewStep(int delta);           // to the previous or next decision
+    void reviewSelectDecision(int index);
+    void reviewSetDifferedOnly(bool only);
+    void reviewRecomputeOutdated();
     std::uint64_t adviceComputed() const { return runner_->computed(); }
 
     HandSession& session() { return session_; }
@@ -338,6 +401,17 @@ private:
     std::uint64_t generation_ = 0;
     std::uint64_t requested_ = 0;  // generation of the last job submitted (0: none)
     std::optional<AdviceResult> shown_;
+    // Study review state.
+    bool pressReview(const KeyPress& key);
+    void fillReview(ReviewView& v) const;
+    void loadReviewRows();
+    bool reviewOpen_ = false;
+    bool reviewDifferedOnly_ = false;
+    std::vector<HandListing> reviewRows_;
+    int reviewRow_ = -1;
+    std::optional<HandReview> reviewHand_;
+    std::optional<storage::LoadedHand> reviewLoaded_;  // the open hand, for its table
+    int reviewDecision_ = -1;
     int selectedSeat_ = -1;
     int selectedStep_ = -1;
     Editor editor_;

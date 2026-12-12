@@ -17,7 +17,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 qt_add_library(poker_app_ui STATIC)
 set(POKER_QML_COMPONENTS
     ActionEntry AdviceCard CardFace CardPicker CommandPalette EditDialog EditPreview MainScreen NotesPanel Panel PokerButton
-    ResumeDialog SeatCard SetupDialog TableTools TableView Theme Timeline TopBar UiText)
+    ResumeDialog ReviewScreen SeatCard SetupDialog TableTools TableView Theme Timeline TopBar UiText)
 set(POKER_QML_FILES Main.qml)
 foreach(component IN LISTS POKER_QML_COMPONENTS)
     # Served from the module's root, so every component sees the others without imports.

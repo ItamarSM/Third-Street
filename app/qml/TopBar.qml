@@ -1,7 +1,8 @@
 import QtQuick
 
 // App name, table and street chips, session profit (finished hands, in money and big blinds, with
-// the session time) and End session. The app has one mode, which always shows advice.
+// the session time), Review (the Study review screen) and End session. The app has one mode,
+// which always shows advice.
 Item {
     id: bar
     property var screen
@@ -69,6 +70,13 @@ Item {
                 color: Theme.textMuted
                 font.pixelSize: Theme.small
             }
+        }
+        PokerButton {
+            objectName: "openReview"
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Review"
+            fontSize: Theme.small
+            onClicked: { bar.controller.openReview(); bar.done() }
         }
         PokerButton {
             objectName: "endSession"

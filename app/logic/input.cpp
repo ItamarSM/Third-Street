@@ -185,7 +185,11 @@ bool InputController::press(const KeyPress& key) {
             return true;
         }
         case KeyPress::Kind::Delete:
-        case KeyPress::Kind::Palette: return false;  // timeline and palette keys: AppModel
+        case KeyPress::Kind::Palette:
+        case KeyPress::Kind::Up:
+        case KeyPress::Kind::Down:
+        case KeyPress::Kind::Home:
+        case KeyPress::Kind::End: return false;  // timeline, palette and review keys: AppModel
         case KeyPress::Kind::Text: break;
     }
 

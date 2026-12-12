@@ -239,6 +239,29 @@ Item {
             tryVerify(() => findChild(screen, "setupDialog").visible)  // ended: a new table can start
         }
 
+        function test_review_screen_with_the_keyboard() {
+            startTable()
+            type("ah kd f f f")
+            tryVerify(() => state().advice.state === "ready", 15000, "advice did not arrive")
+            type("c f f")  // hero limps; the blinds fold: hand 1 is over
+            type("\n")    // hand 2 starts
+            const review = findChild(screen, "reviewScreen")
+            verify(!review.visible)
+            click("openReview")
+            tryVerify(() => review.visible)
+            compare(text("reviewListTitle"), "Saved hands · 2")
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Return)  // hand 1
+            tryVerify(() => state().review.handOpen)
+            compare(text("reviewStepText"), "Decision 1 of 1")
+            verify(findChild(screen, "reviewDecision0").visible)
+            verify(findChild(screen, "reviewVerdict0").text.length > 0)
+            compare(state().review.seats.length, 6)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !review.visible)
+            compare(findChild(screen, "tableChip").text, "$1 / $2 · 6 players · Hand 2")
+        }
+
         function test_empty_states_show_no_numbers() {
             startTable()
             compare(findChild(screen, "sessionProfit").text, "$0 · 0 bb")  // no finished hand yet

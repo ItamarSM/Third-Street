@@ -48,15 +48,59 @@ QString adviceState(AdviceView::State s) {
     return {};
 }
 
-QVariantMap toVariant(const ScreenView& v) {
+QVariantList seatList(const std::vector<SeatView>& list) {
     QVariantList seats;
-    for (const SeatView& s : v.seats) {
+    for (const SeatView& s : list) {
         seats.append(QVariantMap{{"seat", s.seat},           {"slot", s.slot},         {"occupied", s.occupied},
                                  {"name", q(s.name)},        {"position", q(s.position)}, {"stack", q(s.stack)},
                                  {"action", q(s.action)},    {"hero", s.hero},         {"folded", s.folded},
                                  {"allIn", s.allIn},         {"toAct", s.toAct},       {"button", s.button},
                                  {"selected", s.selected},   {"sittingOut", s.sittingOut}, {"hint", q(s.hint)}, {"cards", cards(s.cards)}});
     }
+    return seats;
+}
+
+QVariantMap reviewMap(const ReviewView& r) {
+    QVariantList rows;
+    for (const ReviewRowView& row : r.rows) {
+        rows.append(QVariantMap{{"handId", QVariant::fromValue<qint64>(row.handId)},
+                                {"title", q(row.title)},
+                                {"cards", q(row.cards)},
+                                {"result", q(row.result)},
+                                {"decisions", q(row.decisions)},
+                                {"differed", row.differed},
+                                {"negative", row.negative},
+                                {"selected", row.selected},
+                                {"open", row.open}});
+    }
+    QVariantList decisions;
+    for (const ReviewDecisionView& d : r.decisions) {
+        decisions.append(QVariantMap{{"title", q(d.title)},     {"advice", q(d.advice)},   {"mix", q(d.mix)},
+                                     {"equity", q(d.equity)},   {"reason", q(d.reason)},   {"label", q(d.label)},
+                                     {"yours", q(d.yours)},     {"verdict", q(d.verdict)}, {"differed", d.differed},
+                                     {"sizeDiffers", d.sizeDiffers}, {"recomputed", d.recomputed},
+                                     {"outdated", d.outdated},  {"selected", d.selected}});
+    }
+    return QVariantMap{{"open", r.open},
+                       {"rows", rows},
+                       {"selectedRow", r.selectedRow},
+                       {"differedOnly", r.differedOnly},
+                       {"listTitle", q(r.listTitle)},
+                       {"emptyText", q(r.emptyText)},
+                       {"handOpen", r.handOpen},
+                       {"handTitle", q(r.handTitle)},
+                       {"handSub", q(r.handSub)},
+                       {"stepText", q(r.stepText)},
+                       {"decision", r.decision},
+                       {"decisions", decisions},
+                       {"potText", q(r.potText)},
+                       {"board", cards(r.board)},
+                       {"seats", seatList(r.seats)},
+                       {"help", q(r.help)}};
+}
+
+QVariantMap toVariant(const ScreenView& v) {
+    const QVariantList seats = seatList(v.seats);
     QVariantList timeline;
     for (const TimelineItem& t : v.timeline) {
         timeline.append(QVariantMap{{"text", q(t.text)},
@@ -156,6 +200,7 @@ QVariantMap toVariant(const ScreenView& v) {
                             {"emptyText", q(v.stats.emptyText)},
                             {"playerName", q(v.stats.playerName)}};
     return QVariantMap{{"hasHand", v.hasHand},
+                       {"review", reviewMap(v.review)},
                        {"stats", stats},
                        {"profit", profit},
                        {"editor", editor},
@@ -302,6 +347,10 @@ bool HandController::handleKey(int key, const QString& text, int modifiers) {
             case Qt::Key_Backspace: press.kind = KeyPress::Kind::Backspace; break;
             case Qt::Key_Left: press.kind = KeyPress::Kind::Left; break;
             case Qt::Key_Right: press.kind = KeyPress::Kind::Right; break;
+            case Qt::Key_Up: press.kind = KeyPress::Kind::Up; break;
+            case Qt::Key_Down: press.kind = KeyPress::Kind::Down; break;
+            case Qt::Key_Home: press.kind = KeyPress::Kind::Home; break;
+            case Qt::Key_End: press.kind = KeyPress::Kind::End; break;
             default: {
                 if (text.size() != 1 || text[0].unicode() > 127 || !text[0].isPrint()) return false;
                 press.kind = KeyPress::Kind::Text;
@@ -349,6 +398,16 @@ void HandController::openTool(const QString& kind) {
     run([&] { model_->openEditor(EditOp::Append, std::nullopt, kind.toStdString()); });
 }
 void HandController::openPalette() { run([&] { model_->openPalette(); }); }
+void HandController::waitForAdvice(int milliseconds) {
+    run([&] { model_->waitForAdvice(std::chrono::milliseconds(milliseconds)); });
+}
+void HandController::openReview() { run([&] { model_->openReview(); }); }
+void HandController::closeReview() { run([&] { model_->closeReview(); }); }
+void HandController::reviewOpenHand(int row) { run([&] { model_->reviewOpenHand(row); }); }
+void HandController::reviewSelectDecision(int index) { run([&] { model_->reviewSelectDecision(index); }); }
+void HandController::reviewStep(int delta) { run([&] { model_->reviewStep(delta); }); }
+void HandController::reviewSetDifferedOnly(bool only) { run([&] { model_->reviewSetDifferedOnly(only); }); }
+void HandController::reviewRecomputeOutdated() { run([&] { model_->reviewRecomputeOutdated(); }); }
 QString HandController::addNote(const QString& text) {
     if (!model_) return "The app is not ready.";
     std::optional<std::string> error;

@@ -295,6 +295,7 @@ bool AppModel::press(const KeyPress& key) {
         }
         return false;  // the dialog's fields take the other keys
     }
+    if (reviewOpen_) return pressReview(key);
     if (key.kind == K::Palette) {
         openPalette();
         return true;
@@ -528,8 +529,262 @@ std::string prompt(const Expectation& e, const HandState& s, const InputControll
 
 }  // namespace
 
+// Seat cards for a hand state: names, stacks, positions, each seat's latest action, hints.
+std::vector<SeatView> seatViews(const HandState& s, const std::array<SeatAction, kMaxSeats>& lastAction, int selected) {
+    std::vector<SeatView> out;
+    const int hero = s.config.heroSeat;
+    for (int i = 0; i < s.config.seatCount; ++i) {
+        const SeatState& seat = s.seat(i);
+        SeatView sv;
+        sv.seat = i;
+        sv.slot = (i - hero + s.config.seatCount) % s.config.seatCount;
+        sv.occupied = seat.status != SeatStatus::Empty || seat.dealtIn;
+        sv.name = sv.occupied ? playerName(s, i) : "Empty seat " + std::to_string(i + 1);
+        sv.position = positionOf(s, i);
+        sv.stack = sv.occupied ? formatChips(seat.stack) : "";
+        sv.hero = i == hero;
+        sv.folded = seat.folded;
+        sv.allIn = seat.allIn;
+        sv.toAct = s.toAct && *s.toAct == i;
+        sv.button = s.button == i && s.seat(i).dealtIn;
+        sv.selected = i == selected;
+        sv.sittingOut = seat.status == SeatStatus::SittingOut || (sv.occupied && !seat.dealtIn && s.started);
+        const SeatAction& last = lastAction[static_cast<std::size_t>(i)];
+        if (sv.folded) {
+            sv.action = "Folded";
+        } else if (!last.text.empty() && (last.street == s.street || sv.allIn)) {
+            sv.action = last.text;
+        } else if (sv.sittingOut) {
+            sv.action = "Sitting out";
+        }
+        if (sv.occupied) {
+            std::vector<std::string> hints;
+            if (seat.pendingStatus == SeatStatus::SittingOut) hints.push_back("Sits out next hand");
+            if (seat.pendingStatus == SeatStatus::Active) hints.push_back("Back next hand");
+            if (seat.pendingStatus == SeatStatus::WaitingForBB) hints.push_back("Back next hand, waiting for the big blind");
+            if (seat.missedBlind) hints.push_back("May owe a blind");
+            for (const auto& h : hints) sv.hint += (sv.hint.empty() ? "" : " · ") + h;
+        }
+        if (const auto known = s.knownCards(i)) sv.cards = cardViews(*known);
+        out.push_back(std::move(sv));
+    }
+    return out;
+}
+
+namespace {
+
+// "12 Dec 16:40" in local time.
+std::string dateText(std::int64_t unixSeconds) {
+    const std::time_t t = static_cast<std::time_t>(unixSeconds);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &t);
+#else
+    localtime_r(&t, &local);
+#endif
+    char buf[32];
+    std::strftime(buf, sizeof buf, "%d %b %H:%M", &local);
+    return buf;
+}
+
+std::string resultText(const std::optional<Chips>& net, bool complete) {
+    if (!complete || !net) return "Unfinished";
+    return (*net > 0 ? "+" : *net < 0 ? "-" : "") + formatChips(*net < 0 ? -*net : *net);
+}
+
+std::string cardsText(const std::optional<std::array<Card, 2>>& cards) {
+    if (!cards) return "Cards not entered";
+    return displayCard((*cards)[0]) + " " + displayCard((*cards)[1]);
+}
+
+std::string decisionsText(int decisions, std::optional<int> differed) {
+    if (decisions == 0) return "No decisions of yours";
+    std::string out = std::to_string(decisions) + (decisions == 1 ? " decision" : " decisions");
+    if (!differed) return out + " · open to recompute";
+    return out + (*differed == 0 ? " · all matched" : " · " + std::to_string(*differed) + " differed");
+}
+
+}  // namespace
+
+void AppModel::loadReviewRows() {
+    const std::optional<std::int64_t> keep =
+        reviewRow_ >= 0 && reviewRow_ < static_cast<int>(reviewRows_.size()) ? std::optional(reviewRows_[static_cast<std::size_t>(reviewRow_)].handId)
+                                                                            : std::nullopt;
+    reviewRows_ = review().hands(std::nullopt, reviewDifferedOnly_ ? ReviewFilter::Differed : ReviewFilter::All);
+    reviewRow_ = reviewRows_.empty() ? -1 : 0;
+    for (std::size_t i = 0; keep && i < reviewRows_.size(); ++i) {
+        if (reviewRows_[i].handId == *keep) reviewRow_ = static_cast<int>(i);
+    }
+}
+
+void AppModel::openReview() {
+    if (editor_.open) closeEditor();
+    reviewOpen_ = true;
+    reviewRow_ = -1;
+    reviewHand_.reset();
+    reviewLoaded_.reset();
+    reviewDecision_ = -1;
+    loadReviewRows();
+}
+
+void AppModel::closeReview() {
+    reviewOpen_ = false;
+    reviewRows_.clear();
+    reviewHand_.reset();
+    reviewLoaded_.reset();
+    reviewRow_ = reviewDecision_ = -1;
+}
+
+void AppModel::reviewSelectRow(int row) {
+    if (reviewRows_.empty()) return;
+    reviewRow_ = std::clamp(row, 0, static_cast<int>(reviewRows_.size()) - 1);
+}
+
+void AppModel::reviewOpenHand(int row) {
+    reviewSelectRow(row);
+    if (reviewRow_ < 0) return;
+    HandListing& listing = reviewRows_[static_cast<std::size_t>(reviewRow_)];
+    reviewHand_ = review().hand(listing.handId);
+    reviewLoaded_ = session_.database().loadHand(listing.handId);
+    reviewDecision_ = reviewHand_->decisions.empty() ? -1 : 0;
+    // Once opened, the hand's count is known (recomputed decisions included).
+    listing.differed = reviewHand_->differed;
+}
+
+void AppModel::reviewSelectDecision(int index) {
+    if (!reviewHand_ || reviewHand_->decisions.empty()) return;
+    reviewDecision_ = std::clamp(index, 0, static_cast<int>(reviewHand_->decisions.size()) - 1);
+}
+
+void AppModel::reviewStep(int delta) { reviewSelectDecision(reviewDecision_ + delta); }
+
+void AppModel::reviewSetDifferedOnly(bool only) {
+    reviewDifferedOnly_ = only;
+    loadReviewRows();
+}
+
+void AppModel::reviewRecomputeOutdated() {
+    if (!reviewHand_) return;
+    reviewHand_ = review().hand(reviewHand_->handId, true);
+    reviewSelectDecision(reviewDecision_);
+}
+
+bool AppModel::pressReview(const KeyPress& key) {
+    using K = KeyPress::Kind;
+    switch (key.kind) {
+        case K::Up: reviewSelectRow(reviewRow_ - 1); break;
+        case K::Down: reviewSelectRow(reviewRow_ + 1); break;
+        case K::Enter: reviewOpenHand(reviewRow_); break;
+        case K::Left: reviewStep(-1); break;
+        case K::Right: reviewStep(+1); break;
+        case K::Home: reviewSelectDecision(0); break;
+        case K::End:
+            if (reviewHand_) reviewSelectDecision(static_cast<int>(reviewHand_->decisions.size()) - 1);
+            break;
+        case K::Escape: closeReview(); break;
+        case K::Text:
+            if (key.ch == 'f' || key.ch == 'F') reviewSetDifferedOnly(!reviewDifferedOnly_);
+            if (key.ch == 'r' || key.ch == 'R') reviewRecomputeOutdated();
+            break;
+        default: break;
+    }
+    return true;  // the review takes every key: the live hand is never changed from here
+}
+
+void AppModel::fillReview(ReviewView& v) const {
+    v.open = reviewOpen_;
+    if (!reviewOpen_) return;
+    v.differedOnly = reviewDifferedOnly_;
+    v.listTitle = std::string(reviewDifferedOnly_ ? "Hands that differed" : "Saved hands") + " · " + std::to_string(reviewRows_.size());
+    if (reviewRows_.empty()) {
+        v.emptyText = reviewDifferedOnly_ ? "No hand is known to differ from the advice. Press F to show every hand."
+                                          : "No saved hands yet. Hands appear here as you play them.";
+    }
+    v.selectedRow = reviewRow_;
+    for (std::size_t i = 0; i < reviewRows_.size(); ++i) {
+        const HandListing& h = reviewRows_[i];
+        ReviewRowView r;
+        r.handId = h.handId;
+        r.title = "Hand " + std::to_string(h.handNumber) + " · session " + dateText(h.sessionStartedAt);
+        r.cards = cardsText(h.heroCards);
+        r.result = resultText(h.heroNet, h.complete);
+        r.negative = h.heroNet && *h.heroNet < 0;
+        r.decisions = decisionsText(h.decisions, h.logged == h.decisions || h.differed ? h.differed : std::nullopt);
+        r.differed = h.differed && *h.differed > 0;
+        r.selected = static_cast<int>(i) == reviewRow_;
+        r.open = reviewHand_ && reviewHand_->handId == h.handId;
+        v.rows.push_back(std::move(r));
+    }
+    bool anyOutdated = false;
+    if (reviewHand_ && reviewLoaded_) {
+        const HandReview& h = *reviewHand_;
+        v.handOpen = true;
+        v.handTitle = "Hand " + std::to_string(h.handNumber);
+        for (const HandListing& l : reviewRows_) {
+            if (l.handId == h.handId) v.handTitle += " · session " + dateText(l.sessionStartedAt);
+        }
+        v.handSub = cardsText(h.heroCards) + " · " + resultText(h.heroNet, h.complete) + " · " +
+                    decisionsText(static_cast<int>(h.decisions.size()), h.differed);
+        if (h.recomputed > 0) v.handSub += " · " + std::to_string(h.recomputed) + " recomputed";
+        v.decision = reviewDecision_;
+        for (std::size_t i = 0; i < h.decisions.size(); ++i) {
+            const DecisionReview& d = h.decisions[i];
+            ReviewDecisionView dv;
+            dv.title = "Decision " + std::to_string(i + 1) + " · " + streetName(d.street) + " · pot " + formatChips(d.pot) +
+                       (d.toCall > 0 ? " · " + formatChips(d.toCall) + " to call" : "");
+            if (d.advice) {
+                const Advice& a = *d.advice;
+                dv.advice = adviceHeadline(a);
+                dv.mix = adviceMix(a);
+                if (a.equity) {
+                    dv.equity = "Equity " + percent(*a.equity) + (a.requiredEquity ? " · needed " + percent(*a.requiredEquity) : "");
+                }
+                dv.reason = a.reason;
+            } else {
+                dv.advice = "No advice";
+                dv.reason = d.error.empty() ? "The app gives no advice for this spot." : "Could not compute the advice: " + d.error;
+            }
+            dv.recomputed = d.origin == AdviceOrigin::Recomputed;
+            dv.outdated = d.origin == AdviceOrigin::Outdated;
+            anyOutdated = anyOutdated || dv.outdated;
+            if (!d.originText.empty()) {
+                dv.label = d.originText;
+            } else if (d.advice && d.advice->strategySource == StrategySource::Approximate) {
+                dv.label = "Approximate chart: solved without betting after the flop, not full solver output.";
+            } else if (d.advice && d.advice->placeholder) {
+                dv.label = "Placeholder data: not solver output.";
+            }
+            dv.yours = "You " + d.yourText;
+            dv.verdict = d.judgement.text;
+            dv.differed = d.judgement.verdict == Verdict::Differed;
+            dv.sizeDiffers = d.judgement.sizeDiffers;
+            dv.selected = static_cast<int>(i) == reviewDecision_;
+            v.decisions.push_back(std::move(dv));
+        }
+        if (!h.decisions.empty()) {
+            v.stepText = "Decision " + std::to_string(reviewDecision_ + 1) + " of " + std::to_string(h.decisions.size());
+        } else {
+            v.stepText = "No decisions of yours in this hand";
+        }
+        // The table as hero faced the selected decision (or the hand's end without decisions).
+        const storage::LoadedHand& loaded = *reviewLoaded_;
+        const std::size_t upTo = reviewDecision_ >= 0 ? h.decisions[static_cast<std::size_t>(reviewDecision_)].eventIndex
+                                                      : loaded.events.size();
+        const std::vector<Event> prefix(loaded.events.begin(), loaded.events.begin() + static_cast<std::ptrdiff_t>(upTo));
+        const ReplayResult r = replay(loaded.table, prefix);
+        const Steps steps = stepThrough(loaded.table, r);
+        v.seats = seatViews(r.state, steps.lastAction, r.state.toAct.value_or(loaded.table.config.heroSeat));
+        v.board = cardViews(r.state.board);
+        v.potText = "Pot " + formatChips(r.state.complete ? r.state.finalPot : r.state.pot());
+    }
+    v.help = "\u2191 \u2193 choose a hand \u00b7 Enter open \u00b7 \u2190 \u2192 decisions \u00b7 F only hands that differed";
+    if (anyOutdated) v.help += " \u00b7 R recompute outdated";
+    v.help += " \u00b7 Esc back to the table";
+}
+
 ScreenView AppModel::view() const {
     ScreenView v;
+    fillReview(v.review);
     const Expectation e = input_.expectation();
     v.expect = e.kind;
     v.message = input_.message();
@@ -567,41 +822,7 @@ ScreenView AppModel::view() const {
 
     // Seats.
     const int selected = selectedSeat_ >= 0 ? selectedSeat_ : hero;
-    for (int i = 0; i < config.seatCount; ++i) {
-        const SeatState& seat = s.seat(i);
-        SeatView sv;
-        sv.seat = i;
-        sv.slot = (i - hero + config.seatCount) % config.seatCount;
-        sv.occupied = seat.status != SeatStatus::Empty || seat.dealtIn;
-        sv.name = sv.occupied ? playerName(s, i) : "Empty seat " + std::to_string(i + 1);
-        sv.position = positionOf(s, i);
-        sv.stack = sv.occupied ? formatChips(seat.stack) : "";
-        sv.hero = i == hero;
-        sv.folded = seat.folded;
-        sv.allIn = seat.allIn;
-        sv.toAct = s.toAct && *s.toAct == i;
-        sv.button = s.button == i && s.seat(i).dealtIn;
-        sv.selected = i == selected;
-        sv.sittingOut = seat.status == SeatStatus::SittingOut || (sv.occupied && !seat.dealtIn && s.started);
-        const SeatAction& last = lastAction[static_cast<std::size_t>(i)];
-        if (sv.folded) {
-            sv.action = "Folded";
-        } else if (!last.text.empty() && (last.street == s.street || sv.allIn)) {
-            sv.action = last.text;
-        } else if (sv.sittingOut) {
-            sv.action = "Sitting out";
-        }
-        if (sv.occupied) {
-            std::vector<std::string> hints;
-            if (seat.pendingStatus == SeatStatus::SittingOut) hints.push_back("Sits out next hand");
-            if (seat.pendingStatus == SeatStatus::Active) hints.push_back("Back next hand");
-            if (seat.pendingStatus == SeatStatus::WaitingForBB) hints.push_back("Back next hand, waiting for the big blind");
-            if (seat.missedBlind) hints.push_back("May owe a blind");
-            for (const auto& h : hints) sv.hint += (sv.hint.empty() ? "" : " · ") + h;
-        }
-        if (const auto known = s.knownCards(i)) sv.cards = cardViews(*known);
-        v.seats.push_back(std::move(sv));
-    }
+    v.seats = seatViews(s, lastAction, selected);
     v.selectedSeat = selected;
     {
         StatsView& st = v.stats;
@@ -803,7 +1024,10 @@ ScreenView AppModel::view() const {
         if (editor_.op == EditOp::Replace || editor_.op == EditOp::Erase) {
             if (editor_.index < v.timeline.size()) ed.oldText = v.timeline[editor_.index].text;
         }
-        if (editor_.playerCommand == "end" && editor_.canApply) {
+        if (editor_.playerCommand == "review") {
+            ed.newText = "Opens the Study review: your saved hands, with the app's advice beside what you did. Esc returns here.";
+            ed.applyText = "Open review";
+        } else if (editor_.playerCommand == "end" && editor_.canApply) {
             const Money money = sessionMoney();
             const Chips tracked = money.buyIns + money.profit;
             const Chips bb = s.config.stakes.bigBlind;
@@ -977,6 +1201,11 @@ void AppModel::refreshPreview() {
         const auto wordEnd = trimmed.find(' ');
         std::string word = trimmed.substr(0, wordEnd);
         for (char& ch : word) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (word == "review") {
+            ed.playerCommand = word;
+            ed.canApply = true;
+            return;
+        }
         if (word == "end") {
             ed.playerCommand = word;
             std::string digits;
@@ -1085,6 +1314,10 @@ std::optional<std::string> AppModel::applyEdit() {
         const std::string to = editor_.playerTo;
         const Chips cashOut = editor_.cashOut;
         closeEditor();
+        if (command == "review") {
+            openReview();
+            return std::nullopt;
+        }
         if (command == "end") {
             const Money money = sessionMoney();
             storage::Database& db = session_.database();

@@ -127,7 +127,11 @@ The data and logic behind the Study review screen (approved December 2026). The 
 
 ## M10b: Study review screen
 
-- [ ] The screen (planned; waits for approval).
+- [x] Review screen: the saved hands on the left; on the right the open hand's table at the selected decision, Previous / Next, and one card per decision with the advice beside what you did. Differences in amber (and said in words). Read-only; `Esc` returns to the live table. Opened from the Review button in the top bar and the `review` palette command.
+- [x] Keyboard: `Up`/`Down` choose a hand, `Enter` opens it, `Left`/`Right` (and `Home`/`End`) move between decisions, `F` filters to hands that differed, `R` recomputes outdated advice.
+- [x] Hands list time with 1,000 saved hands (random-hand generator, half of them with logged advice), Release build on Apple M6: 38 ms per build from a database file (27 ms in memory), 38 ms for the first build after opening the file. Under the 200 ms limit, so the list still replays each hand; no cached summary was added. The benchmark is `[.benchmark][review]` in `tests/app/test_app_review.cpp`.
+- [x] Screenshots: `docs/screenshots/review_list.png` (the hands list) and `docs/screenshots/review_hand.png` (a hand whose decisions differed from the advice), made with `--demo --demo-open review` and `review-hand`.
+- **Checks:** app tests drive the screen with keys (open from the palette, Up/Down/Enter, Left/Right/End within the decisions, F, Esc) and check the live hand is never changed; a QML smoke test opens the review from the top bar, opens a hand with the keyboard and returns with Esc.
 
 ## M11: Preflop solver pilot
 

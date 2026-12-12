@@ -214,6 +214,8 @@ C++ fits this app: the heavy work is Monte Carlo equity and hand evaluation, and
 
 `app/logic/review.h` (Qt-free) builds what the Study review screen shows. The hands list comes from the database, newest first, with each hand's number of decisions (hero's voluntary actions while hero was to act) and, when every decision has an AdviceLog row, how many differed from the advice. For one hand, each decision gets the advice beside what hero did: the logged advice ("Outdated: an earlier step was edited after this advice" when marked), or, with no row (hands saved before schema v3), advice recomputed with the same seed as the live app, today's data and today's opponent stats, labelled "Recomputed now, not what was shown". The verdict: matched when hero's action is in the advised group (fold; check or call; bet or raise, an all-in that raises included) or that group is in the advice's mix at least `mix_match_min` of the time; a matching bet or raise more than `size_tolerance` off the advised size is flagged. Both are display choices in `data/review/review_settings.txt`.
 
+The screen (M10b) keeps its state in `AppModel` (`openReview`, `pressReview`, `fillReview`) and shows the open hand's table by replaying its events up to the selected decision, with the same seat cards as the live table. Building the list replays every saved hand: measured at 38 ms for 1,000 hands from a database file (Release, Apple M6), so no cached summary is kept. Opening a hand without logged advice recomputes each decision on the UI thread (about 20 to 200 ms each, as live advice).
+
 ## Screen flow
 
 1. **Pick the table:** stakes, number of players, starting stacks.

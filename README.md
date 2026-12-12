@@ -49,7 +49,7 @@ QT_QPA_PLATFORM=offscreen ./build/app/PokerAdvisor.app/Contents/MacOS/PokerAdvis
     --database :memory: --demo --screenshot docs/screenshots/main.png
 ```
 
-Add `--demo-open edit`, `--demo-open conflict`, `--demo-open tool`, `--demo-open stats` or `--demo-open notes` to render the edit dialog, a deletion that breaks a later step, the Rebuy table tool, the stats panel after six sample hands, or a player with an automatic note; `--crop-top 84` keeps only the top bar (the images in `docs/screenshots/`).
+Add `--demo-open edit`, `--demo-open conflict`, `--demo-open tool`, `--demo-open stats` `--demo-open notes`, `--demo-open review` or `--demo-open review-hand` to render the edit dialog, a deletion that breaks a later step, the Rebuy table tool, the stats panel after six sample hands, a player with an automatic note, or the Study review (its hands list, or a hand whose decisions differed from the advice); `--crop-top 84` keeps only the top bar (the images in `docs/screenshots/`).
 
 When the app upgrades a database made by an older version, it first copies it next to itself as `poker_advisor.sqlite.schema-v1-backup`.
 

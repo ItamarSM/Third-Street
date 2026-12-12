@@ -11,6 +11,7 @@ One screen holds the whole hand. Two columns under a top bar.
 **Top bar**
 
 - App name, a table chip (stakes, number of players, hand number) and a street chip.
+- Review: opens the Study review screen (see "Other screens" below).
 - Session profit (money and big blinds) with session time and hands (finished hands only; the sign carries the meaning, the colour repeats it), and End session: it opens the command palette with `end <tracked stack>`, shows the session's buy-ins, tracked stack and profit, warns when the cash-out typed differs from the tracked stack, and returns to the new table screen.
 
 **Left column**
@@ -32,7 +33,7 @@ One screen holds the whole hand. Two columns under a top bar.
 - **Action shortcuts:** `F` fold, `C` call or check, `R` raise, `Enter` confirm, `Ctrl+Z` undo. The full key map is under "Keyboard" below. `N` (add a note to the selected seat) arrives with the opponent model.
 - **Seat selection:** click a seat to select it. The notes panel follows the selected seat. The seat to act is selected automatically after each action.
 - **Table events** (set dealer, blinds, sit down, stand up, rebuy, sit out, back in, post dead) are available from the table tools and from a command palette (`Ctrl+K`).
-- **Command palette** (`Ctrl+K`, also `Cmd+K` on macOS): type a step as a short command and see the same preview as the edit dialog; `Enter` adds it. Seats are numbered from 1; the last field takes the rest of the line. Table: `button 3`, `blinds 2 3` (`0` for a dead small blind), `sit 7 200 Dana`, `stand 4`, `rebuy 4 100`, `addon 4 50`, `move 2 8`, `sitout 4`, `back 4` (dealt in again), `back 4 wait` (waits for the big blind), `dead 4 1` (a dead post, for example a missed blind; nothing is posted automatically). Hand: `fold 4`, `check 4`, `call 4`, `bet 4 10`, `raise 4 20`, `allin 4`, `post 2 1`, `ante 3 1`, `straddle 4 4`, `hero Ah Kd`, `board Qs 9d 4c`, `show 4 Jh Jd`, `award 1 4 6` (pot 1 is the main pot). Players: `rename Mika to Mikka`, `merge Mikka into Mika` (one player's hands join another's), `reset Mika` (starts their stats again; the earlier hands move to "Mika (before reset 1)", which can be merged back). An unnamed seat ("Seat 4") is renamed in this session only. Session: `end 312` (End session with a cash-out of 312).
+- **Command palette** (`Ctrl+K`, also `Cmd+K` on macOS): type a step as a short command and see the same preview as the edit dialog; `Enter` adds it. Seats are numbered from 1; the last field takes the rest of the line. Table: `button 3`, `blinds 2 3` (`0` for a dead small blind), `sit 7 200 Dana`, `stand 4`, `rebuy 4 100`, `addon 4 50`, `move 2 8`, `sitout 4`, `back 4` (dealt in again), `back 4 wait` (waits for the big blind), `dead 4 1` (a dead post, for example a missed blind; nothing is posted automatically). Hand: `fold 4`, `check 4`, `call 4`, `bet 4 10`, `raise 4 20`, `allin 4`, `post 2 1`, `ante 3 1`, `straddle 4 4`, `hero Ah Kd`, `board Qs 9d 4c`, `show 4 Jh Jd`, `award 1 4 6` (pot 1 is the main pot). Players: `rename Mika to Mikka`, `merge Mikka into Mika` (one player's hands join another's), `reset Mika` (starts their stats again; the earlier hands move to "Mika (before reset 1)", which can be merged back). An unnamed seat ("Seat 4") is renamed in this session only. Session: `end 312` (End session with a cash-out of 312), `review` (opens the Study review).
 - **Standing up mid-hand** asks nothing: the seat's cards fold and its committed chips stay in the pot.
 - **Advice refreshes after every event,** and the previous advice stays visible with a "stale" mark while the new one computes.
 - **Hero's cards are asked for first,** right after the blinds are posted (they are posted automatically when a hand starts). `Esc` skips them; there is no advice until they are entered (`H` brings the entry back), and they stay editable through the timeline.
@@ -72,6 +73,12 @@ Every key goes to the screen unless a text field has focus. Clicking a button do
 | | `Tab`, `Shift+Tab` | Move between buttons and fields; `Space` presses the focused button |
 | New table screen | `Enter` | Starts the table (every field has a default); `Tab` moves between fields |
 | Resume prompt | `Enter`, `Esc` | Resume the hand, or set up a new table |
+| Study review open | `Up`, `Down` | Choose a hand in the list |
+| | `Enter` | Open the chosen hand |
+| | `Left`, `Right`, `Home`, `End` | Previous, next, first, last decision of the open hand |
+| | `F` | Only hands that differed from the advice (again: every hand) |
+| | `R` | Recompute advice marked outdated |
+| | `Esc` | Back to the live table; every other key is ignored, so nothing reaches the live hand |
 
 `N` (when the key has no other use) puts the cursor in the note field for the selected player; `Enter` adds the note, `Esc` leaves the field.
 
@@ -79,7 +86,7 @@ Every key goes to the screen unless a text field has focus. Clicking a button do
 
 1. **Table setup:** stakes, ante, straddle, seat count, starting stacks, hero seat, button. A first version exists (players, blinds, ante, one starting stack for all, hero's seat, button seat, names); straddle and per-seat stacks come later.
 2. **Session summary:** profit chart over time, bb/100, hands played, profit per hour, buy-ins and cash-out, mismatch warning.
-3. **Study review:** a separate screen for reviewing saved hands: hands list; for each, the advice given against what the user did, and where they differed.
+3. **Study review** (built, M10b): opened with Review in the top bar or the `review` palette command; read-only, `Esc` returns to the live table untouched. Left: the saved hands, newest first, each with its hand number and session, hero's cards, the result ("+$3", "Unfinished") and "N decisions · K differed" (amber when any differed; "open to recompute" when the hand has decisions without logged advice). Right, for the open hand: the table as hero faced the selected decision (the normal table view), Previous / Next with "Decision 2 of 3", and one card per decision: street, pot and amount to call, the advice in green beside what you did, the verdict ("Differed: the advice was raise to $5; you called $2."), mix and equity, the reason, and a label in amber for placeholder or approximate data, "Recomputed now, not what was shown" or "Outdated: an earlier step was edited after this advice". Differences are amber, and the verdict text says so, so colour is never the only signal. The selected decision's card says "shown on the table". Screenshots: `docs/screenshots/review_list.png`, `review_hand.png`.
 4. **Edit step dialog** (built): the kind of step and its fields (seat, amount, cards, ...), then a preview before anything is applied: the step now and after the change, the pot before and after, the advice now and after (computed in the background), the stats (none are recorded until the opponent model exists, and the dialog says so), the steps the engine will fix automatically, and the first later step that becomes illegal, outlined in red. A change that is illegal where it is put is refused with the reason. Your cards are edited here too. `Enter` applies, `Esc` cancels, `Tab` moves between fields. Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
 5. **Settings:** advice detail level, show mix frequencies, quiet mode (action only), keyboard shortcuts.
 
