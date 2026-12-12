@@ -119,6 +119,19 @@ public:
     // Players.
     Id addPlayer(Id sessionId, int seat, const std::string& nickname, const std::string& tags = {});
     std::vector<PlayerRecord> players(Id sessionId) const;
+    // Every player record in every session. The same name (ignoring case of ASCII letters) is
+    // the same player across sessions; see app/logic/player_book.h.
+    std::vector<PlayerRecord> allPlayers() const;
+    // Renames a player: every player record named `from` (ignoring case), the seat names of the
+    // hands those records played, and the seat names of hands saved without a player record
+    // under that name. Only in `sessionId` when given. Returns the number of records renamed.
+    int renamePlayer(const std::string& from, const std::string& to, std::optional<Id> sessionId = std::nullopt);
+    // Moves a player's history to another name without changing the seat names of hands that
+    // have player records, so those hands count for `to` while the seats still show `from`
+    // (used to reset a player's stats). Hands saved without a player record are renamed.
+    int renamePlayerHistory(const std::string& from, const std::string& to, std::optional<Id> sessionId = std::nullopt);
+    // Which player record sat in a seat of a hand.
+    void setHandSeatPlayer(Id handId, int seat, std::optional<Id> playerId);
 
     // Hands. A hand is its starting table plus its events. The table's config is taken from
     // the session. Hands with conflicts can be saved (the user may be in the middle of fixing

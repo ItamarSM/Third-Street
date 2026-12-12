@@ -280,6 +280,57 @@ std::vector<PlayerRecord> Database::players(Id sessionId) const {
     return out;
 }
 
+std::vector<PlayerRecord> Database::allPlayers() const {
+    sql::Statement q(*db_, "SELECT id, session_id, seat, nickname, tags FROM players ORDER BY id");
+    std::vector<PlayerRecord> out;
+    while (q.step()) {
+        out.push_back({q.integer(0), q.integer(1), static_cast<int>(q.integer(2)), q.text(3), q.text(4)});
+    }
+    return out;
+}
+
+namespace {
+
+constexpr const char* kSessionFilter = " AND (?3 IS NULL OR session_id = ?3)";
+constexpr const char* kHandSessionFilter = " AND (?3 IS NULL OR hand_id IN (SELECT id FROM hands WHERE session_id = ?3))";
+
+}  // namespace
+
+int Database::renamePlayer(const std::string& from, const std::string& to, std::optional<Id> sessionId) {
+    sql::Transaction tx(*db_);
+    {
+        sql::Statement q(*db_, std::string("UPDATE hand_seats SET name = ?2 WHERE (player_id IN (SELECT id FROM players WHERE "
+                                           "lower(nickname) = lower(?1)) OR (player_id IS NULL AND lower(name) = lower(?1)))") +
+                                   kHandSessionFilter);
+        q.bind(1, std::string_view(from)).bind(2, std::string_view(to)).bind(3, sessionId).run();
+    }
+    sql::Statement q(*db_, std::string("UPDATE players SET nickname = ?2 WHERE lower(nickname) = lower(?1)") + kSessionFilter);
+    q.bind(1, std::string_view(from)).bind(2, std::string_view(to)).bind(3, sessionId).run();
+    const int changed = db_->changes();
+    tx.commit();
+    return changed;
+}
+
+int Database::renamePlayerHistory(const std::string& from, const std::string& to, std::optional<Id> sessionId) {
+    sql::Transaction tx(*db_);
+    {
+        sql::Statement q(*db_, std::string("UPDATE hand_seats SET name = ?2 WHERE player_id IS NULL AND lower(name) = lower(?1)") +
+                                   kHandSessionFilter);
+        q.bind(1, std::string_view(from)).bind(2, std::string_view(to)).bind(3, sessionId).run();
+    }
+    sql::Statement q(*db_, std::string("UPDATE players SET nickname = ?2 WHERE lower(nickname) = lower(?1)") + kSessionFilter);
+    q.bind(1, std::string_view(from)).bind(2, std::string_view(to)).bind(3, sessionId).run();
+    const int changed = db_->changes();
+    tx.commit();
+    return changed;
+}
+
+void Database::setHandSeatPlayer(Id handId, int seat, std::optional<Id> playerId) {
+    sql::Statement q(*db_, "UPDATE hand_seats SET player_id = ? WHERE hand_id = ? AND seat = ?");
+    q.bind(1, playerId).bind(2, handId).bind(3, seat).run();
+    requireChanged(*db_, "seat " + std::to_string(seat + 1) + " of hand " + std::to_string(handId));
+}
+
 void Database::insertEvents(Id handId, std::size_t firstIndex, std::span<const Event> events) {
     sql::Statement q(*db_,
                      "INSERT INTO events (hand_id, idx, type, seat, seat2, amount, cards, text) "

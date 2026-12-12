@@ -32,16 +32,26 @@ QString argument(const QStringList& args, const QString& name) {
 // --demo enters the hand from the design mockup (sample names and stacks) by keyboard, so the
 // screen can be compared with docs/ui-mockup/Main.dc.html. Use it with --database :memory:.
 // --demo-open edit|tool then opens the edit dialog or a table tool (see main()).
-void runDemo(HandController* controller) {
+void runDemo(HandController* controller, bool history) {
     controller->startTable({{"players", 6}, {"smallBlind", 1}, {"bigBlind", 2}, {"stack", 250}, {"heroSeat", 1},
                             {"button", 1}, {"names", QStringList{"You", "Lee", "Ori", "Mika", "Dana", "Sam"}}});
     const auto keys = [&](const QString& text) {
         for (const QChar c : text) {
             if (c == ' ') continue;
             if (c == '\n') controller->handleKey(Qt::Key_Return, {}, 0);
+            else if (c == '~') controller->handleKey(Qt::Key_Escape, {}, 0);
             else controller->handleKey(0, QString(c), 0);
         }
     };
+    if (history) {
+        // Six finished hands first (sample play), so the stats panel has data; the button goes
+        // round once and hero is on the button again. "~" skips hero's cards.
+        const QString raiseAndTakeIt = "~ r6\n f f f f f \n";
+        const QString reRaise = "~ r6\n r18\n f f f f f \n";
+        const QString cbet = "~ f f f r6\n f c 2c7d9h c r8\n f \n";
+        const QString showdown = "~ f f f c c c 2c7d9h c c c js c c c 4d c c c ahas khks qhqs \n";
+        keys(raiseAndTakeIt + reRaise + cbet + showdown + reRaise + cbet);
+    }
     keys("ahkd r6\n f c");  // hero A♥ K♦; Mika raises to 6, Dana folds, Sam calls
     controller->selectSeat(3);  // inspect Mika, as in the mockup
 }
@@ -73,10 +83,11 @@ int main(int argc, char* argv[]) {
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
     auto* controller = window ? window->findChild<HandController*>() : nullptr;
     if (args.contains("--demo") && controller) {
-        runDemo(controller);
+        runDemo(controller, argument(args, "--demo-open") == "stats");
         // --demo-open edit: the edit dialog on Mika's raise, changed to 20.
         // --demo-open conflict: deleting Mika's raise, which makes a later step illegal.
         // --demo-open tool: the Rebuy table tool for Sam.
+        // --demo-open stats: six sample hands first, so the stats panel (Mika) has data.
         const QString open = argument(args, "--demo-open");
         if (open == "edit") {
             controller->editStep(3);

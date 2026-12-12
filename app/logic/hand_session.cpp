@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "app/logic/player_book.h"
 #include "core/state/next_hand.h"
 
 namespace poker::app {
@@ -37,6 +38,7 @@ void HandSession::load(storage::Id handId) {
     table_ = hand.table;
     events_ = std::move(hand.events);
     replay_ = std::move(hand.replay);
+    seatPlayers_ = hand.players;
     ++revision_;
 }
 
@@ -46,7 +48,7 @@ std::optional<std::string> HandSession::startTable(const TableState& table, std:
     if (auto problem = validate(table)) return problem;
     // The schema stores a mode per session; the app has one mode and always writes Study.
     const storage::Id session = db_.createSession(table.config, storage::Mode::Study, now);
-    load(db_.saveHand(session, 1, table, {}));
+    load(db_.saveHand(session, 1, table, {}, seatPlayersFor(session, table)));
     return postRequired();
 }
 
@@ -55,8 +57,44 @@ std::optional<std::string> HandSession::startNextHand() {
     const auto next = poker::startNextHand(state());
     if (!next) return "the hand is not finished yet";
     if (auto problem = validate(*next)) return problem;
-    load(db_.saveHand(sessionId_, handNumber_ + 1, *next, {}));
+    load(db_.saveHand(sessionId_, handNumber_ + 1, *next, {}, seatPlayersFor(sessionId_, *next)));
     return postRequired();
+}
+
+storage::SeatPlayers HandSession::seatPlayersFor(storage::Id sessionId, const TableState& table) {
+    storage::SeatPlayers out{};
+    const auto records = db_.players(sessionId);
+    for (int seat = 0; seat < table.config.seatCount; ++seat) {
+        const Seat& s = table.seats[static_cast<std::size_t>(seat)];
+        if (s.status == SeatStatus::Empty || s.name.empty()) continue;
+        const std::string key = identityKey(s.name, sessionId);
+        std::optional<storage::Id> found;
+        for (const auto& r : records) {
+            if (identityKey(r.nickname, sessionId) == key) found = r.id;  // the newest record wins
+        }
+        out[static_cast<std::size_t>(seat)] = found ? *found : db_.addPlayer(sessionId, seat, s.name);
+    }
+    return out;
+}
+
+void HandSession::renamePlayer(const std::string& from, const std::string& to) {
+    const std::optional<storage::Id> scope = isDefaultSeatName(from) ? std::optional(sessionId_) : std::nullopt;
+    db_.renamePlayer(from, to, scope);
+    if (hasHand()) load(handId_);  // seat names may have changed
+}
+
+void HandSession::resetPlayer(const std::string& name, const std::string& archiveName) {
+    const std::optional<storage::Id> scope = isDefaultSeatName(name) ? std::optional(sessionId_) : std::nullopt;
+    db_.renamePlayerHistory(name, archiveName, scope);
+    if (hasHand()) {
+        const std::string key = identityKey(name, sessionId_);
+        for (int seat = 0; seat < table_.config.seatCount; ++seat) {
+            const Seat& s = table_.seats[static_cast<std::size_t>(seat)];
+            if (s.status == SeatStatus::Empty || identityKey(s.name, sessionId_) != key) continue;
+            db_.setHandSeatPlayer(handId_, seat, db_.addPlayer(sessionId_, seat, s.name));
+        }
+        load(handId_);
+    }
 }
 
 void HandSession::store(const EditResult& edit) {

@@ -172,6 +172,7 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
 // Hero's equity for one planned action, and how the players still to act were counted.
 struct EquityRun {
     EquityResult eq;
+    std::vector<std::pair<int, StatEffect>> effects;  // stat effects on the players still to act
     int pending = 0;                // players still to act counted by how often they continue
     std::vector<int> modelledSeats;  // their seats
     bool pendingHeuristic = false;
@@ -202,6 +203,41 @@ Event heroEvent(int hero, AdviceAction action, Chips amount) {
         case AdviceAction::Fold: return Fold{hero};
     }
     return Fold{hero};
+}
+
+// "Mika raises first more often than average: PFR 40% over 10 chances (used 24%, placeholder
+// average 18%)."
+std::string tendencyText(const PlayerStats& ps, Stat stat, double factor, bool placeholderPriors) {
+    const bool more = factor > 1.0;
+    std::string what;
+    switch (stat) {
+        case Stat::Pfr: what = more ? "raises first more often than average" : "raises first less often than average"; break;
+        case Stat::Vpip: what = more ? "calls preflop more often than average" : "calls preflop less often than average"; break;
+        case Stat::ThreeBet: what = more ? "re-raises more often than average" : "re-raises less often than average"; break;
+        case Stat::FoldToThreeBet:
+            what = more ? "folds to re-raises less often than average" : "folds to re-raises more often than average";
+            break;
+        case Stat::Aggression:
+            what = more ? "bets and raises after the flop more often than average"
+                        : "bets and raises after the flop less often than average";
+            break;
+        case Stat::FoldToCBet: what = more ? "folds to flop bets more often than average" : "folds to flop bets less often than average"; break;
+        default: what = more ? "plays this way more often than average" : "plays this way less often than average"; break;
+    }
+    const auto i = static_cast<std::size_t>(stat);
+    const std::string average = placeholderPriors ? "placeholder average " : "average ";
+    std::string detail;
+    if (stat == Stat::Vpip) {
+        const auto p = static_cast<std::size_t>(Stat::Pfr);
+        detail = "VPIP " + percent(ps.counts[i].share()) + ", PFR " + percent(ps.counts[p].share()) + " over " +
+                 std::to_string(ps.counts[i].chances) + " hands (calling share used " + percent(ps.shrunk[i] - ps.shrunk[p]) +
+                 ", " + average + percent(ps.prior[i] - ps.prior[p]) + ")";
+    } else {
+        detail = std::string(statLabel(stat)) + " " + percent(ps.counts[i].share()) + " over " +
+                 std::to_string(ps.counts[i].chances) + " chances (used " + percent(ps.shrunk[i]) + ", " + average +
+                 percent(ps.prior[i]) + ")";
+    }
+    return ps.name + " " + what + ": " + detail + ".";
 }
 
 std::string playersText(int n) { return n == 1 ? "1 player" : std::to_string(n) + " players"; }
@@ -366,6 +402,7 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
                 continue;
             }
             folding.push_back({r.range, it->stay});
+            for (const StatEffect& e : it->statEffects) run.effects.push_back({r.seat, e});
             run.modelledSeats.push_back(r.seat);
             run.pendingHeuristic = run.pendingHeuristic || it->basis == RangeBasis::Heuristic;
             run.pendingPlaceholder = run.pendingPlaceholder || it->placeholder;
@@ -421,6 +458,31 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
                             s.effectiveStack(hero));
         if (!postflop && input.strategy) {
             advice.confidenceNotes.push_back("this spot is not in the strategy table");
+        }
+    }
+    // The opponent tendency that moved a range the most (M8a), if it moved it enough to name.
+    {
+        std::optional<std::pair<int, StatEffect>> strongest;
+        const auto consider = [&](int seat, const StatEffect& e) {
+            if (!strongest || std::abs(std::log(e.factor)) > std::abs(std::log(strongest->second.factor))) strongest = {seat, e};
+        };
+        for (const OpponentRange& r : estimated) {
+            for (const StatEffect& e : r.statEffects) consider(r.seat, e);
+        }
+        for (const auto& [seat, e] : passive.effects) consider(seat, e);
+        if (aggressive) {
+            for (const auto& [seat, e] : aggressive->effects) consider(seat, e);
+        }
+        const StatsLimits& limits = input.stats.limits;
+        if (strongest) {
+            advice.confidenceNotes.push_back(std::string("opponent stats shifted the ranges (shrunk toward ") +
+                                             (limits.placeholderPriors ? "placeholder priors)" : "priors)"));
+            if (limits.placeholderPriors) placeholderRange = true;
+            const PlayerStats* ps = input.stats.forSeat(strongest->first);
+            const double f = strongest->second.factor;
+            if (ps && std::max(f, 1.0 / f) >= limits.tendencyMinFactor) {
+                advice.tendency = tendencyText(*ps, strongest->second.stat, f, limits.placeholderPriors);
+            }
         }
     }
     if (placeholderRange) {

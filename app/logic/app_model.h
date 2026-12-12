@@ -19,6 +19,7 @@
 #include "app/logic/event_text.h"
 #include "app/logic/hand_session.h"
 #include "app/logic/input.h"
+#include "app/logic/player_book.h"
 
 namespace poker::app {
 
@@ -141,6 +142,15 @@ struct EditorView {
     std::string applyText;  // "Apply", "Insert", "Delete", "Add"
 };
 
+// The selected player's stats (notes and stats panel).
+struct StatsView {
+    std::string handsText;  // "8 hands seen"
+    std::vector<std::string> chips;  // "VPIP 38% (3/8)"
+    std::string usedText;   // what the advice uses, shrunk toward the priors
+    std::string emptyText;  // when nothing is known yet
+    std::string playerName; // for rename, merge and reset
+};
+
 struct ScreenView {
     bool hasHand = false;
     Expect expect = Expect::NoHand;
@@ -159,6 +169,7 @@ struct ScreenView {
     std::string notesTitle;  // "Mika · UTG · notes and stats"
     int selectedStep = -1;
     EditorView editor;
+    StatsView stats;
 };
 
 class AppModel {
@@ -196,7 +207,11 @@ public:
     // The edit dialog. Replace, Insert (before) and Erase act on `index`, or on the selected step
     // (else the newest); Append adds a step at the end (table tools). `kind` presets the kind.
     void openEditor(EditOp op, std::optional<std::size_t> index = std::nullopt, const std::string& kind = {});
-    void openPalette();
+    // `prefill` starts the palette with that text (for example "rename Mika to ").
+    void openPalette(const std::string& prefill = {});
+    // The stats of the player in `seat` (finished hands, shrunk toward the priors), if known.
+    std::optional<PlayerStats> statsForSeat(int seat) const;
+    const PlayerBook& book() const { return book_; }
     void setDraftField(const std::string& key, const std::string& value);  // "kind" changes the kind
     void setCommand(const std::string& text);                               // palette
     // Applies the previewed change; returns why it cannot be applied, or nullopt.
@@ -243,7 +258,14 @@ private:
         std::uint64_t generation = 0;
         bool adviceRequested = false;
         std::optional<AdviceResult> advice;
+        // A player command typed in the palette (rename, merge, reset) instead of a step.
+        std::string playerCommand;
+        std::string playerFrom;
+        std::string playerTo;
     };
+    OpponentStats tableStats() const;
+    std::string seatKey(int seat) const;
+    std::optional<std::string> findPlayerName(const std::string& name) const;
 
     HandSession session_;
     InputController input_;
@@ -256,6 +278,7 @@ private:
     int selectedSeat_ = -1;
     int selectedStep_ = -1;
     Editor editor_;
+    PlayerBook book_;
     std::uint64_t previewGeneration_ = 0;
 
     std::mutex inboxMutex_;

@@ -1,0 +1,25 @@
+# PLACEHOLDER: hand-written priors, not measured data. Every number below is a guess; edit by hand.
+#
+# What an average player at these stakes is assumed to do before a player has been seen much.
+# Each stat a player shows is shrunk toward its prior:
+#     shrunk = (n * observed + k * prior) / (n + k)
+# where n is how many chances the player had for that stat and k is the prior's weight. With
+# k = 20 a player seen for 20 chances is half observed, half prior.
+#
+# A real prior needs a hand-history dataset or published population stats by stake (open item
+# in docs/architecture.md). There is one band for every stake until such data exists; more bands
+# ("band 2" for big blinds up to 2 chips, and so on) can be added above the default.
+
+format opponent-priors 1
+max_factor 1.6             # stats move a range width or a likelihood by at most 1.6x either way
+tendency_min_factor 1.15   # the advice names a player's tendency only if it moved a model at least 1.15x
+
+band *                     # every stake
+vpip 0.26 20               # enters 26% of hands
+pfr 0.18 20                # raises 18% of hands preflop
+three_bet 0.06 30          # re-raises 6% of the time facing one raise
+fold_to_three_bet 0.55 20  # folds 55% of the time after opening and facing a re-raise
+cbet 0.60 20               # bets the flop 60% of the time as the preflop raiser
+fold_to_cbet 0.45 20       # folds 45% of the time to a c-bet
+aggression 0.35 30         # 35% of postflop bets, raises, calls and folds are bets or raises
+wtsd 0.28 20               # reaches the showdown 28% of the time after seeing the flop

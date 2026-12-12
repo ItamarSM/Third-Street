@@ -86,6 +86,7 @@ Rectangle {
                         NotesPanel {
                             width: parent.width
                             screen: root.screen
+                            controller: ctl
                         }
                     }
 

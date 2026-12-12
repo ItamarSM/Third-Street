@@ -90,12 +90,20 @@ Found in the M7a screenshot: ace-king on the button, facing a raise and a call w
 - [x] The advice reason and confidence say when players still to act were estimated this way, and that chips they may add are not in the pot odds.
 - **Checks:** the M7a screenshot spot (ace-king on the button, UTG raises to 6, CO calls, blinds to act) is advised to call, with 35% equity against 29% needed, not to fold (`tests/advice/test_pending.cpp`, `docs/screenshots/main.png`); ace-king against a single raise with the blinds to act is not a fold (heuristic model, without the chart); a player still to act is estimated differently from one who called; the equity limits (every hand stays: plain equity; every hand folds: equity against the rest; everyone folds: hero wins) hold within the Monte Carlo error; existing advice and range tests pass (two reason strings now say "equity if you raise / bet"). Timing: 157 to 195 ms for the slowest 9-player spots.
 
-## M8: Opponent model, automatic notes, session profit
+## M8a: Player records, stats, priors, advice using stats
 
-- [ ] Stat tracking with shrinkage toward a prior (placeholder prior file).
-- [ ] Automatic notes from showdowns that nudge stats slightly, with delete.
-- [ ] Session profit from per-hand stack changes, buy-ins and cash-out.
-- **Checks:** shrinkage formula tests; deleting a note removes its nudge exactly; profit equals the sum of hand results.
+- [x] A player record per seat (made when a hand starts, or for a new name); the same name, ignoring case, is the same player in every session; unnamed seats ("Seat 4") stay per session. Rename, merge and reset a player (palette commands, and buttons on the panel). No schema change: rename and merge update the player records and seat names; reset moves earlier hands to "<name> (before reset N)", which can be merged back.
+- [x] Stat tracking from the stored hands (VPIP, PFR, 3-bet, fold to 3-bet, c-bet, fold to c-bet, aggression, WTSD), counting finished hands only, recounted when a hand is edited; shrinkage toward a stake-level prior (`data/opponent/priors_placeholder.txt`, placeholder).
+- [x] Advice uses the stats: a known player's preflop widths and postflop likelihoods move by their shrunk stat over the prior, capped at 1.6x; the advice's tendency line names the stat that moved a range most (if at least 1.15x), and says the average is a placeholder.
+- [x] Stats panel: each stat with its share and chances, hands seen, and what the advice uses.
+- **Checks:** shrinkage formula tests; counting rules (walks, a checked option, 3-bet, fold to 3-bet, c-bet, fold to c-bet, aggression, WTSD, unfinished hands); identity across sessions and per-session unnamed seats; editing a finished hand recounts it exactly; rename, merge, reset and merging a reset back; a loose raiser's range is wider within the cap; the tendency line; the panel on the real screen (Qt Quick Test). Screenshot: `docs/screenshots/stats_panel.png`. Rebuilding the stats from 1,000 stored hands takes about 9 ms.
+
+## M8b: Automatic and manual notes, session profit
+
+- [ ] Schema version 2: a dismissed flag on notes, so notes the user deleted stay deleted when a hand is analysed again. Before migrating, copy the database file as a backup next to it; test that the migration keeps all existing hands, events and notes.
+- [ ] Automatic notes from showdowns that nudge stats slightly, with delete; manual notes (`N`), shown but never used in the math.
+- [ ] Session profit from per-hand stack changes, buy-ins and cash-out; End session.
+- **Checks:** deleting a note removes its nudge exactly; profit equals the sum of hand results; the migration keeps every hand, event and note, and the backup file exists.
 
 ## M9: Missed blinds
 

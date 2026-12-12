@@ -4,6 +4,9 @@ include(${PROJECT_SOURCE_DIR}/cmake/PokerSQLite.cmake)
 add_library(poker_core STATIC
     version.cpp
     advice/advice.cpp
+    opponent/hand_stats.cpp
+    opponent/opponent_stats.cpp
+    opponent/priors.cpp
     cards/card.cpp
     equity/equity.cpp
     equity/hand_evaluator.cpp

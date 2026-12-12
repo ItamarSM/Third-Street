@@ -53,6 +53,18 @@ public:
     const HandState& state() const { return replay_.state; }
     storage::Id handId() const { return handId_; }
     storage::Id sessionId() const { return sessionId_; }
+    // Which player record sits in each seat this hand (made when the hand starts: the session's
+    // record with the seat's name, or a new one).
+    const storage::SeatPlayers& seatPlayers() const { return seatPlayers_; }
+    const storage::Database& database() const { return db_; }
+
+    // Player identity (see player_book.h). Names the app gives unnamed seats ("Seat 4") are
+    // changed in this session only; other names in every session.
+    // Renames a player, or merges `from` into an existing player by giving it that player's name.
+    void renamePlayer(const std::string& from, const std::string& to);
+    // Starts a player's stats again: their earlier hands move to `archiveName`, and the seats with
+    // that name in this hand get a new player record.
+    void resetPlayer(const std::string& name, const std::string& archiveName);
     int handNumber() const { return handNumber_; }
     // Goes up by one on every change to the hand (or a switch to another hand).
     std::uint64_t revision() const { return revision_; }
@@ -75,6 +87,7 @@ public:
 private:
     void store(const EditResult& edit);
     void load(storage::Id handId);
+    storage::SeatPlayers seatPlayersFor(storage::Id sessionId, const TableState& table);
 
     storage::Database db_;
     storage::Id sessionId_ = 0;
@@ -83,6 +96,7 @@ private:
     TableState table_;
     std::vector<Event> events_;
     ReplayResult replay_;
+    storage::SeatPlayers seatPlayers_{};
     std::uint64_t revision_ = 0;
 };
 

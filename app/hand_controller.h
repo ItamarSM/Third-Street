@@ -74,6 +74,8 @@ public:
     Q_INVOKABLE void deleteStep(int index);    // -1: the selected step
     Q_INVOKABLE void openTool(const QString& kind);  // "button", "blinds", "sit", "stand", "rebuy"
     Q_INVOKABLE void openPalette();
+    // Opens the palette with a player command for the selected player: "rename", "merge", "reset".
+    Q_INVOKABLE void openPlayerCommand(const QString& command);
     Q_INVOKABLE void setDraftField(const QString& key, const QString& value);
     Q_INVOKABLE void setCommand(const QString& text);
     Q_INVOKABLE void applyEdit();

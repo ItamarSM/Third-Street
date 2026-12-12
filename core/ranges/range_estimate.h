@@ -35,6 +35,14 @@ struct RangeStep {
     friend bool operator==(const RangeStep&, const RangeStep&) = default;
 };
 
+// How much one of the player's stats moved a range model (see opponent_stats.h, statFactor).
+// For Stat::Vpip the factor is the calling factor (VPIP minus PFR).
+struct StatEffect {
+    Stat stat;
+    double factor;
+    friend bool operator==(const StatEffect&, const StatEffect&) = default;
+};
+
 struct OpponentRange {
     int seat;
     Range range;
@@ -42,6 +50,7 @@ struct OpponentRange {
     std::optional<StrategySource> tableSource;  // set when a strategy-table step was used
     bool placeholder;  // a placeholder table or placeholder data file was used
     std::vector<RangeStep> steps;
+    std::vector<StatEffect> statEffects;  // the player's stats that moved a model, strongest per stat
 };
 
 // What the estimator may use. Every part is optional; whatever is missing is skipped.
@@ -50,7 +59,13 @@ struct RangeModel {
     const PreflopOrder* order = nullptr;           // preflop fallback: needs order and widths
     const PreflopWidths* widths = nullptr;
     const PostflopActionModel* postflop = nullptr;  // after the flop
-    const OpponentStats* stats = nullptr;           // M8; unused until then
+    // Measured stats by seat (M8a). A known player's preflop widths are scaled by their shrunk
+    // stat over the prior (PFR for raising first, 3-bet facing one raise, fold to 3-bet for the
+    // first raiser facing a re-raise, VPIP minus PFR for calling); after the flop, aggression
+    // scales how often the weaker groups (medium made and below) bet and raise, and on the flop
+    // fold to c-bet scales folding to a bet; each likelihood row is then renormalised. Every
+    // factor is clamped to the limits' max_factor. Without stats for a seat nothing changes.
+    const OpponentStats* stats = nullptr;
 };
 
 // Estimated ranges of every opponent still in the hand (dealt in, not folded), in seat order, as
@@ -79,6 +94,7 @@ struct PendingPlayer {
     // Fallback: no model covers the spot, so every hand stays (a full opponent).
     RangeBasis basis = RangeBasis::Fallback;
     bool placeholder = false;
+    std::vector<StatEffect> statEffects;
 };
 
 // Opponents who, after `events`, face a bet they have not answered yet: dealt in, not folded,

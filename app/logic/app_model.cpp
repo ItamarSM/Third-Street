@@ -1,6 +1,7 @@
 #include "app/logic/app_model.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <map>
 #include <utility>
@@ -20,6 +21,7 @@ AppModel::AppModel(storage::Database database, std::shared_ptr<const AdviceData>
         inboxReady_.notify_all();
         if (resultReady_) resultReady_();
     });
+    book_.rebuild(session_.database());
     previewRunner_ = std::make_unique<AdviceRunner>(data_, [this](AdviceResult result) {
         {
             std::lock_guard lock(inboxMutex_);
@@ -46,6 +48,10 @@ void AppModel::afterChange() {
     input_.sync();
     if (session_.revision() == seenRevision_) return;
     seenRevision_ = session_.revision();
+    // A finished hand counts toward the players' stats; recount it if it was edited.
+    if (session_.hasHand() && (session_.state().complete || book_.counts(session_.handId()))) {
+        book_.updateHand(session_.database(), session_.handId());
+    }
     ++generation_;
     input_.setSuggestedRaise(std::nullopt);
     const HandState& s = session_.state();
@@ -62,7 +68,7 @@ void AppModel::afterChange() {
     if (heroTurn) {
         requested_ = generation_;
         runner_->submit({generation_, session_.table(), session_.events(),
-                         adviceSeed(session_.handId(), session_.events().size())});
+                         adviceSeed(session_.handId(), session_.events().size()), tableStats()});
     }
 }
 
@@ -373,6 +379,33 @@ ScreenView AppModel::view() const {
         v.seats.push_back(std::move(sv));
     }
     v.selectedSeat = selected;
+    {
+        StatsView& st = v.stats;
+        st.playerName = s.seat(selected).name.empty() ? playerName(s, selected) : session_.table().seats[static_cast<std::size_t>(selected)].name;
+        const PlayerTotals* t = book_.totals(seatKey(selected));
+        if (!t) {
+            st.handsText = "0 hands seen";
+            st.emptyText = isDefaultSeatName(st.playerName)
+                               ? "No finished hands yet. Stats count finished hands; an unnamed seat is tracked in this session only."
+                               : "No finished hands yet. Stats count finished hands, in every session under the same name.";
+        } else {
+            st.handsText = std::to_string(t->hands) + (t->hands == 1 ? " hand seen" : " hands seen");
+            for (std::size_t i = 0; i < kStatCount; ++i) {
+                const StatCount& c = t->counts[i];
+                const std::string label(statLabel(static_cast<Stat>(i)));
+                st.chips.push_back(c.chances == 0 ? label + " –"
+                                                  : label + " " + percent(c.share()) + " (" + std::to_string(c.times) + "/" +
+                                                        std::to_string(c.chances) + ")");
+            }
+            if (const auto ps = statsForSeat(selected)) {
+                st.usedText = std::string("Used by the advice, shrunk toward ") +
+                              (data_->priors && data_->priors->placeholder() ? "placeholder priors" : "priors") + ": ";
+                for (std::size_t i = 0; i < kStatCount; ++i) {
+                    st.usedText += (i ? " · " : "") + std::string(statLabel(static_cast<Stat>(i))) + " " + percent(ps->shrunk[i]);
+                }
+            }
+        }
+    }
     const std::string selectedPosition = positionOf(s, selected);
     v.notesTitle = playerName(s, selected) + (selectedPosition.empty() ? "" : " · " + selectedPosition) + " · notes and stats";
 
@@ -514,6 +547,22 @@ ScreenView AppModel::view() const {
         if (editor_.op == EditOp::Replace || editor_.op == EditOp::Erase) {
             if (editor_.index < v.timeline.size()) ed.oldText = v.timeline[editor_.index].text;
         }
+        if (!editor_.playerCommand.empty() && editor_.canApply) {
+            const PlayerTotals* t = book_.totals(identityKey(editor_.playerFrom, session_.sessionId()));
+            const int hands = t ? t->hands : 0;
+            const std::string handsText = std::to_string(hands) + (hands == 1 ? " finished hand" : " finished hands");
+            const std::string where = isDefaultSeatName(editor_.playerFrom) ? " in this session" : " in every session";
+            if (editor_.playerCommand == "rename") {
+                ed.newText = "Renames " + editor_.playerFrom + " to " + editor_.playerTo + where + " (" + handsText + ").";
+            } else if (editor_.playerCommand == "merge") {
+                ed.newText = "Merges " + editor_.playerFrom + " into " + editor_.playerTo + ": " + editor_.playerTo +
+                             "'s stats will include " + editor_.playerFrom + "'s " + handsText + ".";
+            } else {
+                ed.newText = "Starts " + editor_.playerFrom + "'s stats again. Their " + handsText +
+                             " move to \u201c" + editor_.playerFrom + " (before reset)\u201d, which can be merged back later.";
+            }
+            ed.applyText = editor_.playerCommand == "rename" ? "Rename" : editor_.playerCommand == "merge" ? "Merge" : "Reset";
+        }
         if (editor_.result) {
             const ReplayResult& after = editor_.result->result;
             const Steps afterSteps = stepThrough(session_.table(), after);
@@ -604,13 +653,14 @@ void AppModel::openEditor(EditOp op, std::optional<std::size_t> index, const std
     refreshPreview();
 }
 
-void AppModel::openPalette() {
+void AppModel::openPalette(const std::string& prefill) {
     if (!session_.hasHand()) return;
     Editor ed;
     ed.open = true;
     ed.palette = true;
     ed.op = EditOp::Append;
     ed.index = session_.events().size();
+    ed.command = prefill;
     editor_ = std::move(ed);
     refreshPreview();
 }
@@ -640,8 +690,57 @@ void AppModel::refreshPreview() {
     ed.adviceRequested = false;
     ed.advice.reset();
     ed.generation = ++previewGeneration_;
+    ed.playerCommand.clear();
     const auto& events = session_.events();
     const TableState& table = session_.table();
+
+    // Player commands: "rename A to B", "merge A into B", "reset A".
+    if (ed.palette) {
+        const std::string text = ed.command;
+        const auto space = text.find_first_not_of(' ');
+        const std::string trimmed = space == std::string::npos ? "" : text.substr(space);
+        const auto wordEnd = trimmed.find(' ');
+        std::string word = trimmed.substr(0, wordEnd);
+        for (char& ch : word) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (word == "rename" || word == "merge" || word == "reset") {
+            ed.playerCommand = word;
+            // A space at the end lets "merge A into" (nothing after the separator yet) be read.
+            const std::string rest = (wordEnd == std::string::npos ? "" : trimmed.substr(wordEnd + 1)) + " ";
+            const auto strip = [](std::string s) {
+                const auto b = s.find_first_not_of(' ');
+                const auto e = s.find_last_not_of(' ');
+                return b == std::string::npos ? std::string() : s.substr(b, e - b + 1);
+            };
+            const std::string sep = word == "rename" ? " to " : " into ";
+            const auto at = word == "reset" ? std::string::npos : rest.find(sep);
+            ed.playerFrom = strip(at == std::string::npos ? rest : rest.substr(0, at));
+            ed.playerTo = at == std::string::npos ? "" : strip(rest.substr(at + sep.size()));
+            const auto from = findPlayerName(ed.playerFrom);
+            if (ed.playerFrom.empty()) {
+                ed.error = word == "reset" ? "Type the player's name: reset <name>."
+                                           : "Type: " + word + " <name>" + sep + "<name>.";
+            } else if (!from) {
+                ed.error = "No player named \u201c" + ed.playerFrom + "\u201d.";
+            } else if (word != "reset" && ed.playerTo.empty()) {
+                ed.error = word == "rename" ? "Type the new name after \u201cto\u201d." : "Type the player to merge into after \u201cinto\u201d.";
+            } else {
+                ed.playerFrom = *from;
+                const auto to = word == "reset" ? std::nullopt : findPlayerName(ed.playerTo);
+                const bool same = to && identityKey(*to, session_.sessionId()) == identityKey(*from, session_.sessionId());
+                if (word == "rename" && to && !same) {
+                    ed.error = "\u201c" + *to + "\u201d already exists: use merge " + *from + " into " + *to + ".";
+                } else if (word == "merge" && !to) {
+                    ed.error = "No player named \u201c" + ed.playerTo + "\u201d.";
+                } else if (word == "merge" && same) {
+                    ed.error = "That is the same player.";
+                } else {
+                    if (to) ed.playerTo = *to;
+                    ed.canApply = true;
+                }
+            }
+            return;
+        }
+    }
 
     if (ed.op != EditOp::Erase) {
         ParsedEvent parsed = ed.palette ? parseCommand(ed.command) : eventFromDraft(ed.draft);
@@ -680,12 +779,35 @@ void AppModel::refreshPreview() {
     const ReplayResult& after = ed.result->result;
     if (isHeroTurn(after)) {
         ed.adviceRequested = true;
-        previewRunner_->submit({ed.generation, table, after.events, adviceSeed(session_.handId(), after.events.size())});
+        previewRunner_->submit({ed.generation, table, after.events, adviceSeed(session_.handId(), after.events.size()), tableStats()});
     }
 }
 
 std::optional<std::string> AppModel::applyEdit() {
     if (!editor_.open) return "Nothing to apply.";
+    if (!editor_.playerCommand.empty()) {
+        refreshPreview();
+        if (!editor_.canApply) return editor_.error;
+        const std::string command = editor_.playerCommand;
+        const std::string from = editor_.playerFrom;
+        const std::string to = editor_.playerTo;
+        closeEditor();
+        change([&] {
+            if (command == "reset") {
+                std::string archive;
+                for (int k = 1;; ++k) {
+                    archive = from + " (before reset " + std::to_string(k) + ")";
+                    if (!findPlayerName(archive)) break;
+                }
+                session_.resetPlayer(from, archive);
+            } else {
+                session_.renamePlayer(from, to);  // a merge gives `from` the existing player's name
+            }
+            book_.rebuild(session_.database());
+            return 0;
+        });
+        return std::nullopt;
+    }
     if (!editor_.canApply || !editor_.result) return editor_.error.empty() ? "Nothing to apply." : editor_.error;
     // Recompute against the current events (they cannot change while the dialog is open, but a
     // stale preview must never be stored).
@@ -703,6 +825,46 @@ std::optional<std::string> AppModel::applyEdit() {
         selectStep(op == EditOp::Erase || op == EditOp::Append ? -1 : static_cast<int>(index));
     }
     return std::nullopt;
+}
+
+std::string AppModel::seatKey(int seat) const {
+    return book_.seatKey(session_.database(), session_.sessionId(), session_.table(), session_.seatPlayers(), seat);
+}
+
+std::optional<std::string> AppModel::findPlayerName(const std::string& name) const {
+    if (name.empty()) return std::nullopt;
+    const std::string key = identityKey(name, session_.sessionId());
+    if (const PlayerTotals* t = book_.totals(key)) return t->name;
+    if (session_.hasHand()) {
+        const TableState& t = session_.table();
+        for (int seat = 0; seat < t.config.seatCount; ++seat) {
+            const Seat& s = t.seats[static_cast<std::size_t>(seat)];
+            if (s.status != SeatStatus::Empty && identityKey(s.name, session_.sessionId()) == key) return s.name;
+        }
+    }
+    for (const storage::PlayerRecord& p : session_.database().allPlayers()) {
+        if (identityKey(p.nickname, p.sessionId) == key) return p.nickname;
+    }
+    return std::nullopt;
+}
+
+std::optional<PlayerStats> AppModel::statsForSeat(int seat) const {
+    if (!session_.hasHand() || !data_->priors) return std::nullopt;
+    const PlayerTotals* t = book_.totals(seatKey(seat));
+    if (!t) return std::nullopt;
+    return makePlayerStats(t->name, t->hands, t->counts, *data_->priors, session_.table().config.stakes.bigBlind);
+}
+
+OpponentStats AppModel::tableStats() const {
+    OpponentStats out;
+    if (!session_.hasHand() || !data_->priors) return out;
+    out.limits = data_->priors->limits();
+    const TableConfig& config = session_.table().config;
+    for (int seat = 0; seat < config.seatCount; ++seat) {
+        if (seat == config.heroSeat || session_.table().seats[static_cast<std::size_t>(seat)].status == SeatStatus::Empty) continue;
+        out.seats[static_cast<std::size_t>(seat)] = statsForSeat(seat);
+    }
+    return out;
 }
 
 bool AppModel::waitForPreviewAdvice(std::chrono::milliseconds timeout) {

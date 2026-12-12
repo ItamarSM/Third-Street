@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "core/advice/advice.h"
+#include "core/opponent/priors.h"
 #include "core/ranges/range_data.h"
 #include "core/state/events.h"
 #include "core/state/table_state.h"
@@ -32,6 +33,7 @@ struct AdviceData {
     std::optional<PreflopOrder> order;
     std::optional<PreflopWidths> widths;
     std::optional<PostflopActionModel> postflop;
+    std::optional<OpponentPriors> priors;
     std::vector<std::string> errors;  // files that failed to load, with the reason
 };
 
@@ -46,6 +48,7 @@ struct AdviceJob {
     TableState table;
     std::vector<Event> events;
     std::uint64_t seed = 0;
+    OpponentStats stats;
 };
 
 struct AdviceResult {

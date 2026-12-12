@@ -1,6 +1,7 @@
 #include "core/ranges/range_estimate.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 
 #include "core/ranges/hand_groups.h"
@@ -73,6 +74,75 @@ double inBand(std::pair<double, double> slice, double lo, double hi, double soft
     return std::clamp(below * aboveLo, 0.0, 1.0);
 }
 
+void noteEffect(std::vector<StatEffect>& effects, Stat stat, double factor) {
+    if (factor == 1.0) return;
+    for (StatEffect& e : effects) {
+        if (e.stat == stat) {
+            if (std::abs(std::log(factor)) > std::abs(std::log(e.factor))) e.factor = factor;
+            return;
+        }
+    }
+    effects.push_back({stat, factor});
+}
+
+// Preflop widths for a player with stats (see RangeModel::stats).
+PreflopWidth adjustWidth(PreflopWidth w, const PlayerStats* ps, const StatsLimits& limits, int raises, bool firstRaiser,
+                         std::vector<StatEffect>& effects) {
+    if (!ps) return w;
+    const double call = callFactor(*ps, limits);
+    if (raises >= 2 && firstRaiser) {
+        const auto f = static_cast<std::size_t>(Stat::FoldToThreeBet);
+        const double prior = 1.0 - ps->prior[f];
+        double cont = prior > 0.0 ? (1.0 - ps->shrunk[f]) / prior : 1.0;
+        const double m = std::max(1.0, limits.maxFactor);
+        cont = std::clamp(cont, 1.0 / m, m);
+        w.raise *= cont;
+        w.call *= cont;
+        noteEffect(effects, Stat::FoldToThreeBet, cont);
+    } else {
+        const Stat stat = raises == 0 ? Stat::Pfr : Stat::ThreeBet;
+        const double raise = statFactor(*ps, stat, limits);
+        w.raise *= raise;
+        w.call *= call;
+        noteEffect(effects, stat, raise);
+        noteEffect(effects, Stat::Vpip, call);
+    }
+    w.raise = std::clamp(w.raise, 0.0, 1.0);
+    w.call = std::clamp(w.call, 0.0, 1.0 - w.raise);
+    return w;
+}
+
+// A postflop likelihood for a player with stats (see RangeModel::stats).
+double adjustedLikelihood(const PostflopActionModel& pm, PostflopSituation situation, PostflopAction action, HandGroup group,
+                          Street street, const PlayerStats* ps, const StatsLimits& limits, std::vector<StatEffect>* effects) {
+    if (!ps) return pm.likelihood(situation, action, group);
+    const bool facing = situation != PostflopSituation::NoBet;
+    const std::array<PostflopAction, 3> actions =
+        facing ? std::array{PostflopAction::Fold, PostflopAction::Call, PostflopAction::Raise}
+               : std::array{PostflopAction::Check, PostflopAction::BetSmall, PostflopAction::BetLarge};
+    const bool weak = group != HandGroup::StrongMade && group != HandGroup::StrongDraw;
+    const double aggression = statFactor(*ps, Stat::Aggression, limits);
+    const double fold = facing && street == Street::Flop ? statFactor(*ps, Stat::FoldToCBet, limits) : 1.0;
+    std::array<double, 3> w{};
+    double sum = 0.0;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const PostflopAction a = actions[i];
+        w[i] = pm.likelihood(situation, a, group);
+        const bool aggressive = a == PostflopAction::BetSmall || a == PostflopAction::BetLarge || a == PostflopAction::Raise;
+        if (aggressive && weak) w[i] *= aggression;
+        if (a == PostflopAction::Fold) w[i] *= fold;
+        sum += w[i];
+    }
+    if (effects) {
+        if (weak) noteEffect(*effects, Stat::Aggression, aggression);
+        noteEffect(*effects, Stat::FoldToCBet, fold);
+    }
+    for (std::size_t i = 0; i < 3; ++i) {
+        if (actions[i] == action) return std::max(pm.floor(), w[i] / sum);
+    }
+    return pm.likelihood(situation, action, group);
+}
+
 struct Estimate {
     Range range = Range::random();
     std::vector<RangeStep> steps;
@@ -80,6 +150,7 @@ struct Estimate {
     bool table = false;
     std::optional<StrategySource> source;
     bool placeholder = false;
+    std::vector<StatEffect> effects;
 };
 
 // Multiplies every weight by `likelihood(combo)`; undoes the step if almost nothing is left.
@@ -124,6 +195,8 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
         HandState s = startHand(table, full.state.overrides);
         const double bigBlind = static_cast<double>(table.config.stakes.bigBlind);
         int raises = 0;  // preflop raises so far
+        int firstRaiser = -1;
+        const StatsLimits limits = model.stats ? model.stats->limits : StatsLimits{};
         std::optional<std::array<std::optional<HandGroup>, kComboCount>> groups;
         std::size_t groupsBoard = 0;
 
@@ -160,7 +233,9 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                         }
                     }
                     if (!usedTable && model.order && model.widths) {
-                        const PreflopWidth w = model.widths->lookup(s.playersDealt, position, raises);
+                        const PlayerStats* ps = model.stats ? model.stats->forSeat(seen->seat) : nullptr;
+                        const PreflopWidth w = adjustWidth(model.widths->lookup(s.playersDealt, position, raises), ps, limits,
+                                                           raises, firstRaiser == seen->seat, est.effects);
                         const double soft = model.widths->softness();
                         const int players = s.playersDealt;
                         const auto bandFor = [&](int c, Kind kind) {
@@ -205,15 +280,22 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                         }
                     }
                     const auto& g = *groups;
+                    const PlayerStats* ps = model.stats ? model.stats->forSeat(seen->seat) : nullptr;
+                    std::array<double, 6> byGroup{};
+                    for (int gi = 0; gi < 6; ++gi) {
+                        byGroup[static_cast<std::size_t>(gi)] =
+                            adjustedLikelihood(pm, situation, action, static_cast<HandGroup>(gi), s.street, ps, limits, &est.effects);
+                    }
                     narrow(est, i, "postflop likelihoods", name, [&](int c) {
                         const auto group = g[static_cast<std::size_t>(c)];
-                        return group ? pm.likelihood(situation, action, *group) : 0.0;
+                        return group ? byGroup[static_cast<std::size_t>(*group)] : 0.0;
                     });
                     est.heuristic = true;
                     est.placeholder = est.placeholder || pm.placeholder();
                 }
             }
             if (s.street == Street::Preflop && seen && seen->kind == Kind::Raise) {
+                if (firstRaiser < 0) firstRaiser = seen->seat;
                 ++raises;
             }
             if (applyEvent(s, event)) {
@@ -228,13 +310,13 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
         if (seat == heroSeat || !end.seat(seat).dealtIn || end.seat(seat).folded) continue;
         const auto it = estimates.find(seat);
         if (it == estimates.end() || it->second.steps.empty()) {
-            out.push_back({seat, Range::random(), RangeBasis::Fallback, std::nullopt, false, {}});
+            out.push_back({seat, Range::random(), RangeBasis::Fallback, std::nullopt, false, {}, {}});
             continue;
         }
         const Estimate& e = it->second;
         const bool undone = std::any_of(e.steps.begin(), e.steps.end(), [](const RangeStep& s) { return s.undone; });
         const RangeBasis basis = (e.heuristic || undone) ? RangeBasis::Heuristic : RangeBasis::Table;
-        out.push_back({seat, e.range, basis, e.source, e.placeholder, e.steps});
+        out.push_back({seat, e.range, basis, e.source, e.placeholder, e.steps, e.effects});
     }
     return out;
 }
@@ -248,22 +330,28 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
 
     // Preflop raises so far (hero's included), as the widths model counts them.
     int raises = 0;
+    int firstRaiser = -1;
     {
         HandState s = startHand(table, full.state.overrides);
         for (const Event& event : full.events) {
             const auto seen = observe(s, event);
-            if (s.street == Street::Preflop && seen && seen->kind == Kind::Raise) ++raises;
+            if (s.street == Street::Preflop && seen && seen->kind == Kind::Raise) {
+                if (firstRaiser < 0) firstRaiser = seen->seat;
+                ++raises;
+            }
             if (applyEvent(s, event)) break;
         }
     }
+    const StatsLimits limits = model.stats ? model.stats->limits : StatsLimits{};
 
     std::optional<std::array<std::optional<HandGroup>, kComboCount>> groups;
     std::vector<PendingPlayer> out;
     for (int seat = 0; seat < end.config.seatCount; ++seat) {
         const SeatState& st = end.seat(seat);
         if (seat == heroSeat || !st.dealtIn || st.folded || st.allIn || end.amountToCall(seat) <= 0) continue;
-        PendingPlayer p{seat, {}, RangeBasis::Fallback, false};
+        PendingPlayer p{seat, {}, RangeBasis::Fallback, false, {}};
         p.stay.fill(1.0);
+        const PlayerStats* ps = model.stats ? model.stats->forSeat(seat) : nullptr;
         if (end.street == Street::Preflop && st.position) {
             bool usedTable = false;
             if (model.strategy) {
@@ -290,7 +378,8 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
                 }
             }
             if (!usedTable && model.order && model.widths) {
-                const PreflopWidth w = model.widths->lookup(end.playersDealt, *st.position, raises);
+                const PreflopWidth w = adjustWidth(model.widths->lookup(end.playersDealt, *st.position, raises), ps, limits, raises,
+                                                   firstRaiser == seat, p.statEffects);
                 const double soft = model.widths->softness();
                 for (int c = 0; c < kComboCount; ++c) {
                     const auto slice = model.order->slice(end.playersDealt, handClass(comboHigh(c), comboLow(c)));
@@ -306,9 +395,14 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
             const double potBefore = std::max(1.0, static_cast<double>(end.pot()) - toCall);
             const PostflopSituation situation =
                 toCall / potBefore <= pm.smallBet() ? PostflopSituation::FacingSmall : PostflopSituation::FacingLarge;
+            std::array<double, 6> foldByGroup{};
+            for (int gi = 0; gi < 6; ++gi) {
+                foldByGroup[static_cast<std::size_t>(gi)] = adjustedLikelihood(pm, situation, PostflopAction::Fold,
+                                                                               static_cast<HandGroup>(gi), end.street, ps, limits, &p.statEffects);
+            }
             for (int c = 0; c < kComboCount; ++c) {
                 const auto group = (*groups)[static_cast<std::size_t>(c)];
-                p.stay[static_cast<std::size_t>(c)] = group ? 1.0 - pm.likelihood(situation, PostflopAction::Fold, *group) : 0.0;
+                p.stay[static_cast<std::size_t>(c)] = group ? 1.0 - foldByGroup[static_cast<std::size_t>(*group)] : 0.0;
             }
             p.basis = RangeBasis::Heuristic;
             p.placeholder = pm.placeholder();

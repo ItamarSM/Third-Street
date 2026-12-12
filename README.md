@@ -49,7 +49,7 @@ QT_QPA_PLATFORM=offscreen ./build/app/PokerAdvisor.app/Contents/MacOS/PokerAdvis
     --database :memory: --demo --screenshot docs/screenshots/main.png
 ```
 
-Add `--demo-open edit`, `--demo-open conflict` or `--demo-open tool` to render the edit dialog, a deletion that breaks a later step, or the Rebuy table tool (the images in `docs/screenshots/`).
+Add `--demo-open edit`, `--demo-open conflict`, `--demo-open tool` or `--demo-open stats` to render the edit dialog, a deletion that breaks a later step, the Rebuy table tool, or the stats panel after six sample hands (the images in `docs/screenshots/`).
 
 The QML smoke tests (`tests/qml/`) run offscreen as part of `ctest`. The keyboard map is in `docs/ui.md`.
 
@@ -75,7 +75,7 @@ The speed tests (hand evaluator and equity queries) are hidden from `ctest`. Run
 
 ## Data files and tools
 
-`data/` holds files the app reads: strategy tables and range data. Files named `*_placeholder.*` are hand-written stand-ins and say so on their first line. `data/ranges/preflop_order.txt` is generated:
+`data/` holds files the app reads: strategy tables, range data and opponent priors (`data/opponent/priors_placeholder.txt`). Files named `*_placeholder.*` are hand-written stand-ins and say so on their first line. `data/ranges/preflop_order.txt` is generated:
 
 ```sh
 ./build/tools/hand_order data/ranges/preflop_order.txt --verify

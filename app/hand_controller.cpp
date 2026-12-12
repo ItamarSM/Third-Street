@@ -137,7 +137,15 @@ QVariantMap toVariant(const ScreenView& v) {
                              {"conflictText", q(e.conflictText)},
                              {"canApply", e.canApply},
                              {"applyText", q(e.applyText)}};
+    QStringList statChips;
+    for (const auto& chip : v.stats.chips) statChips.append(q(chip));
+    const QVariantMap stats{{"handsText", q(v.stats.handsText)},
+                            {"chips", statChips},
+                            {"usedText", q(v.stats.usedText)},
+                            {"emptyText", q(v.stats.emptyText)},
+                            {"playerName", q(v.stats.playerName)}};
     return QVariantMap{{"hasHand", v.hasHand},
+                       {"stats", stats},
                        {"editor", editor},
                        {"selectedStep", v.selectedStep},
                        {"expect", expectName(v.expect)},
@@ -329,6 +337,13 @@ void HandController::openTool(const QString& kind) {
     run([&] { model_->openEditor(EditOp::Append, std::nullopt, kind.toStdString()); });
 }
 void HandController::openPalette() { run([&] { model_->openPalette(); }); }
+void HandController::openPlayerCommand(const QString& command) {
+    run([&] {
+        const std::string name = model_->view().stats.playerName;
+        const std::string c = command.toStdString();
+        model_->openPalette(c == "rename" ? "rename " + name + " to " : c == "merge" ? "merge " + name + " into " : "reset " + name);
+    });
+}
 void HandController::setDraftField(const QString& key, const QString& value) {
     run([&] { model_->setDraftField(key.toStdString(), value.toStdString()); });
 }

@@ -28,6 +28,8 @@ std::shared_ptr<const AdviceData> loadAdviceData(
     load("ranges/preflop_order.txt", [&](const std::string& t, const std::string& n) { data->order = PreflopOrder::parse(t, n); });
     load("ranges/preflop_widths_placeholder.txt",
          [&](const std::string& t, const std::string& n) { data->widths = PreflopWidths::parse(t, n); });
+    load("opponent/priors_placeholder.txt",
+         [&](const std::string& t, const std::string& n) { data->priors = OpponentPriors::parse(t, n); });
     load("ranges/postflop_actions_placeholder.txt",
          [&](const std::string& t, const std::string& n) { data->postflop = PostflopActionModel::parse(t, n); });
     return data;
@@ -87,6 +89,7 @@ void AdviceRunner::run() {
             input.preflopOrder = data_->order ? &*data_->order : nullptr;
             input.preflopWidths = data_->widths ? &*data_->widths : nullptr;
             input.postflopModel = data_->postflop ? &*data_->postflop : nullptr;
+            input.stats = job.stats;
             Rng rng(job.seed);
             result.advice = advise(input, rng);
         } catch (const std::exception& e) {

@@ -189,6 +189,28 @@ Item {
             compare(timeline()[timeline().length - 1], "Seat 4 folds")
         }
 
+        function test_stats_panel_and_rename() {
+            startTable()
+            keyClick(Qt.Key_Escape)  // skip hero's cards
+            type("r6\n f f f f f")    // seat 4 raises, everyone folds: a finished hand
+            screen.controller.selectSeat(3)
+            compare(text("notesTitle"), "Seat 4 · UTG · notes and stats")
+            compare(text("handsSeen"), "1 hand seen")
+            verify(findChild(screen, "statsUsed").visible)
+            click("renamePlayer")  // opens the palette with "rename Seat 4 to "
+            const palette = findChild(screen, "commandPalette")
+            tryVerify(() => palette.visible)
+            compare(findChild(screen, "paletteInput").text, "rename Seat 4 to ")
+            tryVerify(() => findChild(screen, "paletteInput").activeFocus)
+            keyClick(Qt.Key_End)
+            typeText("Kim")
+            compare(findChild(palette, "previewNew").value, "Renames Seat 4 to Kim in this session (1 finished hand).")
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !palette.visible)
+            compare(state().seats[3].name, "Kim")
+            compare(text("handsSeen"), "1 hand seen")  // the same player, renamed
+        }
+
         function test_empty_states_show_no_numbers() {
             startTable()
             compare(findChild(screen, "sessionProfit").text, "No profit data yet")
