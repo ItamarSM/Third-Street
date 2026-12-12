@@ -10,13 +10,13 @@ The app is a real-time Texas Hold'em advisor: the user enters each action as it 
 - **Player count matters.** It changes preflop ranges, hand equity and how aggressive the optimal strategy is.
 - **Stakes matter less for the math, more for the people.** Blinds set bet-size units and rake; stakes mainly select which population tendencies to assume.
 
-**Modes.** The app gives advice live, while a hand is played, and in Study mode (entering a hand to review it). Study is the starting mode; the two work the same way, and the mode is saved with each session. The app never reads another program's screen or network traffic: every action is entered by the user.
+**One mode.** The app always shows advice, while a hand is played and when a hand is entered afterwards; there is no mode switch. Reviewing saved hands is a separate screen (Study review, on the roadmap). The app never reads another program's screen or network traffic: every action is entered by the user.
 
 ## System architecture
 
 ```mermaid
 flowchart TB
-    UI["App UI (desktop first, phones later)<br/>table setup, action entry, advice screen, study mode"]
+    UI["App UI (desktop first, phones later)<br/>table setup, action entry, advice screen, study review of saved hands"]
     STATE["Game state engine<br/>legal-action validation, dealer/blinds/positions,<br/>pot/stacks/side pots, street and betting round"]
     DEC["Decision engine<br/>range estimator, equity (Monte Carlo),<br/>solver strategy lookup, exploit adjuster, bet sizer"]
     OPP["Opponent model<br/>per-player stats, stake and table priors,<br/>Bayesian updating, showdown range updates"]
@@ -168,14 +168,14 @@ Hands are stored as event logs; everything else (state, stats, advice history) i
 | Entity | Key fields | Notes |
 | --- | --- | --- |
 | TableConfig | stakes (SB, BB, ante, straddle), seatCount, heroSeat | Saved per session (columns of the session row), reused every hand |
-| Session | tableConfig, startedAt, mode (study or live), players | Groups hands. Times are Unix seconds supplied by the caller |
+| Session | tableConfig, startedAt, mode, players | Groups hands. Times are Unix seconds supplied by the caller. `mode` (study or live) is kept from schema version 1 so the schema does not change; the app has one mode and always writes study |
 | Hand | sessionId, handNumber, buttonSeat; cached: heroCards, board, complete, heroNet | One row per hand; hand numbers are unique per session. The cached columns are recomputed by replay on every save; the starting table and events are the source of truth |
 | HandSeat | handId, seat, playerId (optional), name, stack, status, missedBlind | The table at the start of the hand, one row per occupied seat. With the session's TableConfig and the hand's button it rebuilds the `TableState` the hand is replayed from |
 | Event | handId, index, type, seat, seat2, amount, cards, text | Append-only; undo removes the last row. `seat2` holds a second seat (MoveSeat target, SetBlinds small blind, NULL for a dead small blind); `text` holds a SitDown name or AwardPot winners as `"0,2"`; `cards` is a card string like `"QhJd3c"`. Column use per type is listed in `core/storage/event_codec.h` |
 | Player | sessionId, seat, nickname, tags (tilt, type) | Persists across sessions if the user links the nickname |
 | OpponentStats | playerId, stat, successes, opportunities | Counts, so the shrinkage formula can use n |
 | StrategyTable | version, playerCount, position, stackBucket, actionKey, frequencies | Read-only, shipped with the app, updated via CDN |
-| AdviceLog | handId, eventIndex, advice, userAction | Lets the user review decisions in study mode |
+| AdviceLog | handId, eventIndex, advice, userAction | Lets the user review decisions on the Study review screen |
 | PlayerNote | playerId, handId, eventIndex, source (auto or user), label, nudge, text, createdAt | Created automatically at showdown, or by the user; each carries a small stat nudge |
 | SessionResult | sessionId, buyIns, cashOut, handsPlayed, duration | Profit is derived from hero's per-hand stack changes |
 
@@ -242,7 +242,7 @@ The roadmap below is the product view. The step-by-step build order, with accept
 1. **MVP:** state engine, preflop charts, equity and pot-odds advice, hand history store. Includes editing past actions. Desktop only (Windows, macOS, Linux).
 2. **Postflop baseline:** heads-up solver tables and bet sizing.
 3. **Opponent model:** stat tracking, shrinkage priors by stake, automatic showdown notes, exploit adjuster.
-4. **Study mode:** post-hand review of advice against what the user did, optional manual notes, and session profit tracking.
+4. **Study review:** a separate screen for reviewing saved hands (the advice against what the user did), optional manual notes, and session profit tracking.
 5. **Multiway and psychology:** better multiway heuristics, tilt and table-image signals, tuned against real hand data.
 
 **Phones come last:** iOS and Android builds reuse the same C++ core and Qt screens, with a touch-friendly layout and larger tap targets.

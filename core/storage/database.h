@@ -22,6 +22,8 @@ class Connection;
 
 using Id = std::int64_t;
 
+// Stored with each session since schema version 1. The app has a single mode and always
+// writes Study; the column is kept so the schema does not change.
 enum class Mode : std::uint8_t { Study, Live };
 enum class NoteSource : std::uint8_t { Auto, User };
 
@@ -111,8 +113,6 @@ public:
     Id createSession(const TableConfig& config, Mode mode, std::int64_t startedAt);
     std::optional<SessionRecord> session(Id id) const;
     std::vector<SessionRecord> sessions() const;
-    // Switches a session between Study and Live. Throws if there is no such session.
-    void setSessionMode(Id id, Mode mode);
     // Deletes the session with its players, hands, events, notes and result.
     void deleteSession(Id id);
 

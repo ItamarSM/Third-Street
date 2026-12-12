@@ -193,13 +193,8 @@ Item {
             startTable()
             compare(findChild(screen, "sessionProfit").text, "No profit data yet")
             verify(findChild(screen, "notesEmpty").visible)
-            verify(!state().live)  // Study is the starting mode
-            click("liveMode")
-            verify(state().live)
-            type("ah kd")  // Live works the same way
-            compare(state().seats[0].cards.length, 2)
-            click("studyMode")
-            verify(!state().live)
+            verify(findChild(screen, "studyMode") === null)  // one mode: no Study / Live switch
+            verify(findChild(screen, "liveMode") === null)
         }
     }
 }

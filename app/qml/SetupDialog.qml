@@ -63,7 +63,7 @@ Rectangle {
         }
         UiText {
             width: parent.width
-            text: "Study mode: enter a hand as it is played and review the advice. Press Enter to start with these settings; Tab moves between fields."
+            text: "Enter each hand as it is played; the advice updates after every step. Press Enter to start with these settings; Tab moves between fields."
             color: Theme.textSoft
         }
         Flow {

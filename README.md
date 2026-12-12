@@ -1,6 +1,6 @@
 # Poker Advisor
 
-A Texas Hold'em advisor for desktop (Windows, macOS, Linux). You enter the table setup and every action as it happens; the app answers fold, check/call or raise, with a size and a one-line reason. It gives advice live, while a hand is played, or in Study mode for reviewing hands; Study is the starting mode.
+A Texas Hold'em advisor for desktop (Windows, macOS, Linux). You enter the table setup and every action as it happens; the app answers fold, check/call or raise, with a size and a one-line reason. It always shows advice; there is one mode.
 
 Design docs: `docs/architecture.md` (system design), `docs/ui.md` (screens), `docs/tasks.md` (milestones). Project rules for contributors: `CLAUDE.md`.
 

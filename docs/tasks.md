@@ -68,7 +68,7 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 
 ## M7a: Desktop UI, main screen
 
-- [x] Main table screen as in `docs/ui-mockup/Main.dc.html` and `docs/ui.md`, driven by the engine: top bar, table, advice card, action entry, card picker, hand timeline (view and undo). Session profit and the notes and stats panel show empty states, no sample numbers. Live mode is shown disabled (Study only).
+- [x] Main table screen as in `docs/ui-mockup/Main.dc.html` and `docs/ui.md`, driven by the engine: top bar, table, advice card, action entry, card picker, hand timeline (view and undo). Session profit and the notes and stats panel show empty states, no sample numbers.
 - [x] Rank-then-suit card picker with keyboard entry; only legal actions offered; raise entry with size chips (digits type the amount, Left/Right cycle the chips, Enter confirms). Final key map in `docs/ui.md`.
 - [x] Advice computed on a background thread (newest job only, stale results dropped); the previous advice stays visible, marked stale, while new advice computes.
 - [x] New table screen; every event saved as entered, in one database in the standard app data location; an unfinished hand is offered for resuming at start-up.
@@ -79,8 +79,7 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 
 - [x] Timeline: select a step (click, or Left/Right); Edit selected step dialog showing the old and new event and the effect on the pot, the advice and the stats before applying; insert and delete; the first illegal later event and the automatic fixes shown in the preview, and the illegal event highlighted for fixing after applying; hero's cards editable from the timeline.
 - [x] Table tools (set dealer, set blinds, seat player, stand up, rebuy) and the `Ctrl+K` command palette, both with the same preview.
-- [x] Live mode switch enabled; it works like Study, with Study as the starting mode, and the mode is saved with the session.
-- **Checks:** editing an earlier action from the UI updates the advice (Catch2 on the logic; Qt Quick Test edits a raise by keyboard and checks the screen); every table tool works mid-hand (Catch2: rebuy, stand up, seat player, set blinds, set dealer); switching to Live and back is saved with the session. Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
+- **Checks:** editing an earlier action from the UI updates the advice (Catch2 on the logic; Qt Quick Test edits a raise by keyboard and checks the screen); every table tool works mid-hand (Catch2: rebuy, stand up, seat player, set blinds, set dealer). Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
 
 ## M6c: Players yet to act
 
@@ -119,4 +118,4 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 
 ## Later
 
-Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), study mode review, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
+Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), the Study review screen for saved hands, an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), tournament mode, phone builds. See the roadmap in `docs/architecture.md`.

@@ -368,16 +368,3 @@ TEST_CASE("hands persist in a file across closing and reopening", "[storage]") {
     checkSameHand(db.loadHand(hand), table, events);
     CHECK(db.loadHand(hand).replay.state.complete);
 }
-
-TEST_CASE("a session can switch between Study and Live", "[storage]") {
-    Database db = Database::open(":memory:");
-    TableConfig config;
-    config.stakes = {1, 2, 0, 0};
-    config.seatCount = 6;
-    const Id session = db.createSession(config, Mode::Study, 1);
-    db.setSessionMode(session, Mode::Live);
-    CHECK(db.session(session)->mode == Mode::Live);
-    db.setSessionMode(session, Mode::Study);
-    CHECK(db.session(session)->mode == Mode::Study);
-    CHECK_THROWS_AS(db.setSessionMode(session + 1, Mode::Live), StorageError);
-}

@@ -140,7 +140,6 @@ QVariantMap toVariant(const ScreenView& v) {
     return QVariantMap{{"hasHand", v.hasHand},
                        {"editor", editor},
                        {"selectedStep", v.selectedStep},
-                       {"live", v.live},
                        {"expect", expectName(v.expect)},
                        {"tableText", q(v.tableText)},
                        {"streetText", q(v.streetText)},
@@ -337,4 +336,3 @@ void HandController::setCommand(const QString& text) { run([&] { model_->setComm
 void HandController::applyEdit() { run([&] { model_->applyEdit(); }); }
 void HandController::closeEditor() { run([&] { model_->closeEditor(); }); }
 
-void HandController::setLive(bool live) { run([&] { model_->setMode(live ? storage::Mode::Live : storage::Mode::Study); }); }

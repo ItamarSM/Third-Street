@@ -255,12 +255,6 @@ std::vector<SessionRecord> Database::sessions() const {
     return out;
 }
 
-void Database::setSessionMode(Id id, Mode mode) {
-    sql::Statement q(*db_, "UPDATE sessions SET mode = ? WHERE id = ?");
-    q.bind(1, std::string_view(modeText(mode))).bind(2, id).run();
-    requireChanged(*db_, "session " + std::to_string(id));
-}
-
 void Database::deleteSession(Id id) {
     sql::Statement q(*db_, "DELETE FROM sessions WHERE id = ?");
     q.bind(1, id).run();

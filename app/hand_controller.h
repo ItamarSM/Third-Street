@@ -66,7 +66,6 @@ public:
     Q_INVOKABLE void escape();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void selectSeat(int seat);
-    Q_INVOKABLE void setLive(bool live);
 
     // Timeline editing, table tools and the command palette.
     Q_INVOKABLE void selectStep(int index);

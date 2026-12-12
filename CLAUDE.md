@@ -76,7 +76,7 @@ docs/
 
 ## Compliance
 
-The app can give advice live, while a hand is played, as well as in Study mode (entering hands to review them). Study is the starting mode and the Live switch works the same way. Do not add features that read another program's screen or network traffic.
+The app has one mode, which always shows advice; reviewing saved hands is a separate Study review screen (later). Do not add features that read another program's screen or network traffic.
 
 ## Working agreements
 

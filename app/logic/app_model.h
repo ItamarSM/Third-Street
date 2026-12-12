@@ -143,7 +143,6 @@ struct EditorView {
 
 struct ScreenView {
     bool hasHand = false;
-    bool live = false;  // Live mode (Study otherwise)
     Expect expect = Expect::NoHand;
     std::string tableText;  // "$1 / $2 · 6 players · Hand 14"
     std::string streetText;
@@ -172,9 +171,6 @@ public:
     std::optional<UnfinishedHand> findUnfinishedHand() const { return session_.findUnfinishedHand(); }
     void resume(storage::Id handId);
     std::optional<std::string> startTable(const TableState& table, std::int64_t now);
-    // Study (the starting mode) or Live; both give the same advice.
-    void setMode(storage::Mode mode) { session_.setMode(mode); }
-    storage::Mode mode() const { return session_.mode(); }
 
     // Input. Each returns whether it was used; advice is requested after any change.
     bool press(const KeyPress& key);

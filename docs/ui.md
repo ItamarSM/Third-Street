@@ -12,7 +12,6 @@ One screen holds the whole hand. Two columns under a top bar.
 
 - App name, a table chip (stakes, number of players, hand number) and a street chip.
 - Session profit (money and big blinds) with session time.
-- Study / Live mode switch. Study is the starting mode. Live works the same way: the app gives advice while the hand is played. The mode is saved with the session.
 
 **Left column**
 
@@ -80,7 +79,7 @@ Planned: `N` for notes (M8).
 
 1. **Table setup:** stakes, ante, straddle, seat count, starting stacks, hero seat, button. A first version exists (players, blinds, ante, one starting stack for all, hero's seat, button seat, names); straddle and per-seat stacks come later.
 2. **Session summary:** profit chart over time, bb/100, hands played, profit per hour, buy-ins and cash-out, mismatch warning.
-3. **Study review:** hands list; for each, the advice given against what the user did, and where they differed.
+3. **Study review:** a separate screen for reviewing saved hands: hands list; for each, the advice given against what the user did, and where they differed.
 4. **Edit step dialog** (built): the kind of step and its fields (seat, amount, cards, ...), then a preview before anything is applied: the step now and after the change, the pot before and after, the advice now and after (computed in the background), the stats (none are recorded until the opponent model exists, and the dialog says so), the steps the engine will fix automatically, and the first later step that becomes illegal, outlined in red. A change that is illegal where it is put is refused with the reason. Your cards are edited here too. `Enter` applies, `Esc` cancels, `Tab` moves between fields. Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
 5. **Settings:** advice detail level, show mix frequencies, quiet mode (action only), keyboard shortcuts.
 

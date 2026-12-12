@@ -74,7 +74,7 @@ void AppModel::resume(storage::Id handId) {
 }
 
 std::optional<std::string> AppModel::startTable(const TableState& table, std::int64_t now) {
-    return change([&] { return session_.startTable(table, now, session_.mode()); });
+    return change([&] { return session_.startTable(table, now); });
 }
 
 bool AppModel::press(const KeyPress& key) {
@@ -312,7 +312,6 @@ ScreenView AppModel::view() const {
     v.expect = e.kind;
     v.message = input_.message();
     v.hasHand = session_.hasHand();
-    v.live = session_.mode() == storage::Mode::Live;
     v.action.prompt = prompt(e, session_.state(), input_);
     v.action.header = "Action";
     v.advice.message = "Advice appears once a table is set up.";

@@ -37,20 +37,15 @@ void HandSession::load(storage::Id handId) {
     table_ = hand.table;
     events_ = std::move(hand.events);
     replay_ = std::move(hand.replay);
-    if (const auto record = db_.session(sessionId_)) mode_ = record->mode;
     ++revision_;
 }
 
 void HandSession::resume(storage::Id handId) { load(handId); }
 
-void HandSession::setMode(storage::Mode mode) {
-    mode_ = mode;
-    if (sessionId_ != 0) db_.setSessionMode(sessionId_, mode);
-}
-
-std::optional<std::string> HandSession::startTable(const TableState& table, std::int64_t now, storage::Mode mode) {
+std::optional<std::string> HandSession::startTable(const TableState& table, std::int64_t now) {
     if (auto problem = validate(table)) return problem;
-    const storage::Id session = db_.createSession(table.config, mode, now);
+    // The schema stores a mode per session; the app has one mode and always writes Study.
+    const storage::Id session = db_.createSession(table.config, storage::Mode::Study, now);
     load(db_.saveHand(session, 1, table, {}));
     return postRequired();
 }

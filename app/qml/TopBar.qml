@@ -1,7 +1,7 @@
 import QtQuick
 
-// App name, table and street chips, session profit (empty until session tracking arrives) and
-// the Study / Live switch. Study is the starting mode; Live works the same way.
+// App name, table and street chips, and session profit (empty until session tracking arrives).
+// The app has one mode, which always shows advice, so there is no mode switch.
 Item {
     id: bar
     property var screen
@@ -66,37 +66,6 @@ Item {
                 text: "Session profit · not tracked yet"
                 color: Theme.textMuted
                 font.pixelSize: Theme.small
-            }
-        }
-        Rectangle {
-            width: modeRow.width + 2
-            height: 36
-            radius: Theme.radius
-            color: "transparent"
-            border.color: Theme.border
-            clip: true
-            Row {
-                id: modeRow
-                x: 1
-                y: 1
-                PokerButton {
-                    objectName: "studyMode"
-                    text: "Study"
-                    height: 34
-                    primary: !bar.screen.live
-                    background: Rectangle { color: bar.screen.live ? Theme.panel : Theme.accent; radius: Theme.radius - 1 }
-                    Accessible.description: "Study mode: enter hands and review the advice"
-                    onClicked: { bar.controller.setLive(false); bar.done() }
-                }
-                PokerButton {
-                    objectName: "liveMode"
-                    text: "Live"
-                    height: 34
-                    primary: bar.screen.live
-                    background: Rectangle { color: bar.screen.live ? Theme.accent : Theme.panel; radius: Theme.radius - 1 }
-                    Accessible.description: "Live mode: advice while the hand is played"
-                    onClicked: { bar.controller.setLive(true); bar.done() }
-                }
             }
         }
     }
