@@ -45,6 +45,12 @@ OpponentPriors OpponentPriors::parse(std::string_view text, const std::string& n
             p.tendencyMinFactor_ = number(name, n, w[1], 1.0, 10.0, "1 to 10");
             return;
         }
+        if (w[0] == "tendency_min_chances" && w.size() == 2) {
+            const auto v = parseInt(w[1]);
+            if (!v || *v < 0 || *v > 100000) fail(name, n, "'" + std::string(w[1]) + "' must be a whole number from 0 to 100000");
+            p.tendencyMinChances_ = *v;
+            return;
+        }
         if (w[0] == "band" && w.size() == 2) {
             Band b;
             if (w[1] != "*") {
@@ -99,7 +105,14 @@ const std::array<StatPrior, kStatCount>& OpponentPriors::forBigBlind(Chips bigBl
     throw PriorsError("no default band");  // parse() guarantees one
 }
 
-StatsLimits OpponentPriors::limits() const { return StatsLimits{maxFactor_, tendencyMinFactor_, placeholder_}; }
+StatsLimits OpponentPriors::limits() const {
+    StatsLimits l;
+    l.maxFactor = maxFactor_;
+    l.tendencyMinFactor = tendencyMinFactor_;
+    l.tendencyMinChances = tendencyMinChances_;
+    l.placeholderPriors = placeholder_;
+    return l;
+}
 
 PlayerStats makePlayerStats(std::string name, int hands, const StatCounts& counts, const OpponentPriors& priors,
                             Chips bigBlind) {

@@ -13,6 +13,7 @@
 format opponent-priors 1
 max_factor 1.6             # stats move a range width or a likelihood by at most 1.6x either way
 tendency_min_factor 1.15   # the advice names a player's tendency only if it moved a model at least 1.15x
+tendency_min_chances 10    # ...and the player had at least 10 chances for that stat
 
 band *                     # every stake
 vpip 0.26 20               # enters 26% of hands

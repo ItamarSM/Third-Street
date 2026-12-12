@@ -462,9 +462,18 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     }
     // The opponent tendency that moved a range the most (M8a), if it moved it enough to name.
     {
+        // `strongest` is any effect (for the confidence note); `named` only one with enough chances.
+        const StatsLimits& limits = input.stats.limits;
         std::optional<std::pair<int, StatEffect>> strongest;
+        std::optional<std::pair<int, StatEffect>> named;
         const auto consider = [&](int seat, const StatEffect& e) {
-            if (!strongest || std::abs(std::log(e.factor)) > std::abs(std::log(strongest->second.factor))) strongest = {seat, e};
+            const auto stronger = [&](const std::optional<std::pair<int, StatEffect>>& than) {
+                return !than || std::abs(std::log(e.factor)) > std::abs(std::log(than->second.factor));
+            };
+            if (stronger(strongest)) strongest = {seat, e};
+            const PlayerStats* ps = input.stats.forSeat(seat);
+            const bool enough = ps && ps->counts[static_cast<std::size_t>(e.stat)].chances >= limits.tendencyMinChances;
+            if (enough && stronger(named)) named = {seat, e};
         };
         for (const OpponentRange& r : estimated) {
             for (const StatEffect& e : r.statEffects) consider(r.seat, e);
@@ -473,15 +482,16 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
         if (aggressive) {
             for (const auto& [seat, e] : aggressive->effects) consider(seat, e);
         }
-        const StatsLimits& limits = input.stats.limits;
         if (strongest) {
             advice.confidenceNotes.push_back(std::string("opponent stats shifted the ranges (shrunk toward ") +
                                              (limits.placeholderPriors ? "placeholder priors)" : "priors)"));
             if (limits.placeholderPriors) placeholderRange = true;
-            const PlayerStats* ps = input.stats.forSeat(strongest->first);
-            const double f = strongest->second.factor;
+        }
+        if (named) {
+            const PlayerStats* ps = input.stats.forSeat(named->first);
+            const double f = named->second.factor;
             if (ps && std::max(f, 1.0 / f) >= limits.tendencyMinFactor) {
-                advice.tendency = tendencyText(*ps, strongest->second.stat, f, limits.placeholderPriors);
+                advice.tendency = tendencyText(*ps, named->second.stat, f, limits.placeholderPriors);
             }
         }
     }

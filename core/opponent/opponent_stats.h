@@ -60,6 +60,7 @@ struct PlayerStats {
 struct StatsLimits {
     double maxFactor = 1.0;          // a width or likelihood moves by at most this factor either way
     double tendencyMinFactor = 1.0;  // a stat must move a model at least this much to be named
+    int tendencyMinChances = 10;     // ...and rest on at least this many chances
     bool placeholderPriors = false;
     friend bool operator==(const StatsLimits&, const StatsLimits&) = default;
 };

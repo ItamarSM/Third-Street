@@ -108,6 +108,12 @@ TEST_CASE("counting a hand: c-bet, fold to c-bet, aggression and WTSD", "[oppone
 TEST_CASE("the priors file loads and bad files are refused", "[opponent][priors]") {
     CHECK(priors().placeholder());
     CHECK(priors().limits().maxFactor == 1.6);
+    CHECK(priors().limits().tendencyMinChances == 10);
+    CHECK(OpponentPriors::parse("format opponent-priors 1\nband *\nvpip 0 1\npfr 0 1\nthree_bet 0 1\nfold_to_three_bet 0 1\n"
+                                "cbet 0 1\nfold_to_cbet 0 1\naggression 0 1\nwtsd 0 1\n",
+                                "p.txt")
+              .limits()
+              .tendencyMinChances == 10);  // the default
     CHECK(priors().forBigBlind(2)[static_cast<std::size_t>(Stat::Vpip)] == StatPrior{0.26, 20});
     const std::string head = "format opponent-priors 1\nband *\n";
     CHECK_THROWS_WITH(OpponentPriors::parse(head + "vpip 0.2 20\n", "p.txt"), "p.txt: band * has no 'pfr' line");
@@ -183,4 +189,34 @@ TEST_CASE("advice names the tendency that moved a range most", "[opponent][advic
     in.stats.seats[3] = makePlayerStats("Mika", 40, counts({{Stat::Vpip, 10, 40}, {Stat::Pfr, 7, 40}}), priors(), 2);
     Rng rng2(1);
     CHECK_FALSE(advise(in, rng2)->tendency);
+}
+
+TEST_CASE("a stat with fewer chances than the minimum is never named as a tendency", "[opponent][advice]") {
+    const PreflopOrder order = PreflopOrder::load(std::string(POKER_DATA_DIR) + "/ranges/preflop_order.txt");
+    const PreflopWidths widths = PreflopWidths::load(std::string(POKER_DATA_DIR) + "/ranges/preflop_widths_placeholder.txt");
+    const std::vector<Event> events{PostBlind{1, 1}, PostBlind{2, 2}, DealHero{c("Ah"), c("Kd")}, Raise{3, 6}, Fold{4}, Call{5}};
+    AdviceInput in;
+    in.table = table(6);
+    in.events = events;
+    in.preflopOrder = &order;
+    in.preflopWidths = &widths;
+    in.stats.limits = priors().limits();
+    REQUIRE(in.stats.limits.tendencyMinChances == 10);
+    const auto adviseWith = [&](int times, int chances) {
+        // Seat 4 raised first in every chance it had: far above the prior, but on few chances.
+        in.stats.seats[3] = makePlayerStats("Mika", chances, counts({{Stat::Vpip, times, chances}, {Stat::Pfr, times, chances}}),
+                                            priors(), 2);
+        Rng rng(1);
+        return *advise(in, rng);
+    };
+
+    const Advice two = adviseWith(2, 2);  // 2 chances: the ranges still move (shrunk), but no tendency
+    CHECK_FALSE(two.tendency);
+    bool noted = false;
+    for (const auto& n : two.confidenceNotes) noted = noted || n.find("opponent stats shifted the ranges") != std::string::npos;
+    CHECK(noted);
+    CHECK_FALSE(adviseWith(9, 9).tendency);  // one short of the minimum
+    const Advice ten = adviseWith(10, 10);
+    REQUIRE(ten.tendency);
+    CHECK_THAT(*ten.tendency, ContainsSubstring("PFR 100% over 10 chances"));
 }

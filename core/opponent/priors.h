@@ -6,6 +6,7 @@
 //   format opponent-priors 1
 //   max_factor 1.6           stats move a width or likelihood by at most this factor either way
 //   tendency_min_factor 1.15 the advice names a stat only if it moved a model at least this much
+//   tendency_min_chances 10  ...and the player had at least this many chances for it (default 10)
 //   band 2                   priors for big blinds up to 2 chips ("band *" is the default, required)
 //   vpip 0.28 20             <stat key> <prior share 0 to 1> <k: weight of the prior in hands>
 //
@@ -52,6 +53,7 @@ private:
     std::vector<Band> bands_;
     double maxFactor_ = 1.0;
     double tendencyMinFactor_ = 1.0;
+    int tendencyMinChances_ = 10;
     bool placeholder_ = false;
 };
 
