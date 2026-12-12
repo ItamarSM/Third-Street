@@ -180,23 +180,55 @@ TEST_CASE("every equity-bound answer holds", "[accuracy]") {
 
 TEST_CASE("benchmark agreement does not fall below the baseline", "[accuracy]") {
     // Measured by tools/accuracy_bench --write-baseline; the quick subset is deterministic (fixed
-    // seeds), so any drop is a real change in the advice.
+    // seeds), so any drop is a real change in the advice. Agreement is over comparable spots, so
+    // the rate is compared; the category's total (comparable plus not comparable) is fixed.
+    struct Line {
+        int spots, agreed, excluded;
+    };
     const std::string baseline = *readData("benchmark/baseline_v1.txt");
-    std::map<std::string, std::pair<int, int>> expected;  // category -> spots, agreed
+    std::map<std::string, Line> expected;
     std::istringstream in(baseline);
     for (std::string line; std::getline(in, line);) {
         std::istringstream words(line);
         std::string kind, category;
-        int spots = 0, agreed = 0;
-        if (words >> kind >> category >> spots >> agreed && kind == "quick") expected[category] = {spots, agreed};
+        int spots = 0, agreed = 0, top = 0, excluded = 0;
+        if (words >> kind >> category >> spots >> agreed >> top >> excluded && kind == "quick" &&
+            category.find(":not-comparable") == std::string::npos) {
+            expected[category] = {spots, agreed, excluded};
+        }
     }
     REQUIRE(expected.size() == 4);
     const BenchmarkResult r = runQuickBenchmark(v1(), *data(), *data()->review);
-    REQUIRE(r.categories.size() == expected.size());
+    int seen = 0;
     for (const CategoryResult& c : r.categories) {
-        INFO(c.category << ": " << c.agreed << " of " << c.spots);
+        if (c.notComparable) continue;
+        ++seen;
+        INFO(c.category << ": " << c.agreed << " of " << c.spots << ", " << c.excluded << " not comparable");
         REQUIRE(expected.count(c.category));
-        CHECK(c.spots == expected[c.category].first);
-        CHECK(c.agreed >= expected[c.category].second);
+        const Line& e = expected[c.category];
+        CHECK(c.spots + c.excluded == e.spots + e.excluded);
+        CHECK(static_cast<double>(c.agreed) / c.spots >= static_cast<double>(e.agreed) / e.spots - 1e-12);
+    }
+    CHECK(seen == 4);
+}
+
+TEST_CASE("a limp against the push/fold chart is not comparable, not a disagreement", "[accuracy]") {
+    const BenchmarkSpot& s = spot("hupush-5bb-AA");
+    CHECK(s.notComparable == std::set{ActionGroup::CheckCall});
+    CHECK(spot("hucall-5bb-AA").notComparable.empty());
+    // A spot whose reference has no limp, and an app answer that is a limp.
+    const std::string text = kHeader +
+        "spot a\ncategory c\nsource s\ntable 2 1 2 1 1 200 200\nevents post 1 1; post 2 2; hero 7c 2d\n"
+        "answer fold\nnotcomparable checkcall\nend\n";
+    const BenchmarkSet set = parse(text);
+    const BenchmarkResult r = runBenchmark(set, *data(), *data()->review);
+    REQUIRE(r.spots.size() == 1);
+    if (r.spots[0].ours == ActionGroup::CheckCall) {
+        CHECK_FALSE(r.spots[0].comparable);
+        CHECK(r.spotsTotal == 0);
+        CHECK(r.excludedTotal == 1);
+    } else {
+        CHECK(r.spots[0].comparable);
+        CHECK(r.spotsTotal == 1);
     }
 }

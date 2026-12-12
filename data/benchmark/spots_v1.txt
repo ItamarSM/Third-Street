@@ -9,7 +9,7 @@
 
 format poker-benchmark 1
 
-source pushfold_hr HoldemResources.net heads-up push/fold Nash equilibrium, no ante (data/reference/hu_push_fold_holdemresources.txt, cited there). Strong for the big blind facing an all-in: call or fold is the whole decision. For the small blind it is the push/fold game, a simplified game where only all-in or fold is allowed; here an open-raise counts as betraise and a limp as checkcall.
+source pushfold_hr HoldemResources.net heads-up push/fold Nash equilibrium, no ante (data/reference/hu_push_fold_holdemresources.txt, cited there). Strong for the big blind facing an all-in: call or fold is the whole decision. For the small blind it is the push/fold game, a simplified game where only all-in or fold is allowed; here an open-raise counts as betraise, and a limp, which that game does not have, is reported as not comparable instead of as a disagreement. Our heads-up solver was checked against this same chart (M11), so these categories measure consistency with it, not independent accuracy.
 source dominance A weakly dominant action: whatever the opponents hold, no other action does better. Checked by tests/app/test_benchmark.cpp (the hero's hand is the unique nuts on the board, or a check is free and the answer only excludes folding).
 source equity_bound Calling an all-in when only one opponent is left. Against its own class hero has exactly half (a mirror matchup, equal by suit symmetry), which is already more than the equity needed; against every other class hero's exact class-average all-in equity (data/equity/hu_class_equity.txt) is at least 10 points above the equity needed, a margin larger than the gap between a class average and any single combo matchup. Checked by tests/app/test_benchmark.cpp.
 

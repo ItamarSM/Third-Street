@@ -14,6 +14,9 @@
 //   events <command>; <command>; ...     the palette's command syntax (app/logic/event_text.h),
 //                                         seats 1-based, e.g. "post 1 1; post 2 2; allin 1; hero Ah Ad"
 //   answer <group>[:<frequency>] ...      groups: fold, checkcall, betraise
+//   notcomparable <group> ...             optional: groups the reference's game does not contain
+//                                         (an app answer in one of them is "not comparable", not a
+//                                         disagreement; e.g. a limp against a push/fold chart)
 //   note <text>                           optional, for people
 //   group <text>                          optional, a finer breakdown in the report
 //   end
@@ -37,6 +40,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -56,6 +60,7 @@ struct BenchmarkSpot {
     std::vector<Event> events;
     std::map<ActionGroup, double> answer;  // group -> frequency (a set: all equal)
     bool answerIsSet = false;
+    std::set<ActionGroup> notComparable;   // groups the reference's game does not contain
     std::string note;
     std::string group;  // optional finer breakdown within the category ("8 bb" for generated spots; "group <text>" in a spot)
     int line = 0;       // where it was written or generated
@@ -77,21 +82,27 @@ struct SpotResult {
     std::string ourText;              // "Raise to $5", or the error
     bool agreed = false;
     bool topAgreed = false;
+    bool comparable = true;  // false: the app's answer is outside the reference's game
 };
 
+// Counts of comparable spots only. Spots whose answer the reference cannot judge are counted in
+// `excluded`, and listed as their own "<category>:not-comparable" category row (notComparable set).
 struct CategoryResult {
     std::string category;
     std::string source;  // the sources used in it, comma-separated
     int spots = 0;
     int agreed = 0;
     int topAgreed = 0;
+    int excluded = 0;
+    bool notComparable = false;
 };
 
 struct BenchmarkResult {
     std::vector<SpotResult> spots;
     std::vector<CategoryResult> categories;  // in order of first appearance
     std::vector<CategoryResult> groups;      // per category and group ("category / group"), for spots with a group
-    int spotsTotal = 0;
+    int spotsTotal = 0;  // comparable spots
+    int excludedTotal = 0;
     int agreedTotal = 0;
     int topAgreedTotal = 0;
     double seconds = 0.0;

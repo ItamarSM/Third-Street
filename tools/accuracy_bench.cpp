@@ -59,20 +59,27 @@ int main(int argc, char** argv) {
         const BenchmarkResult r = runBenchmark(set, *data, data->review.value_or(ReviewSettings{}));
 
         std::printf("## Accuracy benchmark: %s\n\n", spotFile.c_str());
-        std::printf("%d spots in %.1f s. Agreement: the advised action's group (fold, check or call, bet or raise) is one the reference accepts. Top: it is the reference's main answer.\n\n",
-                    r.spotsTotal, r.seconds);
-        std::printf("| Category | Source | Spots | Agreement | Top agreement |\n|---|---|---|---|---|\n");
+        std::printf("**Agreement over comparable spots: %d of %d (%s)**; %d spots not comparable, excluded (listed as their own rows). %d spots run in %.1f s.\n\n",
+                    r.agreedTotal, r.spotsTotal, percent1(r.agreedTotal, r.spotsTotal).c_str(), r.excludedTotal,
+                    r.spotsTotal + r.excludedTotal, r.seconds);
+        std::printf("Agreement: the advised action's group (fold, check or call, bet or raise) is one the reference accepts. Top: it is the reference's main answer. Not comparable: the app's answer is outside the reference's game (a limp against a push/fold chart).\n\n");
+        std::printf("| Category | Source | Comparable spots | Agreement | Top agreement | Not comparable |\n|---|---|---|---|---|---|\n");
         for (const CategoryResult& c : r.categories) {
-            std::printf("| %s | %s | %d | %d (%s) | %d (%s) |\n", c.category.c_str(), c.source.c_str(), c.spots, c.agreed,
-                        percent1(c.agreed, c.spots).c_str(), c.topAgreed, percent1(c.topAgreed, c.spots).c_str());
+            if (c.notComparable) {
+                std::printf("| %s | %s | | n/a | n/a | %d |\n", c.category.c_str(), c.source.c_str(), c.spots);
+                continue;
+            }
+            std::printf("| %s | %s | %d | %d (%s) | %d (%s) | %d |\n", c.category.c_str(), c.source.c_str(), c.spots, c.agreed,
+                        percent1(c.agreed, c.spots).c_str(), c.topAgreed, percent1(c.topAgreed, c.spots).c_str(), c.excluded);
         }
-        std::printf("| **All** | | %d | %d (%s) | %d (%s) |\n\n", r.spotsTotal, r.agreedTotal,
-                    percent1(r.agreedTotal, r.spotsTotal).c_str(), r.topAgreedTotal, percent1(r.topAgreedTotal, r.spotsTotal).c_str());
+        std::printf("| **All** | | %d | %d (%s) | %d (%s) | %d |\n\n", r.spotsTotal, r.agreedTotal,
+                    percent1(r.agreedTotal, r.spotsTotal).c_str(), r.topAgreedTotal, percent1(r.topAgreedTotal, r.spotsTotal).c_str(),
+                    r.excludedTotal);
 
         if (!r.groups.empty()) {
-            std::printf("By group:\n\n| Category / group | Spots | Agreement |\n|---|---|---|\n");
+            std::printf("By group:\n\n| Category / group | Comparable spots | Agreement | Not comparable |\n|---|---|---|---|\n");
             for (const CategoryResult& g : r.groups) {
-                std::printf("| %s | %d | %d (%s) |\n", g.category.c_str(), g.spots, g.agreed, percent1(g.agreed, g.spots).c_str());
+                std::printf("| %s | %d | %d (%s) | %d |\n", g.category.c_str(), g.spots, g.agreed, percent1(g.agreed, g.spots).c_str(), g.excluded);
             }
             std::printf("\n");
         }
@@ -80,7 +87,7 @@ int main(int argc, char** argv) {
         // Disagreements by category and what the app did instead.
         std::map<std::string, std::map<std::string, int>> instead;
         for (const SpotResult& s : r.spots) {
-            if (s.agreed) continue;
+            if (s.agreed || !s.comparable) continue;
             std::string expected;
             for (const auto& [g, f] : s.spot->answer) expected += (expected.empty() ? "" : "/") + std::string(groupName(g));
             ++instead[s.spot->category]["reference " + expected + ", app " + (s.ours ? std::string(groupName(*s.ours)) : "no advice")];
@@ -93,7 +100,11 @@ int main(int argc, char** argv) {
         if (listAll) {
             std::printf("\nEvery disagreement:\n\n");
             for (const SpotResult& s : r.spots) {
-                if (!s.agreed) std::printf("- %s (%s): app %s; %s\n", s.spot->id.c_str(), s.spot->category.c_str(), s.ourText.c_str(), s.spot->note.c_str());
+                if (!s.agreed && s.comparable) std::printf("- %s (%s): app %s; %s\n", s.spot->id.c_str(), s.spot->category.c_str(), s.ourText.c_str(), s.spot->note.c_str());
+            }
+            std::printf("\nNot comparable:\n\n");
+            for (const SpotResult& s : r.spots) {
+                if (!s.comparable) std::printf("- %s (%s): app %s; %s\n", s.spot->id.c_str(), s.spot->category.c_str(), s.ourText.c_str(), s.spot->note.c_str());
             }
         }
         std::printf("\nSources:\n\n");
@@ -101,13 +112,14 @@ int main(int argc, char** argv) {
 
         if (!baselinePath.empty()) {
             std::ofstream out(baselinePath, std::ios::binary);
-            out << "# Accuracy benchmark baseline: per category, spots and spots in agreement, as measured by\n"
+            out << "# Accuracy benchmark baseline: per category: comparable spots, spots in agreement, in top agreement,\n"
+                << "# and spots not comparable (excluded), as measured by\n"
                 << "# tools/accuracy_bench on " << spotFile << ". tests/app/test_benchmark.cpp fails if agreement drops below these.\n"
                 << "format poker-benchmark-baseline 1\n";
-            for (const CategoryResult& c : r.categories) out << "category " << c.category << " " << c.spots << " " << c.agreed << " " << c.topAgreed << "\n";
+            for (const CategoryResult& c : r.categories) out << "category " << c.category << " " << c.spots << " " << c.agreed << " " << c.topAgreed << " " << c.excluded << "\n";
             const BenchmarkResult quick = runQuickBenchmark(set, *data, data->review.value_or(ReviewSettings{}));
             out << "# The quick subset the tests run (small categories in full, every " << kQuickStride << "th spot of larger ones):\n";
-            for (const CategoryResult& c : quick.categories) out << "quick " << c.category << " " << c.spots << " " << c.agreed << " " << c.topAgreed << "\n";
+            for (const CategoryResult& c : quick.categories) out << "quick " << c.category << " " << c.spots << " " << c.agreed << " " << c.topAgreed << " " << c.excluded << "\n";
         }
     } catch (const std::exception& e) {
         std::fprintf(stderr, "error: %s\n", e.what());

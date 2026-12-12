@@ -102,6 +102,13 @@ private:
         else if (key == "source") s.source = rest;
         else if (key == "note") s.note = rest;
         else if (key == "group") s.group = rest;
+        else if (key == "notcomparable") {
+            for (const auto w : splitWords(rest)) {
+                const auto g = parseGroup(w);
+                if (!g) fail("'" + std::string(w) + "' is not a group (fold, checkcall, betraise)");
+                s.notComparable.insert(*g);
+            }
+        }
         else if (key == "table") parseTable(rest);
         else if (key == "events") parseEvents(rest);
         else if (key == "answer") parseAnswer(rest);
@@ -254,6 +261,9 @@ private:
                 }
                 s.answer[in ? (caller ? ActionGroup::CheckCall : ActionGroup::BetRaise) : ActionGroup::Fold] = 1.0;
                 s.answerIsSet = true;
+                // The push/fold game has no limp: a limp cannot be judged by this chart. (The big
+                // blind facing an all-in has only call or fold, so nothing is excluded there.)
+                if (!caller) s.notComparable.insert(ActionGroup::CheckCall);
                 s.note = std::string(in ? (caller ? "call" : "push") : "fold") + " in the chart at " + std::to_string(*stackBB) + " bb";
                 if (!ids_.insert(s.id).second) fail("generated spot '" + s.id + "' already exists");
                 check(s);
@@ -321,6 +331,26 @@ BenchmarkResult runBenchmark(const BenchmarkSet& set, const AdviceData& data, co
         }
         double top = 0.0;
         for (const auto& [g, f] : s.answer) top = std::max(top, f);
+        r.comparable = !(r.ours && s.notComparable.count(*r.ours));
+        if (!r.comparable) {
+            auto [ci, fresh] = categoryIndex.emplace(s.category, out.categories.size());
+            if (fresh) out.categories.push_back({s.category, "", 0, 0, 0, 0, false});
+            ++out.categories[ci->second].excluded;
+            const std::string key = s.category + ":not-comparable";
+            auto [ni, newRow] = categoryIndex.emplace(key, out.categories.size());
+            if (newRow) out.categories.push_back({key, "", 0, 0, 0, 0, true});
+            ++out.categories[ni->second].spots;
+            categorySources[s.category].insert(s.source);
+            categorySources[key].insert(s.source);
+            if (!s.group.empty()) {
+                auto [gi, newGroup] = groupIndex.emplace(s.category + " / " + s.group, out.groups.size());
+                if (newGroup) out.groups.push_back({s.category + " / " + s.group, s.source, 0, 0, 0, 0, false});
+                ++out.groups[gi->second].excluded;
+            }
+            ++out.excludedTotal;
+            out.spots.push_back(std::move(r));
+            continue;
+        }
         if (r.ours) {
             const auto it = s.answer.find(*r.ours);
             const double f = it == s.answer.end() ? 0.0 : it->second;
@@ -330,14 +360,14 @@ BenchmarkResult runBenchmark(const BenchmarkSet& set, const AdviceData& data, co
         if (!s.group.empty()) {
             const std::string key = s.category + " / " + s.group;
             auto [gi, newGroup] = groupIndex.emplace(key, out.groups.size());
-            if (newGroup) out.groups.push_back({key, s.source, 0, 0, 0});
+            if (newGroup) out.groups.push_back({key, s.source, 0, 0, 0, 0, false});
             CategoryResult& g = out.groups[gi->second];
             ++g.spots;
             g.agreed += r.agreed ? 1 : 0;
             g.topAgreed += r.topAgreed ? 1 : 0;
         }
         auto [ci, fresh] = categoryIndex.emplace(s.category, out.categories.size());
-        if (fresh) out.categories.push_back({s.category, "", 0, 0, 0});
+        if (fresh) out.categories.push_back({s.category, "", 0, 0, 0, 0, false});
         CategoryResult& c = out.categories[ci->second];
         ++c.spots;
         c.agreed += r.agreed ? 1 : 0;
