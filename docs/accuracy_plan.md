@@ -1,6 +1,6 @@
 # Accuracy plan: 6 to 9 players, about 100 big blinds
 
-Status: **approved (December 2026), done one step at a time**. Part 6 (benchmark, version 1) is done: `docs/reports/accuracy_2026-12-12.md` in the recommended order, each step waiting for approval before the next. Decisions:
+Status: **approved (December 2026), done one step at a time**. Part 6 (benchmark, version 1) is done: `docs/reports/accuracy_2026-12-12.md`. Part 1 (charts you supply) is done: `docs/charts.md` in the recommended order, each step waiting for approval before the next. Decisions:
 - Downloads (the PHH dataset, a TexasSolver fork's source) only at the step that needs them.
 - Before building any fork: check its provenance (who maintains it, its history, whether other mirrors match), build it in an isolated folder, and never run it with elevated permissions.
 - No Rust cross-check for now (postflop-solver is not used).

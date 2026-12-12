@@ -91,6 +91,8 @@ The accuracy benchmark (`docs/accuracy_plan.md`, part 6) runs the app's advice o
 ./build/tools/accuracy_bench data [--list-disagreements] [--write-baseline data/benchmark/baseline_v1.txt]
 ```
 
+Your own preflop charts go in `~/Library/Application Support/Poker Advisor/charts/`; the guide is `docs/charts.md`, and `./build/tools/chart_check <file.chart>` checks a file.
+
 The heads-up preflop pilot (M11) has its own tool; the commands and measured results are in `docs/reports/m11_heads_up_pilot.md`:
 
 ```sh
