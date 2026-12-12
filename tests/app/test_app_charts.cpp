@@ -145,3 +145,34 @@ TEST_CASE("a chart with a Pio-style range file loads from the charts folder", "[
     REQUIRE(missing->errors.size() == 1);
     CHECK_THAT(missing->errors[0], Catch::Matchers::ContainsSubstring("cannot read the range file 'sample_pio_open_utg.txt'"));
 }
+
+TEST_CASE("only non-placeholder tables keep their own confidence when placeholder ranges feed the equity", "[charts][app]") {
+    const auto base = loadAdviceData(readData);
+    // 6-max, 100 bb, hero UTG: players still to act are estimated with the placeholder widths.
+    const TableState t = table(6, 200, 3, 0);
+    const std::vector<Event> events{PostBlind{1, 1}, PostBlind{2, 2}, DealHero{card("Ah"), card("Qd")}};
+    const auto adviceFrom = [&](const std::string& source, const std::string& name) {
+        AdviceData d;
+        d.order = base->order;
+        d.widths = base->widths;
+        d.postflop = base->postflop;
+        d.priors = base->priors;
+        d.strategy = parseTextStrategyTable((source == "placeholder" ? "# PLACEHOLDER: test\n" : "") +
+                                                std::string("format poker-strategy 2\nname ") + name + "\nversion 1\nsource " + source +
+                                                "\nlabel Test\nbuckets 0+\nspot 6 UTG 0+ -\n* raise:2.5bb:1\n",
+                                            name);
+        return adviseWith(d, t, events);
+    };
+    const Advice placeholder = adviceFrom("placeholder", "t_placeholder");
+    const Advice imported = adviceFrom("imported", "t_imported");
+    const Advice approximate = adviceFrom("approximate", "t_approximate");
+    const Advice solver = adviceFrom("solver", "t_solver");
+    for (const Advice* a : {&placeholder, &imported, &approximate, &solver}) {
+        REQUIRE(a->basis == AdviceBasis::StrategyTable);
+        CHECK(a->placeholder);  // the placeholder ranges are flagged in every case
+    }
+    CHECK(placeholder.confidence == Confidence::Low);
+    CHECK(imported.confidence == Confidence::Medium);
+    CHECK(approximate.confidence == Confidence::Medium);
+    CHECK(solver.confidence == Confidence::High);
+}
