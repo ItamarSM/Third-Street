@@ -232,3 +232,28 @@ TEST_CASE("a limp against the push/fold chart is not comparable, not a disagreem
         CHECK(r.spotsTotal == 1);
     }
 }
+
+TEST_CASE("an all-in read with the width for any raise says so in the advice", "[accuracy]") {
+    // Heads-up, 12 bb: no strategy table answers (the heads-up table is used at 10 bb or less), so
+    // the small blind's range comes from the placeholder widths, which have no size or depth.
+    const std::string table = "table 2 1 2 1 2 24 24\n";
+    const auto adviceFor = [&](const std::string& events) {
+        const BenchmarkSet set = parse(kHeader + "spot a\ncategory c\nsource s\n" + table + "events " + events +
+                                       "\nanswer fold\nend\n");
+        const BenchmarkSpot& s = set.spots.at(0);
+        const AdviceResult r = computeAdvice(*data(), {0, s.table, s.events, 1, {}});
+        REQUIRE(r.advice);
+        return *r.advice;
+    };
+    const std::string note =
+        "an opponent's all-in was read as any raise: its size and the stack depth are not modelled (placeholder widths)";
+    const Advice shove = adviceFor("post 1 1; post 2 2; allin 1; hero Kh 7d");
+    CHECK(std::find(shove.confidenceNotes.begin(), shove.confidenceNotes.end(), note) != shove.confidenceNotes.end());
+    const Advice open = adviceFor("post 1 1; post 2 2; raise 1 5; hero Kh 7d");
+    CHECK(std::find(open.confidenceNotes.begin(), open.confidenceNotes.end(), note) == open.confidenceNotes.end());
+    // At 10 bb the heads-up table answers the shove, so the widths are not used.
+    const auto tenBB = parse(kHeader + "spot a\ncategory c\nsource s\ntable 2 1 2 1 2 20 20\nevents post 1 1; post 2 2; allin 1; hero Kh 7d\nanswer fold\nend\n");
+    const AdviceResult ten = computeAdvice(*data(), {0, tenBB.spots[0].table, tenBB.spots[0].events, 1, {}});
+    REQUIRE(ten.advice);
+    CHECK(std::find(ten.advice->confidenceNotes.begin(), ten.advice->confidenceNotes.end(), note) == ten.advice->confidenceNotes.end());
+}

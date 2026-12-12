@@ -445,6 +445,13 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     bool randomRange = false;
     bool heuristicRange = passive.pendingHeuristic || (aggressive && aggressive->pendingHeuristic);
     bool placeholderRange = passive.pendingPlaceholder || (aggressive && aggressive->pendingPlaceholder);
+    // An opponent's all-in read with the width for any raise (no size or depth in the widths).
+    bool allInBySize = false;
+    for (const OpponentRange& r : estimated) {
+        for (const RangeStep& step : r.steps) {
+            allInBySize = allInBySize || (!step.undone && step.action.ends_with(kAllInBySize));
+        }
+    }
     for (const OpponentRange& r : estimated) {
         const bool modelled = std::find(passive.modelledSeats.begin(), passive.modelledSeats.end(), r.seat) != passive.modelledSeats.end();
         randomRange = randomRange || (r.basis == RangeBasis::Fallback && !modelled);
@@ -466,6 +473,10 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
                             s.effectiveStack(hero));
         if (!postflop && input.strategy) {
             advice.confidenceNotes.push_back("this spot is not in the strategy table");
+        }
+        if (allInBySize) {
+            advice.confidenceNotes.push_back(
+                "an opponent's all-in was read as any raise: its size and the stack depth are not modelled (placeholder widths)");
         }
     }
     // The opponent tendency that moved a range the most (M8a), if it moved it enough to name.

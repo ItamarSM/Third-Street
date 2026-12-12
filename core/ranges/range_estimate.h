@@ -26,6 +26,10 @@ enum class RangeBasis : std::uint8_t { Table, Heuristic, Fallback };
 std::string_view toString(RangeBasis basis) noexcept;  // "table", "heuristic", "fallback"
 
 // One narrowing step, for the UI and tests.
+// Appended to a preflop-widths step's action ("open (all-in, size not modelled)") when the raise
+// was an all-in: the widths are per number of raises, not per size or stack depth.
+inline constexpr std::string_view kAllInBySize = " (all-in, size not modelled)";
+
 struct RangeStep {
     std::size_t eventIndex;
     std::string model;   // "strategy table", "preflop widths", "postflop likelihoods"

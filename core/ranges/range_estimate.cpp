@@ -254,7 +254,9 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                             if (kind == Kind::Call) return inBand(slice, w.raise, w.raise + w.call, soft);
                             return 1.0 - inBand(slice, 0.0, w.raise, soft);  // check: did not raise
                         };
-                        const std::string name = seen->kind == Kind::Raise ? raiseName(raises)
+                        // An all-in that raises is read with the width for any raise at that point:
+                        // its size and the stack depth are not modelled. The step says so.
+                        const std::string name = seen->kind == Kind::Raise ? raiseName(raises) + (allIn ? std::string(kAllInBySize) : "")
                                                  : seen->kind == Kind::Call ? (raises == 0 ? "limp" : "call")
                                                                             : "check";
                         narrow(est, i, "preflop widths", name, [&](int c) { return bandFor(c, seen->kind); });
