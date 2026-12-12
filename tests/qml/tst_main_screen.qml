@@ -110,7 +110,13 @@ Item {
             startTable()
             compare(findChild(screen, "sessionProfit").text, "No profit data yet")
             verify(findChild(screen, "notesEmpty").visible)
-            verify(!findChild(screen, "liveMode").enabled)  // Study only for now
+            verify(!state().live)  // Study is the starting mode
+            mouseClick(findChild(screen, "liveMode"))
+            verify(state().live)
+            type("ah kd")  // Live works the same way
+            compare(state().seats[0].cards.length, 2)
+            mouseClick(findChild(screen, "studyMode"))
+            verify(!state().live)
         }
     }
 }

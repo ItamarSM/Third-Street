@@ -1,10 +1,12 @@
 import QtQuick
 
-// App name, table and street chips, session profit (empty until the opponent model and session
-// tracking arrive) and the Study / Live switch. Live stays disabled until its rules warning exists.
+// App name, table and street chips, session profit (empty until session tracking arrives) and
+// the Study / Live switch. Study is the starting mode; Live works the same way.
 Item {
     id: bar
     property var screen
+    property var controller
+    signal done()
     implicitHeight: 44
 
     component Chip: Rectangle {
@@ -80,18 +82,20 @@ Item {
                 PokerButton {
                     objectName: "studyMode"
                     text: "Study"
-                    primary: true
                     height: 34
-                    background: Rectangle { color: Theme.accent; radius: Theme.radius - 1 }
-                    Accessible.description: "Study mode: review hands. This is the only mode for now."
+                    primary: !bar.screen.live
+                    background: Rectangle { color: bar.screen.live ? Theme.panel : Theme.accent; radius: Theme.radius - 1 }
+                    Accessible.description: "Study mode: enter hands and review the advice"
+                    onClicked: { bar.controller.setLive(false); bar.done() }
                 }
                 PokerButton {
                     objectName: "liveMode"
                     text: "Live"
-                    enabled: false
                     height: 34
-                    background: Rectangle { color: Theme.panel }
-                    Accessible.description: "Live mode is not available yet."
+                    primary: bar.screen.live
+                    background: Rectangle { color: bar.screen.live ? Theme.accent : Theme.panel; radius: Theme.radius - 1 }
+                    Accessible.description: "Live mode: advice while the hand is played"
+                    onClicked: { bar.controller.setLive(true); bar.done() }
                 }
             }
         }

@@ -379,3 +379,26 @@ TEST_CASE("money and card text", "[app][format]") {
     CHECK(displayCards(std::vector<Card>{card("As"), card("2c")}) == "A♠ 2♣");
     CHECK(percent(0.405) == "41%");
 }
+
+TEST_CASE("Live mode works like Study and is saved with the session", "[app][storage]") {
+    const auto path = std::filesystem::temp_directory_path() / "poker_app_mode_test.sqlite";
+    std::filesystem::remove(path);
+    {
+        AppModel m{storage::Database::open(path.string()), data(), nullptr};
+        CHECK(m.mode() == storage::Mode::Study);  // the starting mode
+        CHECK_FALSE(m.view().live);
+        m.setMode(storage::Mode::Live);           // before the table: the new session starts in Live
+        REQUIRE_FALSE(m.startTable(sixMax(), 1000));
+        CHECK(m.view().live);
+        type(m, "ah kd r6{enter} f c");
+        REQUIRE(m.waitForAdvice(std::chrono::seconds(10)));
+        CHECK(m.view().advice.state == AdviceView::State::Ready);  // advice as in Study
+    }
+    AppModel m{storage::Database::open(path.string()), data(), nullptr};
+    m.resume(m.findUnfinishedHand()->handId);
+    CHECK(m.view().live);  // restored with the session
+    m.setMode(storage::Mode::Study);
+    const auto db = storage::Database::open(path.string());
+    CHECK(db.session(m.session().sessionId())->mode == storage::Mode::Study);
+    std::filesystem::remove(path);
+}

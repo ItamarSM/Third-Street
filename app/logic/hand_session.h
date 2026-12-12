@@ -35,9 +35,13 @@ public:
     std::optional<UnfinishedHand> findUnfinishedHand() const;
     void resume(storage::Id handId);
 
-    // Starts a new Study session at this table with its first hand, and posts the blinds.
+    // Starts a new session in `mode` at this table with its first hand, and posts the blinds.
     // Returns why the table cannot start a hand, if it cannot.
-    std::optional<std::string> startTable(const TableState& table, std::int64_t now);
+    std::optional<std::string> startTable(const TableState& table, std::int64_t now,
+                                          storage::Mode mode = storage::Mode::Study);
+    // Study or Live. Both work the same; the mode is saved with the session.
+    storage::Mode mode() const { return mode_; }
+    void setMode(storage::Mode mode);
     // Starts the session's next hand once the current one is complete, and posts the blinds.
     std::optional<std::string> startNextHand();
 
@@ -74,6 +78,7 @@ private:
     std::vector<Event> events_;
     ReplayResult replay_;
     std::uint64_t revision_ = 0;
+    storage::Mode mode_ = storage::Mode::Study;
 };
 
 }  // namespace poker::app

@@ -62,6 +62,7 @@ public:
     Q_INVOKABLE void escape();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void selectSeat(int seat);
+    Q_INVOKABLE void setLive(bool live);
 
 signals:
     void databasePathChanged();

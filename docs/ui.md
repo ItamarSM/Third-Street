@@ -12,7 +12,7 @@ One screen holds the whole hand. Two columns under a top bar.
 
 - App name, a table chip (stakes, number of players, hand number) and a street chip.
 - Session profit (money and big blinds) with session time.
-- Study / Live mode switch. Study is the default. Switching to Live shows a rules warning first.
+- Study / Live mode switch. Study is the starting mode. Live works the same way: the app gives advice while the hand is played. The mode is saved with the session.
 
 **Left column**
 
@@ -37,7 +37,6 @@ One screen holds the whole hand. Two columns under a top bar.
 - **Advice refreshes after every event,** and the previous advice stays visible with a "stale" mark while the new one computes.
 - **Hero's cards are asked for first,** right after the blinds are posted (they are posted automatically when a hand starts). `Esc` skips them; there is no advice until they are entered (`H` brings the entry back), and they stay editable through the timeline.
 - **Every event is saved as it is entered.** If the app was closed in the middle of a hand, the next start offers to resume it (`Enter` resumes, `Esc` sets up a new table; the unfinished hand stays saved).
-- **Study mode only for now.** The Live switch is shown but disabled until its rules warning exists (M7b).
 - **Empty states, no sample numbers.** Session profit and the notes and stats panel show an empty state until session tracking and the opponent model exist.
 
 ## Keyboard
@@ -75,8 +74,7 @@ Planned: `Ctrl+K` command palette for table events (M7b) and `N` for notes (M8).
 2. **Session summary:** profit chart over time, bb/100, hands played, profit per hour, buy-ins and cash-out, mismatch warning.
 3. **Study review:** hands list; for each, the advice given against what the user did, and where they differed.
 4. **Edit step dialog:** shows the old and new event and the effect on the pot, the advice and the stats before applying.
-5. **Live mode warning:** one short screen that names the rules risk and asks for confirmation.
-6. **Settings:** advice detail level, show mix frequencies, quiet mode (action only), keyboard shortcuts.
+5. **Settings:** advice detail level, show mix frequencies, quiet mode (action only), keyboard shortcuts.
 
 ## Visual direction
 

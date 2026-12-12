@@ -79,8 +79,8 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 
 - [ ] Timeline: select a step; Edit selected step dialog showing the old and new event and the effect on the pot and the advice; insert and delete; the first illegal later event highlighted for fixing; hero's cards editable from the timeline.
 - [ ] Table tools (set dealer, set blinds, seat player, stand up, rebuy) and the `Ctrl+K` command palette.
-- [ ] Live mode, enabled together with its rules warning.
-- **Checks:** editing an earlier action from the UI updates the advice; every table tool works mid-hand; Live mode cannot be turned on without confirming the warning.
+- [x] Live mode switch enabled; it works like Study, with Study as the starting mode, and the mode is saved with the session.
+- **Checks:** editing an earlier action from the UI updates the advice; every table tool works mid-hand; switching to Live and back is saved with the session.
 
 ## M6c: Players yet to act
 

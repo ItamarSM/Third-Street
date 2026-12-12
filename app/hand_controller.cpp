@@ -112,6 +112,7 @@ QVariantMap toVariant(const ScreenView& v) {
                              {"suitEnabled", suits},
                              {"pending", cards(v.picker.pending)}};
     return QVariantMap{{"hasHand", v.hasHand},
+                       {"live", v.live},
                        {"expect", expectName(v.expect)},
                        {"tableText", q(v.tableText)},
                        {"streetText", q(v.streetText)},
@@ -279,3 +280,4 @@ void HandController::confirm() { run([&] { model_->confirm(); }); }
 void HandController::escape() { run([&] { model_->escape(); }); }
 void HandController::undo() { run([&] { model_->undo(); }); }
 void HandController::selectSeat(int seat) { run([&] { model_->selectSeat(seat); }); }
+void HandController::setLive(bool live) { run([&] { model_->setMode(live ? storage::Mode::Live : storage::Mode::Study); }); }

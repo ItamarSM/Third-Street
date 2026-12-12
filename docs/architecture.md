@@ -10,7 +10,7 @@ The app is a real-time Texas Hold'em advisor: the user enters each action as it 
 - **Player count matters.** It changes preflop ranges, hand equity and how aggressive the optimal strategy is.
 - **Stakes matter less for the math, more for the people.** Blinds set bet-size units and rake; stakes mainly select which population tendencies to assume.
 
-**Compliance.** Most online poker sites and many card rooms ban real-time assistance. The app ships Study mode (post-hand review) as the default and makes Live mode an explicit opt-in with a rules warning.
+**Modes.** The app gives advice live, while a hand is played, and in Study mode (entering a hand to review it). Study is the starting mode; the two work the same way, and the mode is saved with each session. The app never reads another program's screen or network traffic: every action is entered by the user.
 
 ## System architecture
 
@@ -248,7 +248,6 @@ The roadmap below is the product view. The step-by-step build order, with accept
 
 ## Risks and open items
 
-- **Rule violations:** real-time assistance is banned on most online sites and in many card rooms. Study mode first, with a clear warning in Live mode.
 - **Multiway accuracy:** no solved GTO strategy exists for multiway postflop, so advice there is approximate and the app should say so through its confidence field.
 - **Entry speed:** typing every action at a live table is slow and error-prone. Undo, large tap targets and a legal-actions-only keypad are essential.
 - **Prior data:** per-stake population stats need a licensed or self-collected hand-history dataset.

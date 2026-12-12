@@ -51,6 +51,8 @@ Rectangle {
                 TopBar {
                     width: parent.width
                     screen: root.screen
+                    controller: ctl
+                    onDone: root.refocus()
                 }
 
                 Row {

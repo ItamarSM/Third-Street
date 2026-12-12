@@ -111,6 +111,8 @@ public:
     Id createSession(const TableConfig& config, Mode mode, std::int64_t startedAt);
     std::optional<SessionRecord> session(Id id) const;
     std::vector<SessionRecord> sessions() const;
+    // Switches a session between Study and Live. Throws if there is no such session.
+    void setSessionMode(Id id, Mode mode);
     // Deletes the session with its players, hands, events, notes and result.
     void deleteSession(Id id);
 
