@@ -106,7 +106,7 @@ TEST_CASE("the class equity format is checked when loading", "[preflop]") {
 }
 
 TEST_CASE("the tree follows the size file", "[preflop]") {
-    CHECK(config().stacks == std::vector<double>{6, 10, 15, 20, 30, 50, 100, 200});
+    CHECK(config().stacks == std::vector<double>{3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100, 200});
     const Tree deep = buildTree(config(), 100.0);
     const Node& root = deep.nodes[0];
     REQUIRE(root.actions.size() == 4);  // fold, limp, open 2.5, all-in
@@ -217,5 +217,5 @@ TEST_CASE("the shipped approximate table loads", "[preflop]") {
     CHECK(table->info().buckets.size() == config().stacks.size());
     const auto r = table->lookup({2, Position::BTN, 100.0, "-", {card("Ah"), card("Ad")}, {}});
     REQUIRE(r.has_value());
-    CHECK(r->spot.bucket == "75-150");
+    CHECK(r->spot.bucket == "100-200");  // the nearest solved depth at or below 100 bb
 }

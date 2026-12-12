@@ -231,3 +231,16 @@ My view: a 6-max preflop solver with this shortcut is technically practical, but
 ./build/tools/hu_preflop pushfold data/equity/hu_class_equity.txt data/reference/hu_push_fold_holdemresources.txt --target-mbb 0.005
 ./build/tools/hu_preflop solve data/equity/hu_class_equity.txt data/strategy/hu_preflop_tree.txt data/strategy/hu_preflop_approximate.strategy
 ```
+
+## Addendum (December 2026): short-stack depths
+
+After this report, the table was also solved at 3, 4, 5 and 8 bb. Each stack now uses the nearest solved depth at or below it (buckets 0-4, 4-5, 5-6, 6-8, 8-10, 10-15, and so on up to 200+). The same method and label were used. The table is still used only heads-up at 10 bb or less. Measured the same way as above:
+
+| Stack | Decision nodes | Iterations | Exploitability (mbb/hand) | Ends with a fold | Ends all-in | Ends at the shortcut | Pot share at the shortcut |
+|---|---|---|---|---|---|---|---|
+| 3 bb | 4 | 75 | 0.278 | 27.5% | 72.5% | 0.0% | 0.0% |
+| 4 bb | 6 | 75 | 0.413 | 45.5% | 54.4% | 0.1% | 0.0% |
+| 5 bb | 6 | 100 | 0.351 | 56.1% | 43.8% | 0.1% | 0.0% |
+| 8 bb | 8 | 200 | 0.443 | 67.1% | 26.0% | 6.9% | 2.1% |
+
+The 6 to 200 bb rows are unchanged from the tables above. All twelve depths, base and sensitivity runs, solve in 6.3 s with 9 MB peak memory. The table file is 625 KB.

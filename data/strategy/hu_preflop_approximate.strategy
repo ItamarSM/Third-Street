@@ -10,10 +10,2736 @@ format poker-strategy 2
 name hu_preflop_approximate
 version 1
 source approximate
-buckets 0-8 8-12.5 12.5-17.5 17.5-25 25-40 40-75 75-150 150+
+buckets 0-4 4-5 5-6 6-8 8-10 10-15 15-20 20-30 30-50 50-100 100-200 200+
 
-# --- 6 big blinds (bucket 0-8), exploitability 0.424 mbb per hand ---
-spot 2 BTN 0-8 -
+# --- 3 big blinds (bucket 0-4), exploitability 0.278 mbb per hand ---
+spot 2 BTN 0-4 -
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ allin:1
+TT allin:1
+99 allin:1
+88 allin:1
+77 allin:1
+66 allin:1
+55 allin:1
+44 allin:1
+33 allin:1
+22 allin:1
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs allin:1
+A9s allin:1
+A8s allin:1
+A7s allin:1
+A6s allin:1
+A5s allin:1
+A4s allin:1
+A3s allin:1
+A2s allin:1
+KQs allin:1
+KJs allin:1
+KTs allin:1
+K9s allin:1
+K8s allin:1
+K7s allin:1
+K6s allin:1
+K5s allin:1
+K4s allin:1
+K3s allin:1
+K2s allin:1
+QJs allin:1
+QTs allin:1
+Q9s allin:1
+Q8s allin:1
+Q7s allin:1
+Q6s allin:1
+Q5s allin:1
+Q4s allin:1
+Q3s allin:1
+Q2s allin:1
+JTs allin:1
+J9s allin:1
+J8s allin:1
+J7s allin:1
+J6s allin:1
+J5s allin:1
+J4s allin:1
+J3s allin:1
+J2s allin:1
+T9s allin:1
+T8s allin:1
+T7s allin:1
+T6s allin:1
+T5s allin:1
+T4s allin:1
+T3s call:0.001 allin:0.999
+T2s call:0.001 allin:0.999
+98s allin:1
+97s allin:1
+96s allin:1
+95s call:0.001 allin:0.999
+94s call:0.001 allin:0.999
+93s call:0.001 allin:0.999
+92s call:0.003 allin:0.997
+87s allin:1
+86s allin:1
+85s call:0.001 allin:0.999
+84s call:0.002 allin:0.998
+83s fold:0.937 call:0.002 allin:0.061
+82s fold:0.985 call:0.002 allin:0.013
+76s call:0.001 allin:0.999
+75s call:0.001 allin:0.999
+74s call:0.003 allin:0.997
+73s fold:0.984 call:0.002 allin:0.014
+72s fold:0.995 call:0.002 allin:0.003
+65s call:0.002 allin:0.998
+64s fold:0.007 call:0.004 allin:0.989
+63s fold:0.988 call:0.003 allin:0.009
+62s fold:0.995 call:0.002 allin:0.003
+54s fold:0.001 call:0.006 allin:0.993
+53s fold:0.984 call:0.004 allin:0.012
+52s fold:0.995 call:0.002 allin:0.003
+43s fold:0.992 call:0.003 allin:0.005
+42s fold:0.996 call:0.002 allin:0.002
+32s fold:0.996 call:0.002 allin:0.002
+AKo allin:1
+AQo allin:1
+AJo allin:1
+ATo allin:1
+A9o allin:1
+A8o allin:1
+A7o allin:1
+A6o allin:1
+A5o allin:1
+A4o allin:1
+A3o allin:1
+A2o allin:1
+KQo allin:1
+KJo allin:1
+KTo allin:1
+K9o allin:1
+K8o allin:1
+K7o allin:1
+K6o allin:1
+K5o allin:1
+K4o allin:1
+K3o allin:1
+K2o allin:1
+QJo allin:1
+QTo allin:1
+Q9o allin:1
+Q8o allin:1
+Q7o allin:1
+Q6o allin:1
+Q5o allin:1
+Q4o allin:1
+Q3o allin:1
+Q2o allin:1
+JTo allin:1
+J9o allin:1
+J8o allin:1
+J7o allin:1
+J6o allin:1
+J5o allin:1
+J4o allin:1
+J3o call:0.001 allin:0.999
+J2o call:0.001 allin:0.999
+T9o allin:1
+T8o allin:1
+T7o allin:1
+T6o allin:1
+T5o call:0.001 allin:0.999
+T4o call:0.001 allin:0.999
+T3o call:0.002 allin:0.998
+T2o fold:0.345 call:0.003 allin:0.652
+98o allin:1
+97o allin:1
+96o call:0.001 allin:0.999
+95o call:0.002 allin:0.998
+94o fold:0.965 call:0.002 allin:0.033
+93o fold:0.986 call:0.002 allin:0.012
+92o fold:0.993 call:0.002 allin:0.005
+87o call:0.001 allin:0.999
+86o call:0.001 allin:0.999
+85o fold:0.311 call:0.002 allin:0.687
+84o fold:0.991 call:0.002 allin:0.007
+83o fold:0.995 call:0.002 allin:0.003
+82o fold:0.996 call:0.002 allin:0.002
+76o call:0.002 allin:0.998
+75o fold:0.967 call:0.002 allin:0.031
+74o fold:0.994 call:0.002 allin:0.004
+73o fold:0.996 call:0.002 allin:0.002
+72o fold:0.997 call:0.002 allin:0.001
+65o fold:0.983 call:0.003 allin:0.014
+64o fold:0.995 call:0.002 allin:0.003
+63o fold:0.996 call:0.002 allin:0.002
+62o fold:0.997 call:0.002 allin:0.001
+54o fold:0.994 call:0.002 allin:0.004
+53o fold:0.996 call:0.002 allin:0.002
+52o fold:0.997 call:0.002 allin:0.001
+43o fold:0.996 call:0.002 allin:0.002
+42o fold:0.997 call:0.002 allin:0.001
+32o fold:0.997 call:0.002 allin:0.001
+spot 2 BB 0-4 BTN:limp
+AA allin:1
+KK check:0.001 allin:0.999
+QQ check:0.001 allin:0.999
+JJ check:0.001 allin:0.999
+TT check:0.001 allin:0.999
+99 check:0.001 allin:0.999
+88 check:0.001 allin:0.999
+77 check:0.001 allin:0.999
+66 check:0.001 allin:0.999
+55 check:0.001 allin:0.999
+44 check:0.001 allin:0.999
+33 check:0.001 allin:0.999
+22 check:0.003 allin:0.997
+AKs check:0.001 allin:0.999
+AQs check:0.001 allin:0.999
+AJs check:0.001 allin:0.999
+ATs check:0.001 allin:0.999
+A9s check:0.001 allin:0.999
+A8s check:0.001 allin:0.999
+A7s check:0.001 allin:0.999
+A6s check:0.001 allin:0.999
+A5s check:0.001 allin:0.999
+A4s check:0.001 allin:0.999
+A3s check:0.001 allin:0.999
+A2s check:0.001 allin:0.999
+KQs check:0.001 allin:0.999
+KJs check:0.001 allin:0.999
+KTs check:0.001 allin:0.999
+K9s check:0.001 allin:0.999
+K8s check:0.001 allin:0.999
+K7s check:0.001 allin:0.999
+K6s check:0.001 allin:0.999
+K5s check:0.001 allin:0.999
+K4s check:0.001 allin:0.999
+K3s check:0.001 allin:0.999
+K2s check:0.001 allin:0.999
+QJs check:0.001 allin:0.999
+QTs check:0.001 allin:0.999
+Q9s check:0.001 allin:0.999
+Q8s check:0.001 allin:0.999
+Q7s check:0.001 allin:0.999
+Q6s check:0.001 allin:0.999
+Q5s check:0.001 allin:0.999
+Q4s check:0.001 allin:0.999
+Q3s check:0.001 allin:0.999
+Q2s check:0.001 allin:0.999
+JTs check:0.001 allin:0.999
+J9s check:0.001 allin:0.999
+J8s check:0.001 allin:0.999
+J7s check:0.001 allin:0.999
+J6s check:0.001 allin:0.999
+J5s check:0.001 allin:0.999
+J4s check:0.001 allin:0.999
+J3s check:0.001 allin:0.999
+J2s check:0.001 allin:0.999
+T9s check:0.001 allin:0.999
+T8s check:0.001 allin:0.999
+T7s check:0.001 allin:0.999
+T6s check:0.001 allin:0.999
+T5s check:0.001 allin:0.999
+T4s check:0.001 allin:0.999
+T3s check:0.001 allin:0.999
+T2s check:0.001 allin:0.999
+98s check:0.001 allin:0.999
+97s check:0.001 allin:0.999
+96s check:0.001 allin:0.999
+95s check:0.001 allin:0.999
+94s check:0.001 allin:0.999
+93s check:0.001 allin:0.999
+92s check:0.001 allin:0.999
+87s check:0.001 allin:0.999
+86s check:0.001 allin:0.999
+85s check:0.001 allin:0.999
+84s check:0.001 allin:0.999
+83s check:0.001 allin:0.999
+82s check:0.06 allin:0.94
+76s check:0.001 allin:0.999
+75s check:0.001 allin:0.999
+74s check:0.001 allin:0.999
+73s check:0.288 allin:0.712
+72s check:0.844 allin:0.156
+65s check:0.001 allin:0.999
+64s check:0.525 allin:0.475
+63s check:0.829 allin:0.171
+62s check:0.968 allin:0.032
+54s check:1
+53s check:1
+52s check:1
+43s check:1
+42s check:1
+32s check:1
+AKo check:0.001 allin:0.999
+AQo check:0.001 allin:0.999
+AJo check:0.001 allin:0.999
+ATo check:0.001 allin:0.999
+A9o check:0.001 allin:0.999
+A8o check:0.001 allin:0.999
+A7o check:0.001 allin:0.999
+A6o check:0.001 allin:0.999
+A5o check:0.001 allin:0.999
+A4o check:0.001 allin:0.999
+A3o check:0.001 allin:0.999
+A2o check:0.001 allin:0.999
+KQo check:0.001 allin:0.999
+KJo check:0.001 allin:0.999
+KTo check:0.001 allin:0.999
+K9o check:0.001 allin:0.999
+K8o check:0.001 allin:0.999
+K7o check:0.001 allin:0.999
+K6o check:0.001 allin:0.999
+K5o check:0.001 allin:0.999
+K4o check:0.001 allin:0.999
+K3o check:0.001 allin:0.999
+K2o check:0.001 allin:0.999
+QJo check:0.001 allin:0.999
+QTo check:0.001 allin:0.999
+Q9o check:0.001 allin:0.999
+Q8o check:0.001 allin:0.999
+Q7o check:0.001 allin:0.999
+Q6o check:0.001 allin:0.999
+Q5o check:0.001 allin:0.999
+Q4o check:0.001 allin:0.999
+Q3o check:0.001 allin:0.999
+Q2o check:0.001 allin:0.999
+JTo check:0.001 allin:0.999
+J9o check:0.001 allin:0.999
+J8o check:0.001 allin:0.999
+J7o check:0.001 allin:0.999
+J6o check:0.001 allin:0.999
+J5o check:0.001 allin:0.999
+J4o check:0.001 allin:0.999
+J3o check:0.001 allin:0.999
+J2o check:0.001 allin:0.999
+T9o check:0.001 allin:0.999
+T8o check:0.001 allin:0.999
+T7o check:0.001 allin:0.999
+T6o check:0.001 allin:0.999
+T5o check:0.001 allin:0.999
+T4o check:0.001 allin:0.999
+T3o check:0.001 allin:0.999
+T2o check:0.001 allin:0.999
+98o check:0.001 allin:0.999
+97o check:0.001 allin:0.999
+96o check:0.001 allin:0.999
+95o check:0.001 allin:0.999
+94o check:0.001 allin:0.999
+93o check:0.001 allin:0.999
+92o check:0.035 allin:0.965
+87o check:0.001 allin:0.999
+86o check:0.001 allin:0.999
+85o check:0.001 allin:0.999
+84o check:0.001 allin:0.999
+83o check:0.133 allin:0.867
+82o check:0.961 allin:0.039
+76o check:0.001 allin:0.999
+75o check:0.001 allin:0.999
+74o check:0.446 allin:0.554
+73o check:0.918 allin:0.082
+72o check:1
+65o check:0.72 allin:0.28
+64o check:0.575 allin:0.425
+63o check:1
+62o check:1
+54o check:1
+53o check:1
+52o check:1
+43o check:1
+42o check:1
+32o check:1
+spot 2 BTN 0-4 BTN:limp BB:allin
+AA fold:0.361 call:0.639
+KK fold:0.387 call:0.613
+QQ fold:0.415 call:0.585
+JJ fold:0.452 call:0.548
+TT fold:0.5 call:0.5
+99 fold:0.5 call:0.5
+88 fold:0.5 call:0.5
+77 fold:0.5 call:0.5
+66 fold:0.5 call:0.5
+55 fold:0.5 call:0.5
+44 fold:0.5 call:0.5
+33 fold:0.5 call:0.5
+22 fold:0.5 call:0.5
+AKs fold:0.5 call:0.5
+AQs fold:0.5 call:0.5
+AJs fold:0.5 call:0.5
+ATs fold:0.5 call:0.5
+A9s fold:0.5 call:0.5
+A8s fold:0.5 call:0.5
+A7s fold:0.5 call:0.5
+A6s fold:0.5 call:0.5
+A5s fold:0.5 call:0.5
+A4s fold:0.5 call:0.5
+A3s fold:0.5 call:0.5
+A2s fold:0.5 call:0.5
+KQs fold:0.5 call:0.5
+KJs fold:0.5 call:0.5
+KTs fold:0.5 call:0.5
+K9s fold:0.5 call:0.5
+K8s fold:0.5 call:0.5
+K7s fold:0.5 call:0.5
+K6s fold:0.5 call:0.5
+K5s fold:0.5 call:0.5
+K4s fold:0.5 call:0.5
+K3s fold:0.5 call:0.5
+K2s fold:0.5 call:0.5
+QJs fold:0.5 call:0.5
+QTs fold:0.5 call:0.5
+Q9s fold:0.5 call:0.5
+Q8s fold:0.5 call:0.5
+Q7s fold:0.5 call:0.5
+Q6s fold:0.5 call:0.5
+Q5s fold:0.5 call:0.5
+Q4s fold:0.5 call:0.5
+Q3s fold:0.5 call:0.5
+Q2s fold:0.5 call:0.5
+JTs fold:0.5 call:0.5
+J9s fold:0.5 call:0.5
+J8s fold:0.5 call:0.5
+J7s fold:0.5 call:0.5
+J6s fold:0.5 call:0.5
+J5s fold:0.5 call:0.5
+J4s fold:0.339 call:0.661
+J3s fold:0.269 call:0.731
+J2s fold:0.182 call:0.818
+T9s fold:0.5 call:0.5
+T8s fold:0.5 call:0.5
+T7s fold:0.5 call:0.5
+T6s fold:0.329 call:0.671
+T5s fold:0.208 call:0.792
+T4s fold:0.148 call:0.852
+T3s fold:0.113 call:0.887
+T2s fold:0.063 call:0.937
+98s fold:0.5 call:0.5
+97s fold:0.347 call:0.653
+96s fold:0.224 call:0.776
+95s fold:0.121 call:0.879
+94s fold:0.059 call:0.941
+93s fold:0.05 call:0.95
+92s fold:0.028 call:0.972
+87s fold:0.244 call:0.756
+86s fold:0.134 call:0.866
+85s fold:0.075 call:0.925
+84s fold:0.039 call:0.961
+83s fold:0.034 call:0.966
+82s fold:0.032 call:0.968
+76s fold:0.086 call:0.914
+75s fold:0.046 call:0.954
+74s fold:0.026 call:0.974
+73s fold:0.032 call:0.968
+72s fold:0.045 call:0.955
+65s fold:0.03 call:0.97
+64s fold:0.018 call:0.982
+63s fold:0.028 call:0.972
+62s fold:0.042 call:0.958
+54s fold:0.011 call:0.989
+53s fold:0.021 call:0.979
+52s fold:0.037 call:0.963
+43s fold:0.028 call:0.972
+42s fold:0.046 call:0.954
+32s fold:0.057 call:0.943
+AKo fold:0.5 call:0.5
+AQo fold:0.5 call:0.5
+AJo fold:0.5 call:0.5
+ATo fold:0.5 call:0.5
+A9o fold:0.5 call:0.5
+A8o fold:0.5 call:0.5
+A7o fold:0.5 call:0.5
+A6o fold:0.5 call:0.5
+A5o fold:0.5 call:0.5
+A4o fold:0.5 call:0.5
+A3o fold:0.5 call:0.5
+A2o fold:0.5 call:0.5
+KQo fold:0.5 call:0.5
+KJo fold:0.5 call:0.5
+KTo fold:0.5 call:0.5
+K9o fold:0.5 call:0.5
+K8o fold:0.5 call:0.5
+K7o fold:0.5 call:0.5
+K6o fold:0.5 call:0.5
+K5o fold:0.5 call:0.5
+K4o fold:0.5 call:0.5
+K3o fold:0.5 call:0.5
+K2o fold:0.5 call:0.5
+QJo fold:0.5 call:0.5
+QTo fold:0.5 call:0.5
+Q9o fold:0.5 call:0.5
+Q8o fold:0.5 call:0.5
+Q7o fold:0.5 call:0.5
+Q6o fold:0.5 call:0.5
+Q5o fold:0.5 call:0.5
+Q4o fold:0.354 call:0.646
+Q3o fold:0.274 call:0.726
+Q2o fold:0.174 call:0.826
+JTo fold:0.5 call:0.5
+J9o fold:0.5 call:0.5
+J8o fold:0.5 call:0.5
+J7o fold:0.466 call:0.534
+J6o fold:0.252 call:0.748
+J5o fold:0.209 call:0.791
+J4o fold:0.136 call:0.864
+J3o fold:0.095 call:0.905
+J2o fold:0.049 call:0.951
+T9o fold:0.5 call:0.5
+T8o fold:0.469 call:0.531
+T7o fold:0.252 call:0.748
+T6o fold:0.137 call:0.863
+T5o fold:0.074 call:0.926
+T4o fold:0.054 call:0.946
+T3o fold:0.041 call:0.959
+T2o fold:0.025 call:0.975
+98o fold:0.26 call:0.74
+97o fold:0.145 call:0.855
+96o fold:0.079 call:0.921
+95o fold:0.045 call:0.955
+94o fold:0.04 call:0.96
+93o fold:0.043 call:0.957
+92o fold:0.046 call:0.954
+87o fold:0.091 call:0.909
+86o fold:0.05 call:0.95
+85o fold:0.035 call:0.965
+84o fold:0.046 call:0.954
+83o fold:0.113 call:0.887
+82o fold:0.317 call:0.683
+76o fold:0.032 call:0.968
+75o fold:0.033 call:0.967
+74o fold:0.048 call:0.952
+73o fold:0.215 call:0.785
+72o fold:0.757 call:0.243
+65o fold:0.03 call:0.97
+64o fold:0.045 call:0.955
+63o fold:0.067 call:0.933
+62o fold:0.782 call:0.218
+54o fold:0.038 call:0.962
+53o fold:0.06 call:0.94
+52o fold:0.72 call:0.28
+43o fold:0.08 call:0.92
+42o fold:0.966 call:0.034
+32o fold:0.966 call:0.034
+spot 2 BB 0-4 BTN:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 call:1
+88 call:1
+77 call:1
+66 call:1
+55 call:1
+44 call:1
+33 call:1
+22 call:1
+AKs call:1
+AQs call:1
+AJs call:1
+ATs call:1
+A9s call:1
+A8s call:1
+A7s call:1
+A6s call:1
+A5s call:1
+A4s call:1
+A3s call:1
+A2s call:1
+KQs call:1
+KJs call:1
+KTs call:1
+K9s call:1
+K8s call:1
+K7s call:1
+K6s call:1
+K5s call:1
+K4s call:1
+K3s call:1
+K2s call:1
+QJs call:1
+QTs call:1
+Q9s call:1
+Q8s call:1
+Q7s call:1
+Q6s call:1
+Q5s call:1
+Q4s call:1
+Q3s call:1
+Q2s call:1
+JTs call:1
+J9s call:1
+J8s call:1
+J7s call:1
+J6s call:1
+J5s call:1
+J4s call:1
+J3s call:1
+J2s call:1
+T9s call:1
+T8s call:1
+T7s call:1
+T6s call:1
+T5s call:1
+T4s call:1
+T3s call:1
+T2s call:1
+98s call:1
+97s call:1
+96s call:1
+95s call:1
+94s call:1
+93s call:1
+92s call:1
+87s call:1
+86s call:1
+85s call:1
+84s call:1
+83s call:1
+82s call:1
+76s call:1
+75s call:1
+74s call:1
+73s call:1
+72s call:1
+65s call:1
+64s call:1
+63s call:1
+62s call:1
+54s call:1
+53s call:1
+52s call:1
+43s call:1
+42s call:1
+32s call:1
+AKo call:1
+AQo call:1
+AJo call:1
+ATo call:1
+A9o call:1
+A8o call:1
+A7o call:1
+A6o call:1
+A5o call:1
+A4o call:1
+A3o call:1
+A2o call:1
+KQo call:1
+KJo call:1
+KTo call:1
+K9o call:1
+K8o call:1
+K7o call:1
+K6o call:1
+K5o call:1
+K4o call:1
+K3o call:1
+K2o call:1
+QJo call:1
+QTo call:1
+Q9o call:1
+Q8o call:1
+Q7o call:1
+Q6o call:1
+Q5o call:1
+Q4o call:1
+Q3o call:1
+Q2o call:1
+JTo call:1
+J9o call:1
+J8o call:1
+J7o call:1
+J6o call:1
+J5o call:1
+J4o call:1
+J3o call:1
+J2o call:1
+T9o call:1
+T8o call:1
+T7o call:1
+T6o call:1
+T5o call:1
+T4o call:1
+T3o call:1
+T2o call:1
+98o call:1
+97o call:1
+96o call:1
+95o call:1
+94o call:1
+93o call:1
+92o call:1
+87o call:1
+86o call:1
+85o call:1
+84o call:1
+83o fold:0.946 call:0.054
+82o fold:0.98 call:0.02
+76o call:1
+75o call:1
+74o call:1
+73o fold:0.956 call:0.044
+72o fold:0.999 call:0.001
+65o call:1
+64o call:1
+63o call:1
+62o fold:0.999 call:0.001
+54o call:1
+53o call:1
+52o fold:0.997 call:0.003
+43o call:1
+42o fold:1
+32o fold:1
+
+# --- 4 big blinds (bucket 4-5), exploitability 0.413 mbb per hand ---
+spot 2 BTN 4-5 -
+AA call:0.001 raise:2.5bb:0.004 allin:0.995
+KK call:0.001 raise:2.5bb:0.004 allin:0.995
+QQ call:0.001 raise:2.5bb:0.005 allin:0.994
+JJ call:0.001 raise:2.5bb:0.006 allin:0.993
+TT call:0.001 raise:2.5bb:0.007 allin:0.992
+99 call:0.001 raise:2.5bb:0.006 allin:0.993
+88 call:0.001 raise:2.5bb:0.005 allin:0.994
+77 call:0.001 raise:2.5bb:0.003 allin:0.996
+66 call:0.001 raise:2.5bb:0.003 allin:0.996
+55 call:0.001 raise:2.5bb:0.002 allin:0.997
+44 allin:1
+33 allin:1
+22 allin:1
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs allin:1
+A9s allin:1
+A8s allin:1
+A7s allin:1
+A6s allin:1
+A5s allin:1
+A4s allin:1
+A3s allin:1
+A2s allin:1
+KQs allin:1
+KJs allin:1
+KTs allin:1
+K9s allin:1
+K8s allin:1
+K7s allin:1
+K6s allin:1
+K5s allin:1
+K4s allin:1
+K3s allin:1
+K2s allin:1
+QJs allin:1
+QTs allin:1
+Q9s allin:1
+Q8s allin:1
+Q7s allin:1
+Q6s allin:1
+Q5s allin:1
+Q4s allin:1
+Q3s allin:1
+Q2s allin:1
+JTs allin:1
+J9s allin:1
+J8s allin:1
+J7s allin:1
+J6s allin:1
+J5s allin:1
+J4s allin:1
+J3s call:0.001 raise:2.5bb:0.001 allin:0.998
+J2s call:0.001 raise:2.5bb:0.001 allin:0.998
+T9s allin:1
+T8s allin:1
+T7s allin:1
+T6s raise:2.5bb:0.001 allin:0.999
+T5s call:0.001 raise:2.5bb:0.002 allin:0.997
+T4s call:0.001 raise:2.5bb:0.003 allin:0.996
+T3s call:0.001 raise:2.5bb:0.005 allin:0.994
+T2s call:0.002 raise:2.5bb:0.005 allin:0.993
+98s allin:1
+97s raise:2.5bb:0.001 allin:0.999
+96s call:0.001 raise:2.5bb:0.001 allin:0.998
+95s call:0.001 raise:2.5bb:0.003 allin:0.996
+94s fold:0.005 call:0.002 raise:2.5bb:0.006 allin:0.987
+93s fold:0.06 call:0.002 raise:2.5bb:0.004 allin:0.934
+92s fold:0.93 call:0.002 raise:2.5bb:0.002 allin:0.066
+87s call:0.001 raise:2.5bb:0.001 allin:0.998
+86s call:0.001 raise:2.5bb:0.002 allin:0.997
+85s call:0.002 raise:2.5bb:0.002 allin:0.996
+84s fold:0.055 call:0.002 raise:2.5bb:0.002 allin:0.941
+83s fold:0.991 call:0.001 raise:2.5bb:0.001 allin:0.007
+82s fold:0.993 call:0.001 raise:2.5bb:0.001 allin:0.005
+76s call:0.001 raise:2.5bb:0.001 allin:0.998
+75s call:0.002 raise:2.5bb:0.002 allin:0.996
+74s fold:0.069 call:0.002 raise:2.5bb:0.001 allin:0.928
+73s fold:0.992 call:0.001 raise:2.5bb:0.001 allin:0.006
+72s fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+65s call:0.002 raise:2.5bb:0.002 allin:0.996
+64s fold:0.033 call:0.002 raise:2.5bb:0.001 allin:0.964
+63s fold:0.991 call:0.001 raise:2.5bb:0.001 allin:0.007
+62s fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+54s fold:0.009 call:0.001 raise:2.5bb:0.001 allin:0.989
+53s fold:0.895 call:0.001 raise:2.5bb:0.001 allin:0.103
+52s fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+43s fold:0.992 call:0.001 raise:2.5bb:0.001 allin:0.006
+42s fold:0.995 call:0.002 raise:2.5bb:0.001 allin:0.002
+32s fold:0.995 call:0.002 raise:2.5bb:0.001 allin:0.002
+AKo allin:1
+AQo allin:1
+AJo allin:1
+ATo allin:1
+A9o allin:1
+A8o allin:1
+A7o allin:1
+A6o allin:1
+A5o allin:1
+A4o allin:1
+A3o allin:1
+A2o allin:1
+KQo allin:1
+KJo allin:1
+KTo allin:1
+K9o allin:1
+K8o allin:1
+K7o allin:1
+K6o allin:1
+K5o allin:1
+K4o allin:1
+K3o allin:1
+K2o allin:1
+QJo allin:1
+QTo allin:1
+Q9o allin:1
+Q8o allin:1
+Q7o allin:1
+Q6o allin:1
+Q5o allin:1
+Q4o allin:1
+Q3o allin:1
+Q2o call:0.001 allin:0.999
+JTo allin:1
+J9o allin:1
+J8o allin:1
+J7o allin:1
+J6o call:0.001 allin:0.999
+J5o call:0.001 raise:2.5bb:0.001 allin:0.998
+J4o call:0.001 raise:2.5bb:0.001 allin:0.998
+J3o call:0.002 raise:2.5bb:0.002 allin:0.996
+J2o call:0.002 raise:2.5bb:0.003 allin:0.995
+T9o allin:1
+T8o allin:1
+T7o call:0.001 raise:2.5bb:0.001 allin:0.998
+T6o call:0.001 raise:2.5bb:0.001 allin:0.998
+T5o fold:0.003 call:0.002 raise:2.5bb:0.007 allin:0.988
+T4o fold:0.847 call:0.002 raise:2.5bb:0.004 allin:0.147
+T3o fold:0.982 call:0.002 raise:2.5bb:0.002 allin:0.014
+T2o fold:0.992 call:0.001 raise:2.5bb:0.001 allin:0.006
+98o call:0.001 raise:2.5bb:0.001 allin:0.998
+97o call:0.001 raise:2.5bb:0.002 allin:0.997
+96o call:0.002 raise:2.5bb:0.004 allin:0.994
+95o fold:0.977 call:0.002 raise:2.5bb:0.002 allin:0.019
+94o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+93o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+92o fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+87o call:0.001 raise:2.5bb:0.002 allin:0.997
+86o fold:0.021 call:0.002 raise:2.5bb:0.002 allin:0.975
+85o fold:0.99 call:0.001 raise:2.5bb:0.001 allin:0.008
+84o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+83o fold:0.996 call:0.002 raise:2.5bb:0.001 allin:0.001
+82o fold:0.995 call:0.003 raise:2.5bb:0.001 allin:0.001
+76o fold:0.059 call:0.002 raise:2.5bb:0.001 allin:0.938
+75o fold:0.991 call:0.001 raise:2.5bb:0.001 allin:0.007
+74o fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+73o fold:0.996 call:0.002 raise:2.5bb:0.001 allin:0.001
+72o fold:0.996 call:0.003 allin:0.001
+65o fold:0.99 call:0.001 raise:2.5bb:0.001 allin:0.008
+64o fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+63o fold:0.996 call:0.002 raise:2.5bb:0.001 allin:0.001
+62o fold:0.997 call:0.002 allin:0.001
+54o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+53o fold:0.995 call:0.002 raise:2.5bb:0.001 allin:0.002
+52o fold:0.997 call:0.002 allin:0.001
+43o fold:0.997 call:0.002 allin:0.001
+42o fold:0.997 call:0.002 allin:0.001
+32o fold:0.997 call:0.002 allin:0.001
+spot 2 BB 4-5 BTN:limp
+AA check:0.001 allin:0.999
+KK check:0.001 allin:0.999
+QQ check:0.001 allin:0.999
+JJ check:0.001 allin:0.999
+TT check:0.004 allin:0.996
+99 check:0.006 allin:0.994
+88 check:0.009 allin:0.991
+77 check:0.01 allin:0.99
+66 check:0.01 allin:0.99
+55 check:0.012 allin:0.988
+44 check:0.015 allin:0.985
+33 check:0.024 allin:0.976
+22 check:0.033 allin:0.967
+AKs check:0.001 allin:0.999
+AQs check:0.001 allin:0.999
+AJs check:0.002 allin:0.998
+ATs check:0.003 allin:0.997
+A9s check:0.004 allin:0.996
+A8s check:0.005 allin:0.995
+A7s check:0.005 allin:0.995
+A6s check:0.005 allin:0.995
+A5s check:0.004 allin:0.996
+A4s check:0.004 allin:0.996
+A3s check:0.005 allin:0.995
+A2s check:0.007 allin:0.993
+KQs check:0.002 allin:0.998
+KJs check:0.003 allin:0.997
+KTs check:0.004 allin:0.996
+K9s check:0.005 allin:0.995
+K8s check:0.007 allin:0.993
+K7s check:0.007 allin:0.993
+K6s check:0.006 allin:0.994
+K5s check:0.006 allin:0.994
+K4s check:0.006 allin:0.994
+K3s check:0.008 allin:0.992
+K2s check:0.009 allin:0.991
+QJs check:0.003 allin:0.997
+QTs check:0.004 allin:0.996
+Q9s check:0.005 allin:0.995
+Q8s check:0.007 allin:0.993
+Q7s check:0.008 allin:0.992
+Q6s check:0.007 allin:0.993
+Q5s check:0.007 allin:0.993
+Q4s check:0.008 allin:0.992
+Q3s check:0.009 allin:0.991
+Q2s check:0.011 allin:0.989
+JTs check:0.005 allin:0.995
+J9s check:0.006 allin:0.994
+J8s check:0.008 allin:0.992
+J7s check:0.008 allin:0.992
+J6s check:0.009 allin:0.991
+J5s check:0.009 allin:0.991
+J4s check:0.01 allin:0.99
+J3s check:0.012 allin:0.988
+J2s check:0.014 allin:0.986
+T9s check:0.007 allin:0.993
+T8s check:0.009 allin:0.991
+T7s check:0.01 allin:0.99
+T6s check:0.011 allin:0.989
+T5s check:0.013 allin:0.987
+T4s check:0.015 allin:0.985
+T3s check:0.036 allin:0.964
+T2s check:0.165 allin:0.835
+98s check:0.012 allin:0.988
+97s check:0.014 allin:0.986
+96s check:0.016 allin:0.984
+95s check:0.169 allin:0.831
+94s check:0.448 allin:0.552
+93s check:0.623 allin:0.377
+92s check:0.731 allin:0.269
+87s check:0.022 allin:0.978
+86s check:0.249 allin:0.751
+85s check:0.524 allin:0.476
+84s check:0.819 allin:0.181
+83s check:0.759 allin:0.241
+82s check:0.804 allin:0.196
+76s check:0.424 allin:0.576
+75s check:0.712 allin:0.288
+74s check:0.997 allin:0.003
+73s check:0.774 allin:0.226
+72s check:0.881 allin:0.119
+65s check:0.852 allin:0.148
+64s check:0.617 allin:0.383
+63s check:0.74 allin:0.26
+62s check:0.84 allin:0.16
+54s check:0.566 allin:0.434
+53s check:0.679 allin:0.321
+52s check:0.774 allin:0.226
+43s check:0.727 allin:0.273
+42s check:0.812 allin:0.188
+32s check:0.879 allin:0.121
+AKo check:0.001 allin:0.999
+AQo check:0.002 allin:0.998
+AJo check:0.003 allin:0.997
+ATo check:0.004 allin:0.996
+A9o check:0.005 allin:0.995
+A8o check:0.007 allin:0.993
+A7o check:0.007 allin:0.993
+A6o check:0.006 allin:0.994
+A5o check:0.006 allin:0.994
+A4o check:0.006 allin:0.994
+A3o check:0.008 allin:0.992
+A2o check:0.009 allin:0.991
+KQo check:0.003 allin:0.997
+KJo check:0.004 allin:0.996
+KTo check:0.005 allin:0.995
+K9o check:0.006 allin:0.994
+K8o check:0.009 allin:0.991
+K7o check:0.008 allin:0.992
+K6o check:0.008 allin:0.992
+K5o check:0.008 allin:0.992
+K4o check:0.008 allin:0.992
+K3o check:0.01 allin:0.99
+K2o check:0.012 allin:0.988
+QJo check:0.004 allin:0.996
+QTo check:0.005 allin:0.995
+Q9o check:0.007 allin:0.993
+Q8o check:0.009 allin:0.991
+Q7o check:0.01 allin:0.99
+Q6o check:0.009 allin:0.991
+Q5o check:0.009 allin:0.991
+Q4o check:0.01 allin:0.99
+Q3o check:0.012 allin:0.988
+Q2o check:0.014 allin:0.986
+JTo check:0.006 allin:0.994
+J9o check:0.007 allin:0.993
+J8o check:0.01 allin:0.99
+J7o check:0.011 allin:0.989
+J6o check:0.011 allin:0.989
+J5o check:0.012 allin:0.988
+J4o check:0.013 allin:0.987
+J3o check:0.016 allin:0.984
+J2o check:0.019 allin:0.981
+T9o check:0.009 allin:0.991
+T8o check:0.012 allin:0.988
+T7o check:0.013 allin:0.987
+T6o check:0.015 allin:0.985
+T5o check:0.018 allin:0.982
+T4o check:0.207 allin:0.793
+T3o check:0.397 allin:0.603
+T2o check:0.499 allin:0.501
+98o check:0.016 allin:0.984
+97o check:0.019 allin:0.981
+96o check:0.245 allin:0.755
+95o check:0.497 allin:0.503
+94o check:0.758 allin:0.242
+93o check:0.997 allin:0.003
+92o check:0.997 allin:0.003
+87o check:0.339 allin:0.661
+86o check:0.621 allin:0.379
+85o check:0.915 allin:0.085
+84o check:0.815 allin:0.185
+83o check:0.971 allin:0.029
+82o check:0.998 allin:0.002
+76o check:0.849 allin:0.151
+75o check:0.711 allin:0.289
+74o check:0.844 allin:0.156
+73o check:0.982 allin:0.018
+72o check:0.998 allin:0.002
+65o check:0.71 allin:0.29
+64o check:0.818 allin:0.182
+63o check:0.937 allin:0.063
+62o check:0.998 allin:0.002
+54o check:0.77 allin:0.23
+53o check:0.874 allin:0.126
+52o check:0.97 allin:0.03
+43o check:0.922 allin:0.078
+42o check:0.998 allin:0.002
+32o check:0.998 allin:0.002
+spot 2 BTN 4-5 BTN:limp BB:allin
+AA fold:0.036 call:0.964
+KK fold:0.036 call:0.964
+QQ fold:0.035 call:0.965
+JJ fold:0.034 call:0.966
+TT fold:0.034 call:0.966
+99 fold:0.034 call:0.966
+88 fold:0.036 call:0.964
+77 fold:0.041 call:0.959
+66 fold:0.046 call:0.954
+55 fold:0.058 call:0.942
+44 fold:0.106 call:0.894
+33 fold:0.343 call:0.657
+22 fold:0.5 call:0.5
+AKs fold:0.187 call:0.813
+AQs fold:0.183 call:0.817
+AJs fold:0.177 call:0.823
+ATs fold:0.168 call:0.832
+A9s fold:0.165 call:0.835
+A8s fold:0.166 call:0.834
+A7s fold:0.172 call:0.828
+A6s fold:0.189 call:0.811
+A5s fold:0.167 call:0.833
+A4s fold:0.166 call:0.834
+A3s fold:0.187 call:0.813
+A2s fold:0.218 call:0.782
+KQs fold:0.17 call:0.83
+KJs fold:0.166 call:0.834
+KTs fold:0.158 call:0.842
+K9s fold:0.157 call:0.843
+K8s fold:0.165 call:0.835
+K7s fold:0.169 call:0.831
+K6s fold:0.182 call:0.818
+K5s fold:0.183 call:0.817
+K4s fold:0.179 call:0.821
+K3s fold:0.208 call:0.792
+K2s fold:0.255 call:0.745
+QJs fold:0.151 call:0.849
+QTs fold:0.145 call:0.855
+Q9s fold:0.145 call:0.855
+Q8s fold:0.152 call:0.848
+Q7s fold:0.166 call:0.834
+Q6s fold:0.174 call:0.826
+Q5s fold:0.176 call:0.824
+Q4s fold:0.173 call:0.827
+Q3s fold:0.203 call:0.797
+Q2s fold:0.218 call:0.782
+JTs fold:0.133 call:0.867
+J9s fold:0.135 call:0.865
+J8s fold:0.14 call:0.86
+J7s fold:0.151 call:0.849
+J6s fold:0.174 call:0.826
+J5s fold:0.147 call:0.853
+J4s fold:0.121 call:0.879
+J3s fold:0.085 call:0.915
+J2s fold:0.063 call:0.937
+T9s fold:0.124 call:0.876
+T8s fold:0.131 call:0.869
+T7s fold:0.139 call:0.861
+T6s fold:0.115 call:0.885
+T5s fold:0.059 call:0.941
+T4s fold:0.044 call:0.956
+T3s fold:0.035 call:0.965
+T2s fold:0.03 call:0.97
+98s fold:0.136 call:0.864
+97s fold:0.115 call:0.885
+96s fold:0.066 call:0.934
+95s fold:0.04 call:0.96
+94s fold:0.03 call:0.97
+93s fold:0.031 call:0.969
+92s fold:0.042 call:0.958
+87s fold:0.087 call:0.913
+86s fold:0.048 call:0.952
+85s fold:0.032 call:0.968
+84s fold:0.033 call:0.967
+83s fold:0.218 call:0.782
+82s fold:0.295 call:0.705
+76s fold:0.043 call:0.957
+75s fold:0.031 call:0.969
+74s fold:0.035 call:0.965
+73s fold:0.236 call:0.764
+72s fold:0.694 call:0.306
+65s fold:0.033 call:0.967
+64s fold:0.038 call:0.962
+63s fold:0.191 call:0.809
+62s fold:0.81 call:0.19
+54s fold:0.039 call:0.961
+53s fold:0.054 call:0.946
+52s fold:0.699 call:0.301
+43s fold:0.217 call:0.783
+42s fold:0.971 call:0.029
+32s fold:0.974 call:0.026
+AKo fold:0.236 call:0.764
+AQo fold:0.229 call:0.771
+AJo fold:0.22 call:0.78
+ATo fold:0.203 call:0.797
+A9o fold:0.199 call:0.801
+A8o fold:0.199 call:0.801
+A7o fold:0.211 call:0.789
+A6o fold:0.246 call:0.754
+A5o fold:0.204 call:0.796
+A4o fold:0.201 call:0.799
+A3o fold:0.244 call:0.756
+A2o fold:0.316 call:0.684
+KQo fold:0.211 call:0.789
+KJo fold:0.204 call:0.796
+KTo fold:0.19 call:0.81
+K9o fold:0.188 call:0.812
+K8o fold:0.203 call:0.797
+K7o fold:0.212 call:0.788
+K6o fold:0.238 call:0.762
+K5o fold:0.243 call:0.757
+K4o fold:0.235 call:0.765
+K3o fold:0.309 call:0.691
+K2o fold:0.467 call:0.533
+QJo fold:0.18 call:0.82
+QTo fold:0.171 call:0.829
+Q9o fold:0.171 call:0.829
+Q8o fold:0.182 call:0.818
+Q7o fold:0.211 call:0.789
+Q6o fold:0.229 call:0.771
+Q5o fold:0.217 call:0.783
+Q4o fold:0.16 call:0.84
+Q3o fold:0.108 call:0.892
+Q2o fold:0.069 call:0.931
+JTo fold:0.152 call:0.848
+J9o fold:0.155 call:0.845
+J8o fold:0.165 call:0.835
+J7o fold:0.148 call:0.852
+J6o fold:0.088 call:0.912
+J5o fold:0.066 call:0.934
+J4o fold:0.043 call:0.957
+J3o fold:0.034 call:0.966
+J2o fold:0.029 call:0.971
+T9o fold:0.14 call:0.86
+T8o fold:0.123 call:0.877
+T7o fold:0.077 call:0.923
+T6o fold:0.042 call:0.958
+T5o fold:0.031 call:0.969
+T4o fold:0.037 call:0.963
+T3o fold:0.125 call:0.875
+T2o fold:0.16 call:0.84
+98o fold:0.084 call:0.916
+97o fold:0.043 call:0.957
+96o fold:0.031 call:0.969
+95o fold:0.091 call:0.909
+94o fold:0.351 call:0.649
+93o fold:0.451 call:0.549
+92o fold:0.621 call:0.379
+87o fold:0.036 call:0.964
+86o fold:0.032 call:0.968
+85o fold:0.201 call:0.799
+84o fold:0.52 call:0.48
+83o fold:0.982 call:0.018
+82o fold:0.983 call:0.017
+76o fold:0.034 call:0.966
+75o fold:0.229 call:0.771
+74o fold:0.649 call:0.351
+73o fold:0.981 call:0.019
+72o fold:0.983 call:0.017
+65o fold:0.204 call:0.796
+64o fold:0.706 call:0.294
+63o fold:0.98 call:0.02
+62o fold:0.982 call:0.018
+54o fold:0.633 call:0.367
+53o fold:0.977 call:0.023
+52o fold:0.98 call:0.02
+43o fold:0.979 call:0.021
+42o fold:0.981 call:0.019
+32o fold:0.98 call:0.02
+spot 2 BB 4-5 BTN:open:2.5bb
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ allin:1
+TT allin:1
+99 call:0.001 allin:0.999
+88 call:0.002 allin:0.998
+77 call:0.145 allin:0.855
+66 fold:0.001 call:0.284 allin:0.715
+55 fold:0.002 call:0.421 allin:0.577
+44 fold:0.004 call:0.583 allin:0.413
+33 fold:0.006 call:0.888 allin:0.106
+22 fold:0.005 call:0.978 allin:0.017
+AKs allin:1
+AQs call:0.001 allin:0.999
+AJs call:0.001 allin:0.999
+ATs call:0.001 allin:0.999
+A9s call:0.002 allin:0.998
+A8s call:0.053 allin:0.947
+A7s call:0.102 allin:0.898
+A6s call:0.139 allin:0.861
+A5s call:0.092 allin:0.908
+A4s call:0.152 allin:0.848
+A3s call:0.197 allin:0.803
+A2s call:0.237 allin:0.763
+KQs call:0.001 allin:0.999
+KJs call:0.001 allin:0.999
+KTs call:0.001 allin:0.999
+K9s call:0.003 allin:0.997
+K8s call:0.099 allin:0.901
+K7s call:0.111 allin:0.889
+K6s call:0.117 allin:0.883
+K5s call:0.13 allin:0.87
+K4s call:0.174 allin:0.826
+K3s call:0.212 allin:0.788
+K2s call:0.248 allin:0.752
+QJs call:0.001 allin:0.999
+QTs call:0.001 allin:0.999
+Q9s call:0.002 allin:0.998
+Q8s call:0.07 allin:0.93
+Q7s call:0.134 allin:0.866
+Q6s call:0.142 allin:0.858
+Q5s call:0.16 allin:0.84
+Q4s call:0.205 allin:0.795
+Q3s call:0.243 allin:0.757
+Q2s fold:0.001 call:0.28 allin:0.719
+JTs call:0.001 allin:0.999
+J9s call:0.003 allin:0.997
+J8s call:0.079 allin:0.921
+J7s call:0.147 allin:0.853
+J6s call:0.212 allin:0.788
+J5s fold:0.001 call:0.231 allin:0.768
+J4s fold:0.001 call:0.283 allin:0.716
+J3s fold:0.001 call:0.26 allin:0.739
+J2s fold:0.001 call:0.257 allin:0.742
+T9s call:0.093 allin:0.907
+T8s call:0.177 allin:0.823
+T7s call:0.255 allin:0.745
+T6s fold:0.001 call:0.337 allin:0.662
+T5s fold:0.002 call:0.36 allin:0.638
+T4s fold:0.013 call:0.379 allin:0.608
+T3s fold:0.012 call:0.464 allin:0.524
+T2s fold:0.015 call:0.528 allin:0.457
+98s fold:0.001 call:0.363 allin:0.636
+97s fold:0.002 call:0.474 allin:0.524
+96s fold:0.047 call:0.611 allin:0.342
+95s fold:0.265 call:0.724 allin:0.011
+94s fold:0.188 call:0.737 allin:0.075
+93s fold:0.168 call:0.824 allin:0.008
+92s fold:0.152 call:0.842 allin:0.006
+87s fold:0.002 call:0.767 allin:0.231
+86s fold:0.004 call:0.987 allin:0.009
+85s fold:0.003 call:0.994 allin:0.003
+84s fold:0.072 call:0.926 allin:0.002
+83s fold:0.14 call:0.858 allin:0.002
+82s fold:0.156 call:0.843 allin:0.001
+76s fold:0.001 call:0.997 allin:0.002
+75s fold:0.005 call:0.995
+74s fold:0.167 call:0.833
+73s fold:0.185 call:0.815
+72s fold:0.262 call:0.738
+65s fold:0.005 call:0.995
+64s fold:0.173 call:0.827
+63s fold:0.279 call:0.721
+62s fold:0.336 call:0.664
+54s fold:0.15 call:0.85
+53s fold:0.47 call:0.53
+52s fold:0.422 call:0.578
+43s fold:0.43 call:0.57
+42s fold:0.437 call:0.563
+32s fold:0.452 call:0.548
+AKo call:0.001 allin:0.999
+AQo call:0.001 allin:0.999
+AJo call:0.001 allin:0.999
+ATo call:0.002 allin:0.998
+A9o call:0.136 allin:0.864
+A8o call:0.211 allin:0.789
+A7o call:0.244 allin:0.756
+A6o call:0.271 allin:0.729
+A5o call:0.231 allin:0.769
+A4o call:0.281 allin:0.719
+A3o call:0.326 allin:0.674
+A2o fold:0.001 call:0.369 allin:0.63
+KQo call:0.001 allin:0.999
+KJo call:0.002 allin:0.998
+KTo call:0.002 allin:0.998
+K9o call:0.108 allin:0.892
+K8o call:0.189 allin:0.811
+K7o call:0.211 allin:0.789
+K6o call:0.23 allin:0.77
+K5o fold:0.001 call:0.246 allin:0.753
+K4o fold:0.001 call:0.294 allin:0.705
+K3o fold:0.001 call:0.342 allin:0.657
+K2o fold:0.001 call:0.395 allin:0.604
+QJo call:0.002 allin:0.998
+QTo call:0.002 allin:0.998
+Q9o call:0.086 allin:0.914
+Q8o call:0.177 allin:0.823
+Q7o fold:0.001 call:0.162 allin:0.837
+Q6o fold:0.001 call:0.156 allin:0.843
+Q5o fold:0.001 call:0.174 allin:0.825
+Q4o fold:0.001 call:0.274 allin:0.725
+Q3o fold:0.001 call:0.335 allin:0.664
+Q2o fold:0.001 call:0.381 allin:0.618
+JTo call:0.002 allin:0.998
+J9o call:0.09 allin:0.91
+J8o call:0.164 allin:0.836
+J7o fold:0.001 call:0.135 allin:0.864
+J6o fold:0.001 call:0.293 allin:0.706
+J5o fold:0.001 call:0.32 allin:0.679
+J4o fold:0.001 call:0.376 allin:0.623
+J3o fold:0.001 call:0.419 allin:0.58
+J2o fold:0.001 call:0.456 allin:0.543
+T9o call:0.184 allin:0.816
+T8o fold:0.001 call:0.275 allin:0.724
+T7o fold:0.001 call:0.216 allin:0.783
+T6o fold:0.001 call:0.379 allin:0.62
+T5o fold:0.03 call:0.469 allin:0.501
+T4o fold:0.057 call:0.504 allin:0.439
+T3o fold:0.076 call:0.539 allin:0.385
+T2o fold:0.091 call:0.576 allin:0.333
+98o fold:0.003 call:0.5 allin:0.497
+97o fold:0.099 call:0.428 allin:0.473
+96o fold:0.125 call:0.544 allin:0.331
+95o fold:0.194 call:0.609 allin:0.197
+94o fold:0.225 call:0.718 allin:0.057
+93o fold:0.223 call:0.771 allin:0.006
+92o fold:0.218 call:0.778 allin:0.004
+87o fold:0.108 call:0.883 allin:0.009
+86o fold:0.13 call:0.865 allin:0.005
+85o fold:0.193 call:0.803 allin:0.004
+84o fold:0.212 call:0.786 allin:0.002
+83o fold:0.26 call:0.739 allin:0.001
+82o fold:0.283 call:0.716 allin:0.001
+76o fold:0.006 call:0.993 allin:0.001
+75o fold:0.203 call:0.796 allin:0.001
+74o fold:0.255 call:0.744 allin:0.001
+73o fold:0.327 call:0.673
+72o fold:0.451 call:0.549
+65o fold:0.318 call:0.682
+64o fold:0.334 call:0.666
+63o fold:0.416 call:0.584
+62o fold:0.552 call:0.448
+54o fold:0.41 call:0.59
+53o fold:0.451 call:0.549
+52o fold:0.598 call:0.402
+43o fold:0.517 call:0.483
+42o fold:0.726 call:0.274
+32o fold:0.906 call:0.094
+spot 2 BTN 4-5 BTN:open:2.5bb BB:allin
+AA fold:0.012 call:0.988
+KK fold:0.011 call:0.989
+QQ fold:0.009 call:0.991
+JJ fold:0.007 call:0.993
+TT fold:0.006 call:0.994
+99 fold:0.007 call:0.993
+88 fold:0.01 call:0.99
+77 fold:0.013 call:0.987
+66 fold:0.017 call:0.983
+55 fold:0.027 call:0.973
+44 fold:0.36 call:0.64
+33 fold:0.368 call:0.632
+22 fold:0.233 call:0.767
+AKs fold:0.288 call:0.712
+AQs fold:0.292 call:0.708
+AJs fold:0.296 call:0.704
+ATs fold:0.3 call:0.7
+A9s fold:0.311 call:0.689
+A8s fold:0.316 call:0.684
+A7s fold:0.323 call:0.677
+A6s fold:0.332 call:0.668
+A5s fold:0.332 call:0.668
+A4s fold:0.339 call:0.661
+A3s fold:0.347 call:0.653
+A2s fold:0.356 call:0.644
+KQs fold:0.307 call:0.693
+KJs fold:0.312 call:0.688
+KTs fold:0.317 call:0.683
+K9s fold:0.331 call:0.669
+K8s fold:0.346 call:0.654
+K7s fold:0.354 call:0.646
+K6s fold:0.365 call:0.635
+K5s fold:0.376 call:0.624
+K4s fold:0.389 call:0.611
+K3s fold:0.402 call:0.598
+K2s fold:0.417 call:0.583
+QJs fold:0.329 call:0.671
+QTs fold:0.336 call:0.664
+Q9s fold:0.353 call:0.647
+Q8s fold:0.373 call:0.627
+Q7s fold:0.398 call:0.602
+Q6s fold:0.41 call:0.59
+Q5s fold:0.426 call:0.574
+Q4s fold:0.447 call:0.553
+Q3s fold:0.401 call:0.599
+Q2s fold:0.317 call:0.683
+JTs fold:0.355 call:0.645
+J9s fold:0.377 call:0.623
+J8s fold:0.403 call:0.597
+J7s fold:0.436 call:0.564
+J6s fold:0.323 call:0.677
+J5s fold:0.265 call:0.735
+J4s fold:0.131 call:0.869
+J3s fold:0.059 call:0.941
+J2s fold:0.048 call:0.952
+T9s fold:0.402 call:0.598
+T8s fold:0.415 call:0.585
+T7s fold:0.223 call:0.777
+T6s fold:0.087 call:0.913
+T5s fold:0.026 call:0.974
+T4s fold:0.017 call:0.983
+T3s fold:0.009 call:0.991
+T2s fold:0.008 call:0.992
+98s fold:0.155 call:0.845
+97s fold:0.058 call:0.942
+96s fold:0.033 call:0.967
+95s fold:0.016 call:0.984
+94s fold:0.007 call:0.993
+93s fold:0.012 call:0.988
+92s fold:0.027 call:0.973
+87s fold:0.042 call:0.958
+86s fold:0.028 call:0.972
+85s fold:0.02 call:0.98
+84s fold:0.025 call:0.975
+83s fold:0.036 call:0.964
+82s fold:0.039 call:0.961
+76s fold:0.031 call:0.969
+75s fold:0.025 call:0.975
+74s fold:0.033 call:0.967
+73s fold:0.041 call:0.959
+72s fold:0.056 call:0.944
+65s fold:0.029 call:0.971
+64s fold:0.038 call:0.962
+63s fold:0.046 call:0.954
+62s fold:0.06 call:0.94
+54s fold:0.039 call:0.961
+53s fold:0.049 call:0.951
+52s fold:0.059 call:0.941
+43s fold:0.056 call:0.944
+42s fold:0.071 call:0.929
+32s fold:0.081 call:0.919
+AKo fold:0.296 call:0.704
+AQo fold:0.301 call:0.699
+AJo fold:0.306 call:0.694
+ATo fold:0.311 call:0.689
+A9o fold:0.325 call:0.675
+A8o fold:0.332 call:0.668
+A7o fold:0.341 call:0.659
+A6o fold:0.353 call:0.647
+A5o fold:0.353 call:0.647
+A4o fold:0.364 call:0.636
+A3o fold:0.375 call:0.625
+A2o fold:0.388 call:0.612
+KQo fold:0.32 call:0.68
+KJo fold:0.326 call:0.674
+KTo fold:0.333 call:0.667
+K9o fold:0.351 call:0.649
+K8o fold:0.373 call:0.627
+K7o fold:0.384 call:0.616
+K6o fold:0.399 call:0.601
+K5o fold:0.415 call:0.585
+K4o fold:0.436 call:0.564
+K3o fold:0.457 call:0.543
+K2o fold:0.4 call:0.6
+QJo fold:0.348 call:0.652
+QTo fold:0.357 call:0.643
+Q9o fold:0.382 call:0.618
+Q8o fold:0.41 call:0.59
+Q7o fold:0.449 call:0.551
+Q6o fold:0.468 call:0.532
+Q5o fold:0.413 call:0.587
+Q4o fold:0.301 call:0.699
+Q3o fold:0.137 call:0.863
+Q2o fold:0.108 call:0.892
+JTo fold:0.383 call:0.617
+J9o fold:0.416 call:0.584
+J8o fold:0.456 call:0.544
+J7o fold:0.289 call:0.711
+J6o fold:0.125 call:0.875
+J5o fold:0.073 call:0.927
+J4o fold:0.035 call:0.965
+J3o fold:0.018 call:0.982
+J2o fold:0.017 call:0.983
+T9o fold:0.395 call:0.605
+T8o fold:0.169 call:0.831
+T7o fold:0.059 call:0.941
+T6o fold:0.032 call:0.968
+T5o fold:0.006 call:0.994
+T4o fold:0.012 call:0.988
+T3o fold:0.029 call:0.971
+T2o fold:0.036 call:0.964
+98o fold:0.044 call:0.956
+97o fold:0.025 call:0.975
+96o fold:0.012 call:0.988
+95o fold:0.027 call:0.973
+94o fold:0.04 call:0.96
+93o fold:0.043 call:0.957
+92o fold:0.053 call:0.947
+87o fold:0.022 call:0.978
+86o fold:0.022 call:0.978
+85o fold:0.033 call:0.967
+84o fold:0.047 call:0.953
+83o fold:0.07 call:0.93
+82o fold:0.077 call:0.923
+76o fold:0.03 call:0.97
+75o fold:0.039 call:0.961
+74o fold:0.054 call:0.946
+73o fold:0.076 call:0.924
+72o fold:0.091 call:0.909
+65o fold:0.043 call:0.957
+64o fold:0.057 call:0.943
+63o fold:0.081 call:0.919
+62o fold:0.092 call:0.908
+54o fold:0.057 call:0.943
+53o fold:0.078 call:0.922
+52o fold:0.091 call:0.909
+43o fold:0.088 call:0.912
+42o fold:0.097 call:0.903
+32o fold:0.108 call:0.892
+spot 2 BB 4-5 BTN:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 call:1
+88 call:1
+77 call:1
+66 call:1
+55 call:1
+44 call:1
+33 call:1
+22 call:1
+AKs call:1
+AQs call:1
+AJs call:1
+ATs call:1
+A9s call:1
+A8s call:1
+A7s call:1
+A6s call:1
+A5s call:1
+A4s call:1
+A3s call:1
+A2s call:1
+KQs call:1
+KJs call:1
+KTs call:1
+K9s call:1
+K8s call:1
+K7s call:1
+K6s call:1
+K5s call:1
+K4s call:1
+K3s call:1
+K2s call:1
+QJs call:1
+QTs call:1
+Q9s call:1
+Q8s call:1
+Q7s call:1
+Q6s call:1
+Q5s call:1
+Q4s call:1
+Q3s call:1
+Q2s call:1
+JTs call:1
+J9s call:1
+J8s call:1
+J7s call:1
+J6s call:1
+J5s call:1
+J4s call:1
+J3s call:1
+J2s call:1
+T9s call:1
+T8s call:1
+T7s call:1
+T6s call:1
+T5s call:1
+T4s call:1
+T3s call:1
+T2s call:1
+98s call:1
+97s call:1
+96s call:1
+95s call:1
+94s call:1
+93s call:1
+92s fold:0.929 call:0.071
+87s call:1
+86s call:1
+85s call:1
+84s call:1
+83s fold:0.993 call:0.007
+82s fold:0.997 call:0.003
+76s call:1
+75s call:1
+74s call:1
+73s fold:0.994 call:0.006
+72s fold:0.999 call:0.001
+65s call:1
+64s call:1
+63s fold:0.987 call:0.013
+62s fold:0.999 call:0.001
+54s call:1
+53s call:1
+52s fold:0.999 call:0.001
+43s fold:0.987 call:0.013
+42s fold:1
+32s fold:1
+AKo call:1
+AQo call:1
+AJo call:1
+ATo call:1
+A9o call:1
+A8o call:1
+A7o call:1
+A6o call:1
+A5o call:1
+A4o call:1
+A3o call:1
+A2o call:1
+KQo call:1
+KJo call:1
+KTo call:1
+K9o call:1
+K8o call:1
+K7o call:1
+K6o call:1
+K5o call:1
+K4o call:1
+K3o call:1
+K2o call:1
+QJo call:1
+QTo call:1
+Q9o call:1
+Q8o call:1
+Q7o call:1
+Q6o call:1
+Q5o call:1
+Q4o call:1
+Q3o call:1
+Q2o call:1
+JTo call:1
+J9o call:1
+J8o call:1
+J7o call:1
+J6o call:1
+J5o call:1
+J4o call:1
+J3o call:1
+J2o call:1
+T9o call:1
+T8o call:1
+T7o call:1
+T6o call:1
+T5o fold:0.045 call:0.955
+T4o fold:0.951 call:0.049
+T3o fold:0.991 call:0.009
+T2o fold:0.997 call:0.003
+98o call:1
+97o call:1
+96o call:1
+95o fold:0.984 call:0.016
+94o fold:0.998 call:0.002
+93o fold:0.999 call:0.001
+92o fold:0.999 call:0.001
+87o call:1
+86o call:1
+85o fold:0.993 call:0.007
+84o fold:0.999 call:0.001
+83o fold:0.999 call:0.001
+82o fold:1
+76o call:1
+75o fold:0.994 call:0.006
+74o fold:0.999 call:0.001
+73o fold:1
+72o fold:1
+65o fold:0.991 call:0.009
+64o fold:0.999 call:0.001
+63o fold:1
+62o fold:1
+54o fold:0.999 call:0.001
+53o fold:1
+52o fold:1
+43o fold:1
+42o fold:1
+32o fold:1
+
+# --- 5 big blinds (bucket 5-6), exploitability 0.351 mbb per hand ---
+spot 2 BTN 5-6 -
+AA call:0.003 raise:2.5bb:0.005 allin:0.992
+KK call:0.003 raise:2.5bb:0.006 allin:0.991
+QQ call:0.003 raise:2.5bb:0.008 allin:0.989
+JJ call:0.003 raise:2.5bb:0.009 allin:0.988
+TT call:0.003 raise:2.5bb:0.008 allin:0.989
+99 call:0.003 raise:2.5bb:0.007 allin:0.99
+88 call:0.002 raise:2.5bb:0.006 allin:0.992
+77 call:0.002 raise:2.5bb:0.005 allin:0.993
+66 call:0.001 raise:2.5bb:0.003 allin:0.996
+55 call:0.001 raise:2.5bb:0.001 allin:0.998
+44 allin:1
+33 allin:1
+22 allin:1
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs allin:1
+A9s allin:1
+A8s allin:1
+A7s allin:1
+A6s allin:1
+A5s allin:1
+A4s allin:1
+A3s allin:1
+A2s allin:1
+KQs allin:1
+KJs allin:1
+KTs allin:1
+K9s allin:1
+K8s allin:1
+K7s allin:1
+K6s allin:1
+K5s allin:1
+K4s allin:1
+K3s allin:1
+K2s allin:1
+QJs allin:1
+QTs allin:1
+Q9s allin:1
+Q8s allin:1
+Q7s allin:1
+Q6s allin:1
+Q5s allin:1
+Q4s allin:1
+Q3s allin:1
+Q2s allin:1
+JTs raise:2.5bb:0.001 allin:0.999
+J9s allin:1
+J8s allin:1
+J7s allin:1
+J6s raise:2.5bb:0.001 allin:0.999
+J5s call:0.001 raise:2.5bb:0.002 allin:0.997
+J4s call:0.001 raise:2.5bb:0.003 allin:0.996
+J3s call:0.001 raise:2.5bb:0.002 allin:0.997
+J2s call:0.001 raise:2.5bb:0.002 allin:0.997
+T9s allin:1
+T8s allin:1
+T7s raise:2.5bb:0.001 allin:0.999
+T6s call:0.001 raise:2.5bb:0.002 allin:0.997
+T5s call:0.001 raise:2.5bb:0.003 allin:0.996
+T4s call:0.001 raise:2.5bb:0.004 allin:0.995
+T3s fold:0.001 call:0.001 raise:2.5bb:0.003 allin:0.995
+T2s fold:0.01 call:0.001 raise:2.5bb:0.001 allin:0.988
+98s allin:1
+97s call:0.001 raise:2.5bb:0.001 allin:0.998
+96s call:0.001 raise:2.5bb:0.001 allin:0.998
+95s call:0.001 raise:2.5bb:0.001 allin:0.998
+94s fold:0.087 call:0.001 raise:2.5bb:0.001 allin:0.911
+93s fold:0.575 call:0.001 raise:2.5bb:0.001 allin:0.423
+92s fold:0.992 call:0.001 raise:2.5bb:0.001 allin:0.006
+87s call:0.001 raise:2.5bb:0.001 allin:0.998
+86s call:0.001 raise:2.5bb:0.001 allin:0.998
+85s fold:0.002 call:0.001 raise:2.5bb:0.001 allin:0.996
+84s fold:0.063 call:0.001 raise:2.5bb:0.001 allin:0.935
+83s fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+82s fold:0.997 call:0.001 allin:0.002
+76s call:0.001 raise:2.5bb:0.001 allin:0.998
+75s fold:0.002 call:0.001 raise:2.5bb:0.001 allin:0.996
+74s fold:0.033 call:0.001 raise:2.5bb:0.001 allin:0.965
+73s fold:0.996 call:0.001 allin:0.003
+72s fold:0.997 call:0.002 allin:0.001
+65s fold:0.001 call:0.001 raise:2.5bb:0.001 allin:0.997
+64s fold:0.015 raise:2.5bb:0.001 allin:0.984
+63s fold:0.702 call:0.001 allin:0.297
+62s fold:0.998 call:0.001 allin:0.001
+54s fold:0.004 allin:0.996
+53s fold:0.057 call:0.001 allin:0.942
+52s fold:0.997 call:0.001 allin:0.002
+43s fold:0.495 call:0.001 allin:0.504
+42s fold:0.998 call:0.001 allin:0.001
+32s fold:0.998 call:0.001 allin:0.001
+AKo allin:1
+AQo allin:1
+AJo allin:1
+ATo allin:1
+A9o allin:1
+A8o allin:1
+A7o allin:1
+A6o allin:1
+A5o allin:1
+A4o allin:1
+A3o allin:1
+A2o allin:1
+KQo allin:1
+KJo allin:1
+KTo allin:1
+K9o allin:1
+K8o allin:1
+K7o allin:1
+K6o allin:1
+K5o allin:1
+K4o allin:1
+K3o allin:1
+K2o allin:1
+QJo allin:1
+QTo allin:1
+Q9o allin:1
+Q8o allin:1
+Q7o allin:1
+Q6o allin:1
+Q5o allin:1
+Q4o raise:2.5bb:0.001 allin:0.999
+Q3o call:0.001 raise:2.5bb:0.001 allin:0.998
+Q2o call:0.001 raise:2.5bb:0.001 allin:0.998
+JTo allin:1
+J9o allin:1
+J8o allin:1
+J7o call:0.001 allin:0.999
+J6o call:0.001 raise:2.5bb:0.003 allin:0.996
+J5o call:0.001 raise:2.5bb:0.007 allin:0.992
+J4o fold:0.001 call:0.001 raise:2.5bb:0.01 allin:0.988
+J3o fold:0.127 call:0.002 raise:2.5bb:0.004 allin:0.867
+J2o fold:0.977 call:0.002 raise:2.5bb:0.001 allin:0.02
+T9o allin:1
+T8o call:0.001 raise:2.5bb:0.001 allin:0.998
+T7o call:0.001 raise:2.5bb:0.002 allin:0.997
+T6o fold:0.002 call:0.001 raise:2.5bb:0.009 allin:0.988
+T5o fold:0.99 call:0.003 raise:2.5bb:0.001 allin:0.006
+T4o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+T3o fold:0.996 call:0.001 raise:2.5bb:0.001 allin:0.002
+T2o fold:0.997 call:0.001 raise:2.5bb:0.001 allin:0.001
+98o call:0.001 raise:2.5bb:0.001 allin:0.998
+97o call:0.001 raise:2.5bb:0.001 allin:0.998
+96o fold:0.262 call:0.001 raise:2.5bb:0.001 allin:0.736
+95o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+94o fold:0.998 call:0.001 allin:0.001
+93o fold:0.996 call:0.003 allin:0.001
+92o fold:0.996 call:0.003 allin:0.001
+87o fold:0.002 call:0.001 raise:2.5bb:0.001 allin:0.996
+86o fold:0.095 call:0.001 raise:2.5bb:0.001 allin:0.903
+85o fold:0.995 call:0.001 raise:2.5bb:0.001 allin:0.003
+84o fold:0.997 call:0.002 allin:0.001
+83o fold:0.996 call:0.003 allin:0.001
+82o fold:0.997 call:0.002 allin:0.001
+76o fold:0.049 call:0.001 raise:2.5bb:0.001 allin:0.949
+75o fold:0.996 call:0.001 allin:0.003
+74o fold:0.997 call:0.002 allin:0.001
+73o fold:0.997 call:0.002 allin:0.001
+72o fold:0.998 call:0.002
+65o fold:0.966 call:0.001 allin:0.033
+64o fold:0.997 call:0.002 allin:0.001
+63o fold:0.997 call:0.002 allin:0.001
+62o fold:0.998 call:0.002
+54o fold:0.997 call:0.001 allin:0.002
+53o fold:0.997 call:0.002 allin:0.001
+52o fold:0.999 call:0.001
+43o fold:0.998 call:0.001 allin:0.001
+42o fold:0.999 call:0.001
+32o fold:0.999 call:0.001
+spot 2 BB 5-6 BTN:limp
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ check:0.007 allin:0.993
+TT check:0.04 allin:0.96
+99 check:0.096 allin:0.904
+88 check:0.152 allin:0.848
+77 check:0.198 allin:0.802
+66 check:0.239 allin:0.761
+55 check:0.275 allin:0.725
+44 check:0.302 allin:0.698
+33 check:0.329 allin:0.671
+22 check:0.327 allin:0.673
+AKs check:0.001 allin:0.999
+AQs check:0.011 allin:0.989
+AJs check:0.029 allin:0.971
+ATs check:0.042 allin:0.958
+A9s check:0.069 allin:0.931
+A8s check:0.08 allin:0.92
+A7s check:0.083 allin:0.917
+A6s check:0.09 allin:0.91
+A5s check:0.09 allin:0.91
+A4s check:0.091 allin:0.909
+A3s check:0.105 allin:0.895
+A2s check:0.108 allin:0.892
+KQs check:0.024 allin:0.976
+KJs check:0.041 allin:0.959
+KTs check:0.058 allin:0.942
+K9s check:0.085 allin:0.915
+K8s check:0.105 allin:0.895
+K7s check:0.106 allin:0.894
+K6s check:0.111 allin:0.889
+K5s check:0.123 allin:0.877
+K4s check:0.126 allin:0.874
+K3s check:0.141 allin:0.859
+K2s check:0.144 allin:0.856
+QJs check:0.052 allin:0.948
+QTs check:0.069 allin:0.931
+Q9s check:0.095 allin:0.905
+Q8s check:0.114 allin:0.886
+Q7s check:0.127 allin:0.873
+Q6s check:0.131 allin:0.869
+Q5s check:0.145 allin:0.855
+Q4s check:0.151 allin:0.849
+Q3s check:0.167 allin:0.833
+Q2s check:0.171 allin:0.829
+JTs check:0.087 allin:0.913
+J9s check:0.114 allin:0.886
+J8s check:0.134 allin:0.866
+J7s check:0.151 allin:0.849
+J6s check:0.168 allin:0.832
+J5s check:0.182 allin:0.818
+J4s check:0.213 allin:0.787
+J3s check:0.29 allin:0.71
+J2s check:0.316 allin:0.684
+T9s check:0.136 allin:0.864
+T8s check:0.162 allin:0.838
+T7s check:0.179 allin:0.821
+T6s check:0.35 allin:0.65
+T5s check:0.506 allin:0.494
+T4s check:0.586 allin:0.414
+T3s check:0.642 allin:0.358
+T2s check:0.656 allin:0.344
+98s check:0.222 allin:0.778
+97s check:0.434 allin:0.566
+96s check:0.598 allin:0.402
+95s check:0.728 allin:0.272
+94s check:0.867 allin:0.133
+93s check:0.905 allin:0.095
+92s check:0.906 allin:0.094
+87s check:0.533 allin:0.467
+86s check:0.68 allin:0.32
+85s check:0.8 allin:0.2
+84s check:0.921 allin:0.079
+83s check:0.949 allin:0.051
+82s check:0.95 allin:0.05
+76s check:0.681 allin:0.319
+75s check:0.782 allin:0.218
+74s check:0.881 allin:0.119
+73s check:0.925 allin:0.075
+72s check:0.912 allin:0.088
+65s check:0.728 allin:0.272
+64s check:0.812 allin:0.188
+63s check:0.889 allin:0.111
+62s check:0.844 allin:0.156
+54s check:0.737 allin:0.263
+53s check:0.813 allin:0.187
+52s check:0.862 allin:0.138
+43s check:0.845 allin:0.155
+42s check:0.8 allin:0.2
+32s check:0.822 allin:0.178
+AKo check:0.013 allin:0.987
+AQo check:0.027 allin:0.973
+AJo check:0.049 allin:0.951
+ATo check:0.068 allin:0.932
+A9o check:0.098 allin:0.902
+A8o check:0.111 allin:0.889
+A7o check:0.115 allin:0.885
+A6o check:0.123 allin:0.877
+A5o check:0.124 allin:0.876
+A4o check:0.128 allin:0.872
+A3o check:0.145 allin:0.855
+A2o check:0.149 allin:0.851
+KQo check:0.042 allin:0.958
+KJo check:0.065 allin:0.935
+KTo check:0.084 allin:0.916
+K9o check:0.114 allin:0.886
+K8o check:0.137 allin:0.863
+K7o check:0.139 allin:0.861
+K6o check:0.144 allin:0.856
+K5o check:0.158 allin:0.842
+K4o check:0.164 allin:0.836
+K3o check:0.182 allin:0.818
+K2o check:0.188 allin:0.812
+QJo check:0.076 allin:0.924
+QTo check:0.094 allin:0.906
+Q9o check:0.122 allin:0.878
+Q8o check:0.145 allin:0.855
+Q7o check:0.16 allin:0.84
+Q6o check:0.165 allin:0.835
+Q5o check:0.18 allin:0.82
+Q4o check:0.185 allin:0.815
+Q3o check:0.201 allin:0.799
+Q2o check:0.204 allin:0.796
+JTo check:0.114 allin:0.886
+J9o check:0.143 allin:0.857
+J8o check:0.167 allin:0.833
+J7o check:0.181 allin:0.819
+J6o check:0.272 allin:0.728
+J5o check:0.362 allin:0.638
+J4o check:0.461 allin:0.539
+J3o check:0.522 allin:0.478
+J2o check:0.544 allin:0.456
+T9o check:0.168 allin:0.832
+T8o check:0.213 allin:0.787
+T7o check:0.404 allin:0.596
+T6o check:0.562 allin:0.438
+T5o check:0.694 allin:0.306
+T4o check:0.777 allin:0.223
+T3o check:0.836 allin:0.164
+T2o check:0.846 allin:0.154
+98o check:0.493 allin:0.507
+97o check:0.656 allin:0.344
+96o check:0.802 allin:0.198
+95o check:0.929 allin:0.071
+94o check:0.952 allin:0.048
+93o check:0.954 allin:0.046
+92o check:0.955 allin:0.045
+87o check:0.755 allin:0.245
+86o check:0.892 allin:0.108
+85o check:0.952 allin:0.048
+84o check:0.954 allin:0.046
+83o check:0.955 allin:0.045
+82o check:0.955 allin:0.045
+76o check:0.894 allin:0.106
+75o check:0.952 allin:0.048
+74o check:0.953 allin:0.047
+73o check:0.957 allin:0.043
+72o check:0.958 allin:0.042
+65o check:0.923 allin:0.077
+64o check:0.898 allin:0.102
+63o check:0.956 allin:0.044
+62o check:0.959 allin:0.041
+54o check:0.832 allin:0.168
+53o check:0.884 allin:0.116
+52o check:0.919 allin:0.081
+43o check:0.904 allin:0.096
+42o check:0.938 allin:0.062
+32o check:0.959 allin:0.041
+spot 2 BTN 5-6 BTN:limp BB:allin
+AA fold:0.008 call:0.992
+KK fold:0.008 call:0.992
+QQ fold:0.008 call:0.992
+JJ fold:0.008 call:0.992
+TT fold:0.009 call:0.991
+99 fold:0.009 call:0.991
+88 fold:0.011 call:0.989
+77 fold:0.013 call:0.987
+66 fold:0.019 call:0.981
+55 fold:0.04 call:0.96
+44 fold:0.095 call:0.905
+33 fold:0.431 call:0.569
+22 fold:0.5 call:0.5
+AKs fold:0.101 call:0.899
+AQs fold:0.097 call:0.903
+AJs fold:0.084 call:0.916
+ATs fold:0.077 call:0.923
+A9s fold:0.086 call:0.914
+A8s fold:0.091 call:0.909
+A7s fold:0.097 call:0.903
+A6s fold:0.1 call:0.9
+A5s fold:0.086 call:0.914
+A4s fold:0.1 call:0.9
+A3s fold:0.111 call:0.889
+A2s fold:0.132 call:0.868
+KQs fold:0.083 call:0.917
+KJs fold:0.075 call:0.925
+KTs fold:0.07 call:0.93
+K9s fold:0.077 call:0.923
+K8s fold:0.092 call:0.908
+K7s fold:0.093 call:0.907
+K6s fold:0.094 call:0.906
+K5s fold:0.095 call:0.905
+K4s fold:0.103 call:0.897
+K3s fold:0.117 call:0.883
+K2s fold:0.146 call:0.854
+QJs fold:0.063 call:0.937
+QTs fold:0.061 call:0.939
+Q9s fold:0.066 call:0.934
+Q8s fold:0.075 call:0.925
+Q7s fold:0.089 call:0.911
+Q6s fold:0.088 call:0.912
+Q5s fold:0.09 call:0.91
+Q4s fold:0.097 call:0.903
+Q3s fold:0.109 call:0.891
+Q2s fold:0.122 call:0.878
+JTs fold:0.05 call:0.95
+J9s fold:0.055 call:0.945
+J8s fold:0.061 call:0.939
+J7s fold:0.073 call:0.927
+J6s fold:0.076 call:0.924
+J5s fold:0.054 call:0.946
+J4s fold:0.046 call:0.954
+J3s fold:0.043 call:0.957
+J2s fold:0.073 call:0.927
+T9s fold:0.056 call:0.944
+T8s fold:0.066 call:0.934
+T7s fold:0.059 call:0.941
+T6s fold:0.041 call:0.959
+T5s fold:0.12 call:0.88
+T4s fold:0.17 call:0.83
+T3s fold:0.228 call:0.772
+T2s fold:0.272 call:0.728
+98s fold:0.079 call:0.921
+97s fold:0.047 call:0.953
+96s fold:0.039 call:0.961
+95s fold:0.181 call:0.819
+94s fold:0.283 call:0.717
+93s fold:0.243 call:0.757
+92s fold:0.37 call:0.63
+87s fold:0.052 call:0.948
+86s fold:0.044 call:0.956
+85s fold:0.153 call:0.847
+84s fold:0.286 call:0.714
+83s fold:0.753 call:0.247
+82s fold:0.885 call:0.115
+76s fold:0.053 call:0.947
+75s fold:0.105 call:0.895
+74s fold:0.383 call:0.617
+73s fold:0.965 call:0.035
+72s fold:0.985 call:0.015
+65s fold:0.082 call:0.918
+64s fold:0.444 call:0.556
+63s fold:0.974 call:0.026
+62s fold:0.982 call:0.018
+54s fold:0.301 call:0.699
+53s fold:0.964 call:0.036
+52s fold:0.977 call:0.023
+43s fold:0.97 call:0.03
+42s fold:0.979 call:0.021
+32s fold:0.982 call:0.018
+AKo fold:0.12 call:0.88
+AQo fold:0.116 call:0.884
+AJo fold:0.109 call:0.891
+ATo fold:0.103 call:0.897
+A9o fold:0.108 call:0.892
+A8o fold:0.11 call:0.89
+A7o fold:0.114 call:0.886
+A6o fold:0.12 call:0.88
+A5o fold:0.109 call:0.891
+A4o fold:0.12 call:0.88
+A3o fold:0.144 call:0.856
+A2o fold:0.201 call:0.799
+KQo fold:0.105 call:0.895
+KJo fold:0.1 call:0.9
+KTo fold:0.096 call:0.904
+K9o fold:0.1 call:0.9
+K8o fold:0.108 call:0.892
+K7o fold:0.11 call:0.89
+K6o fold:0.112 call:0.888
+K5o fold:0.115 call:0.885
+K4o fold:0.131 call:0.869
+K3o fold:0.169 call:0.831
+K2o fold:0.288 call:0.712
+QJo fold:0.088 call:0.912
+QTo fold:0.081 call:0.919
+Q9o fold:0.09 call:0.91
+Q8o fold:0.095 call:0.905
+Q7o fold:0.105 call:0.895
+Q6o fold:0.105 call:0.895
+Q5o fold:0.098 call:0.902
+Q4o fold:0.073 call:0.927
+Q3o fold:0.062 call:0.938
+Q2o fold:0.062 call:0.938
+JTo fold:0.062 call:0.938
+J9o fold:0.07 call:0.93
+J8o fold:0.085 call:0.915
+J7o fold:0.058 call:0.942
+J6o fold:0.097 call:0.903
+J5o fold:0.152 call:0.848
+J4o fold:0.246 call:0.754
+J3o fold:0.49 call:0.51
+J2o fold:0.635 call:0.365
+T9o fold:0.074 call:0.926
+T8o fold:0.048 call:0.952
+T7o fold:0.094 call:0.906
+T6o fold:0.325 call:0.675
+T5o fold:0.74 call:0.26
+T4o fold:0.339 call:0.661
+T3o fold:0.335 call:0.665
+T2o fold:0.718 call:0.282
+98o fold:0.042 call:0.958
+97o fold:0.188 call:0.812
+96o fold:0.409 call:0.591
+95o fold:0.383 call:0.617
+94o fold:0.873 call:0.127
+93o fold:0.987 call:0.013
+92o fold:0.991 call:0.009
+87o fold:0.192 call:0.808
+86o fold:0.243 call:0.757
+85o fold:0.705 call:0.295
+84o fold:0.989 call:0.011
+83o fold:0.99 call:0.01
+82o fold:0.99 call:0.01
+76o fold:0.311 call:0.689
+75o fold:0.803 call:0.197
+74o fold:0.987 call:0.013
+73o fold:0.989 call:0.011
+72o fold:0.987 call:0.013
+65o fold:0.977 call:0.023
+64o fold:0.984 call:0.016
+63o fold:0.987 call:0.013
+62o fold:0.984 call:0.016
+54o fold:0.979 call:0.021
+53o fold:0.984 call:0.016
+52o fold:0.983 call:0.017
+43o fold:0.983 call:0.017
+42o fold:0.98 call:0.02
+32o fold:0.977 call:0.023
+spot 2 BB 5-6 BTN:open:2.5bb
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ allin:1
+TT allin:1
+99 allin:1
+88 call:0.002 allin:0.998
+77 call:0.148 allin:0.852
+66 fold:0.001 call:0.483 allin:0.516
+55 fold:0.003 call:0.717 allin:0.28
+44 fold:0.004 call:0.899 allin:0.097
+33 fold:0.004 call:0.943 allin:0.053
+22 fold:0.002 call:0.945 allin:0.053
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs call:0.001 allin:0.999
+A9s call:0.003 allin:0.997
+A8s call:0.005 allin:0.995
+A7s call:0.006 allin:0.994
+A6s call:0.008 allin:0.992
+A5s call:0.008 allin:0.992
+A4s call:0.07 allin:0.93
+A3s call:0.209 allin:0.791
+A2s call:0.294 allin:0.706
+KQs allin:1
+KJs call:0.001 allin:0.999
+KTs call:0.001 allin:0.999
+K9s call:0.003 allin:0.997
+K8s call:0.005 allin:0.995
+K7s call:0.032 allin:0.968
+K6s call:0.057 allin:0.943
+K5s call:0.15 allin:0.85
+K4s call:0.194 allin:0.806
+K3s call:0.282 allin:0.718
+K2s call:0.35 allin:0.65
+QJs call:0.001 allin:0.999
+QTs call:0.001 allin:0.999
+Q9s call:0.002 allin:0.998
+Q8s call:0.005 allin:0.995
+Q7s call:0.131 allin:0.869
+Q6s call:0.142 allin:0.858
+Q5s call:0.228 allin:0.772
+Q4s call:0.244 allin:0.756
+Q3s call:0.29 allin:0.71
+Q2s fold:0.001 call:0.323 allin:0.676
+JTs call:0.002 allin:0.998
+J9s call:0.004 allin:0.996
+J8s call:0.141 allin:0.859
+J7s call:0.284 allin:0.716
+J6s fold:0.001 call:0.33 allin:0.669
+J5s fold:0.002 call:0.415 allin:0.583
+J4s fold:0.003 call:0.485 allin:0.512
+J3s fold:0.003 call:0.55 allin:0.447
+J2s fold:0.002 call:0.61 allin:0.388
+T9s call:0.395 allin:0.605
+T8s fold:0.001 call:0.515 allin:0.484
+T7s fold:0.002 call:0.699 allin:0.299
+T6s fold:0.188 call:0.639 allin:0.173
+T5s fold:0.24 call:0.752 allin:0.008
+T4s fold:0.25 call:0.744 allin:0.006
+T3s fold:0.195 call:0.8 allin:0.005
+T2s fold:0.134 call:0.862 allin:0.004
+98s fold:0.002 call:0.945 allin:0.053
+97s fold:0.004 call:0.989 allin:0.007
+96s fold:0.077 call:0.918 allin:0.005
+95s fold:0.023 call:0.974 allin:0.003
+94s fold:0.149 call:0.849 allin:0.002
+93s fold:0.054 call:0.944 allin:0.002
+92s fold:0.004 call:0.995 allin:0.001
+87s fold:0.002 call:0.994 allin:0.004
+86s call:0.998 allin:0.002
+85s fold:0.001 call:0.998 allin:0.001
+84s fold:0.004 call:0.995 allin:0.001
+83s fold:0.138 call:0.862
+82s fold:0.061 call:0.939
+76s fold:0.001 call:0.999
+75s fold:0.002 call:0.998
+74s fold:0.006 call:0.994
+73s fold:0.157 call:0.843
+72s fold:0.299 call:0.701
+65s fold:0.008 call:0.992
+64s fold:0.193 call:0.807
+63s fold:0.319 call:0.681
+62s fold:0.436 call:0.564
+54s fold:0.009 call:0.991
+53s fold:0.011 call:0.989
+52s fold:0.264 call:0.736
+43s fold:0.335 call:0.665
+42s fold:0.473 call:0.527
+32s fold:0.485 call:0.515
+AKo call:0.001 allin:0.999
+AQo call:0.001 allin:0.999
+AJo call:0.001 allin:0.999
+ATo call:0.003 allin:0.997
+A9o call:0.16 allin:0.84
+A8o call:0.23 allin:0.77
+A7o call:0.27 allin:0.73
+A6o call:0.28 allin:0.72
+A5o call:0.288 allin:0.712
+A4o call:0.317 allin:0.683
+A3o call:0.395 allin:0.605
+A2o call:0.459 allin:0.541
+KQo call:0.001 allin:0.999
+KJo call:0.001 allin:0.999
+KTo call:0.003 allin:0.997
+K9o call:0.083 allin:0.917
+K8o call:0.234 allin:0.766
+K7o call:0.259 allin:0.741
+K6o call:0.277 allin:0.723
+K5o fold:0.001 call:0.353 allin:0.646
+K4o fold:0.001 call:0.34 allin:0.659
+K3o fold:0.001 call:0.382 allin:0.617
+K2o fold:0.001 call:0.44 allin:0.559
+QJo call:0.001 allin:0.999
+QTo call:0.002 allin:0.998
+Q9o call:0.061 allin:0.939
+Q8o call:0.168 allin:0.832
+Q7o call:0.219 allin:0.781
+Q6o fold:0.001 call:0.244 allin:0.755
+Q5o fold:0.001 call:0.323 allin:0.676
+Q4o fold:0.001 call:0.38 allin:0.619
+Q3o fold:0.001 call:0.447 allin:0.552
+Q2o fold:0.001 call:0.506 allin:0.493
+JTo call:0.004 allin:0.996
+J9o call:0.152 allin:0.848
+J8o fold:0.001 call:0.212 allin:0.787
+J7o fold:0.001 call:0.328 allin:0.671
+J6o fold:0.002 call:0.456 allin:0.542
+J5o fold:0.003 call:0.549 allin:0.448
+J4o fold:0.043 call:0.614 allin:0.343
+J3o fold:0.063 call:0.673 allin:0.264
+J2o fold:0.063 call:0.758 allin:0.179
+T9o fold:0.001 call:0.506 allin:0.493
+T8o fold:0.007 call:0.493 allin:0.5
+T7o fold:0.096 call:0.587 allin:0.317
+T6o fold:0.259 call:0.717 allin:0.024
+T5o fold:0.295 call:0.7 allin:0.005
+T4o fold:0.31 call:0.686 allin:0.004
+T3o fold:0.282 call:0.715 allin:0.003
+T2o fold:0.25 call:0.747 allin:0.003
+98o fold:0.12 call:0.871 allin:0.009
+97o fold:0.129 call:0.866 allin:0.005
+96o fold:0.23 call:0.767 allin:0.003
+95o fold:0.244 call:0.754 allin:0.002
+94o fold:0.337 call:0.662 allin:0.001
+93o fold:0.304 call:0.695 allin:0.001
+92o fold:0.298 call:0.701 allin:0.001
+87o fold:0.003 call:0.995 allin:0.002
+86o fold:0.067 call:0.932 allin:0.001
+85o fold:0.161 call:0.838 allin:0.001
+84o fold:0.368 call:0.632
+83o fold:0.468 call:0.532
+82o fold:0.475 call:0.525
+76o fold:0.044 call:0.956
+75o fold:0.194 call:0.806
+74o fold:0.463 call:0.537
+73o fold:0.584 call:0.416
+72o fold:0.793 call:0.207
+65o fold:0.377 call:0.623
+64o fold:0.608 call:0.392
+63o fold:0.765 call:0.235
+62o fold:0.914 call:0.086
+54o fold:0.516 call:0.484
+53o fold:0.644 call:0.356
+52o fold:0.85 call:0.15
+43o fold:0.917 call:0.083
+42o fold:0.935 call:0.065
+32o fold:0.887 call:0.113
+spot 2 BTN 5-6 BTN:open:2.5bb BB:allin
+AA fold:0.005 call:0.995
+KK fold:0.004 call:0.996
+QQ fold:0.003 call:0.997
+JJ fold:0.003 call:0.997
+TT fold:0.003 call:0.997
+99 fold:0.004 call:0.996
+88 fold:0.004 call:0.996
+77 fold:0.005 call:0.995
+66 fold:0.008 call:0.992
+55 fold:0.024 call:0.976
+44 fold:0.391 call:0.609
+33 fold:0.429 call:0.571
+22 fold:0.357 call:0.643
+AKs fold:0.284 call:0.716
+AQs fold:0.271 call:0.729
+AJs fold:0.236 call:0.764
+ATs fold:0.201 call:0.799
+A9s fold:0.262 call:0.738
+A8s fold:0.29 call:0.71
+A7s fold:0.346 call:0.654
+A6s fold:0.367 call:0.633
+A5s fold:0.297 call:0.703
+A4s fold:0.374 call:0.626
+A3s fold:0.38 call:0.62
+A2s fold:0.387 call:0.613
+KQs fold:0.237 call:0.763
+KJs fold:0.2 call:0.8
+KTs fold:0.165 call:0.835
+K9s fold:0.238 call:0.762
+K8s fold:0.326 call:0.674
+K7s fold:0.37 call:0.63
+K6s fold:0.388 call:0.612
+K5s fold:0.403 call:0.597
+K4s fold:0.414 call:0.586
+K3s fold:0.424 call:0.576
+K2s fold:0.436 call:0.564
+QJs fold:0.127 call:0.873
+QTs fold:0.115 call:0.885
+Q9s fold:0.166 call:0.834
+Q8s fold:0.25 call:0.75
+Q7s fold:0.374 call:0.626
+Q6s fold:0.341 call:0.659
+Q5s fold:0.274 call:0.726
+Q4s fold:0.153 call:0.847
+Q3s fold:0.126 call:0.874
+Q2s fold:0.161 call:0.839
+JTs fold:0.032 call:0.968
+J9s fold:0.06 call:0.94
+J8s fold:0.12 call:0.88
+J7s fold:0.152 call:0.848
+J6s fold:0.031 call:0.969
+J5s fold:0.016 call:0.984
+J4s fold:0.01 call:0.99
+J3s fold:0.011 call:0.989
+J2s fold:0.015 call:0.985
+T9s fold:0.125 call:0.875
+T8s fold:0.08 call:0.92
+T7s fold:0.039 call:0.961
+T6s fold:0.012 call:0.988
+T5s fold:0.007 call:0.993
+T4s fold:0.006 call:0.994
+T3s fold:0.009 call:0.991
+T2s fold:0.017 call:0.983
+98s fold:0.051 call:0.949
+97s fold:0.035 call:0.965
+96s fold:0.025 call:0.975
+95s fold:0.023 call:0.977
+94s fold:0.033 call:0.967
+93s fold:0.035 call:0.965
+92s fold:0.039 call:0.961
+87s fold:0.038 call:0.962
+86s fold:0.032 call:0.968
+85s fold:0.032 call:0.968
+84s fold:0.037 call:0.963
+83s fold:0.049 call:0.951
+82s fold:0.054 call:0.946
+76s fold:0.035 call:0.965
+75s fold:0.037 call:0.963
+74s fold:0.043 call:0.957
+73s fold:0.056 call:0.944
+72s fold:0.074 call:0.926
+65s fold:0.043 call:0.957
+64s fold:0.048 call:0.952
+63s fold:0.061 call:0.939
+62s fold:0.078 call:0.922
+54s fold:0.05 call:0.95
+53s fold:0.062 call:0.938
+52s fold:0.078 call:0.922
+43s fold:0.073 call:0.927
+42s fold:0.082 call:0.918
+32s fold:0.085 call:0.915
+AKo fold:0.337 call:0.663
+AQo fold:0.341 call:0.659
+AJo fold:0.346 call:0.654
+ATo fold:0.344 call:0.656
+A9o fold:0.362 call:0.638
+A8o fold:0.368 call:0.632
+A7o fold:0.375 call:0.625
+A6o fold:0.385 call:0.615
+A5o fold:0.385 call:0.615
+A4o fold:0.394 call:0.606
+A3o fold:0.403 call:0.597
+A2o fold:0.413 call:0.587
+KQo fold:0.357 call:0.643
+KJo fold:0.361 call:0.639
+KTo fold:0.312 call:0.688
+K9o fold:0.384 call:0.616
+K8o fold:0.401 call:0.599
+K7o fold:0.41 call:0.59
+K6o fold:0.422 call:0.578
+K5o fold:0.435 call:0.565
+K4o fold:0.451 call:0.549
+K3o fold:0.468 call:0.532
+K2o fold:0.452 call:0.548
+QJo fold:0.264 call:0.736
+QTo fold:0.247 call:0.753
+Q9o fold:0.331 call:0.669
+Q8o fold:0.431 call:0.569
+Q7o fold:0.461 call:0.539
+Q6o fold:0.231 call:0.769
+Q5o fold:0.125 call:0.875
+Q4o fold:0.036 call:0.964
+Q3o fold:0.031 call:0.969
+Q2o fold:0.046 call:0.954
+JTo fold:0.115 call:0.885
+J9o fold:0.163 call:0.837
+J8o fold:0.119 call:0.881
+J7o fold:0.056 call:0.944
+J6o fold:0.007 call:0.993
+J5o fold:0.004 call:0.996
+J4o fold:0.002 call:0.998
+J3o fold:0.006 call:0.994
+J2o fold:0.034 call:0.966
+T9o fold:0.079 call:0.921
+T8o fold:0.034 call:0.966
+T7o fold:0.014 call:0.986
+T6o fold:0.003 call:0.997
+T5o fold:0.034 call:0.966
+T4o fold:0.036 call:0.964
+T3o fold:0.039 call:0.961
+T2o fold:0.049 call:0.951
+98o fold:0.029 call:0.971
+97o fold:0.018 call:0.982
+96o fold:0.028 call:0.972
+95o fold:0.038 call:0.962
+94o fold:0.052 call:0.948
+93o fold:0.059 call:0.941
+92o fold:0.069 call:0.931
+87o fold:0.029 call:0.971
+86o fold:0.036 call:0.964
+85o fold:0.046 call:0.954
+84o fold:0.063 call:0.937
+83o fold:0.078 call:0.922
+82o fold:0.081 call:0.919
+76o fold:0.04 call:0.96
+75o fold:0.051 call:0.949
+74o fold:0.07 call:0.93
+73o fold:0.081 call:0.919
+72o fold:0.098 call:0.902
+65o fold:0.058 call:0.942
+64o fold:0.076 call:0.924
+63o fold:0.083 call:0.917
+62o fold:0.108 call:0.892
+54o fold:0.077 call:0.923
+53o fold:0.084 call:0.916
+52o fold:0.106 call:0.894
+43o fold:0.093 call:0.907
+42o fold:0.126 call:0.874
+32o fold:0.132 call:0.868
+spot 2 BB 5-6 BTN:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 call:1
+88 call:1
+77 call:1
+66 call:1
+55 call:1
+44 call:1
+33 call:1
+22 call:1
+AKs call:1
+AQs call:1
+AJs call:1
+ATs call:1
+A9s call:1
+A8s call:1
+A7s call:1
+A6s call:1
+A5s call:1
+A4s call:1
+A3s call:1
+A2s call:1
+KQs call:1
+KJs call:1
+KTs call:1
+K9s call:1
+K8s call:1
+K7s call:1
+K6s call:1
+K5s call:1
+K4s call:1
+K3s call:1
+K2s call:1
+QJs call:1
+QTs call:1
+Q9s call:1
+Q8s call:1
+Q7s call:1
+Q6s call:1
+Q5s call:1
+Q4s call:1
+Q3s call:1
+Q2s call:1
+JTs call:1
+J9s call:1
+J8s call:1
+J7s call:1
+J6s call:1
+J5s call:1
+J4s call:1
+J3s call:1
+J2s call:1
+T9s call:1
+T8s call:1
+T7s call:1
+T6s call:1
+T5s call:1
+T4s fold:0.09 call:0.91
+T3s fold:0.983 call:0.017
+T2s fold:0.996 call:0.004
+98s call:1
+97s call:1
+96s call:1
+95s fold:0.814 call:0.186
+94s fold:0.998 call:0.002
+93s fold:0.999 call:0.001
+92s fold:0.999 call:0.001
+87s call:1
+86s call:1
+85s fold:0.973 call:0.027
+84s fold:0.999 call:0.001
+83s fold:0.999 call:0.001
+82s fold:0.999 call:0.001
+76s call:1
+75s fold:0.971 call:0.029
+74s fold:0.999 call:0.001
+73s fold:1
+72s fold:1
+65s fold:0.92 call:0.08
+64s fold:0.999 call:0.001
+63s fold:1
+62s fold:1
+54s fold:0.996 call:0.004
+53s fold:1
+52s fold:1
+43s fold:1
+42s fold:1
+32s fold:1
+AKo call:1
+AQo call:1
+AJo call:1
+ATo call:1
+A9o call:1
+A8o call:1
+A7o call:1
+A6o call:1
+A5o call:1
+A4o call:1
+A3o call:1
+A2o call:1
+KQo call:1
+KJo call:1
+KTo call:1
+K9o call:1
+K8o call:1
+K7o call:1
+K6o call:1
+K5o call:1
+K4o call:1
+K3o call:1
+K2o call:1
+QJo call:1
+QTo call:1
+Q9o call:1
+Q8o call:1
+Q7o call:1
+Q6o call:1
+Q5o call:1
+Q4o call:1
+Q3o call:1
+Q2o call:1
+JTo call:1
+J9o call:1
+J8o call:1
+J7o call:1
+J6o call:1
+J5o fold:0.063 call:0.937
+J4o fold:0.99 call:0.01
+J3o fold:0.997 call:0.003
+J2o fold:0.999 call:0.001
+T9o call:1
+T8o call:1
+T7o call:1
+T6o fold:0.991 call:0.009
+T5o fold:0.999 call:0.001
+T4o fold:0.999 call:0.001
+T3o fold:0.999 call:0.001
+T2o fold:0.999 call:0.001
+98o call:1
+97o fold:0.501 call:0.499
+96o fold:0.998 call:0.002
+95o fold:0.999 call:0.001
+94o fold:0.999 call:0.001
+93o fold:1
+92o fold:1
+87o fold:0.981 call:0.019
+86o fold:0.999 call:0.001
+85o fold:0.999 call:0.001
+84o fold:1
+83o fold:1
+82o fold:1
+76o fold:0.999 call:0.001
+75o fold:0.999 call:0.001
+74o fold:1
+73o fold:1
+72o fold:1
+65o fold:1
+64o fold:1
+63o fold:1
+62o fold:1
+54o fold:1
+53o fold:1
+52o fold:1
+43o fold:1
+42o fold:1
+32o fold:1
+
+# --- 6 big blinds (bucket 6-8), exploitability 0.424 mbb per hand ---
+spot 2 BTN 6-8 -
 AA call:0.001 raise:2.5bb:0.018 allin:0.981
 KK call:0.002 raise:2.5bb:0.023 allin:0.975
 QQ call:0.013 raise:2.5bb:0.028 allin:0.959
@@ -183,7 +2909,7 @@ T2o fold:0.997 call:0.001 raise:2.5bb:0.001 allin:0.001
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 0-8 BTN:limp
+spot 2 BB 6-8 BTN:limp
 AA raise:4bb:0.897 allin:0.103
 KK raise:4bb:0.907 allin:0.093
 QQ raise:4bb:0.922 allin:0.078
@@ -353,7 +3079,7 @@ T2o check:0.941 raise:4bb:0.012 allin:0.047
 43o check:0.901 raise:4bb:0.007 allin:0.092
 42o check:0.911 raise:4bb:0.007 allin:0.082
 32o check:0.862 raise:4bb:0.03 allin:0.108
-spot 2 BTN 0-8 BTN:limp BB:open:4bb
+spot 2 BTN 6-8 BTN:limp BB:open:4bb
 AA fold:0.005 call:0.011 allin:0.984
 KK fold:0.003 call:0.006 allin:0.991
 QQ fold:0.001 call:0.001 allin:0.998
@@ -523,7 +3249,7 @@ T2o fold:0.724 call:0.121 allin:0.155
 43o fold:0.547 call:0.186 allin:0.267
 42o fold:0.38 call:0.18 allin:0.44
 32o fold:0.263 call:0.16 allin:0.577
-spot 2 BB 0-8 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 6-8 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -693,7 +3419,7 @@ T2o fold:0.595 call:0.405
 43o fold:0.102 call:0.898
 42o fold:0.427 call:0.573
 32o fold:0.519 call:0.481
-spot 2 BTN 0-8 BTN:limp BB:allin
+spot 2 BTN 6-8 BTN:limp BB:allin
 AA fold:0.008 call:0.992
 KK fold:0.005 call:0.995
 QQ fold:0.001 call:0.999
@@ -863,7 +3589,7 @@ T2o fold:0.855 call:0.145
 43o fold:0.972 call:0.028
 42o fold:0.944 call:0.056
 32o fold:0.916 call:0.084
-spot 2 BB 0-8 BTN:open:2.5bb
+spot 2 BB 6-8 BTN:open:2.5bb
 AA allin:1
 KK allin:1
 QQ allin:1
@@ -1033,7 +3759,7 @@ T2o fold:0.327 call:0.673
 43o fold:0.938 call:0.062
 42o fold:0.957 call:0.043
 32o fold:0.955 call:0.045
-spot 2 BTN 0-8 BTN:open:2.5bb BB:allin
+spot 2 BTN 6-8 BTN:open:2.5bb BB:allin
 AA fold:0.001 call:0.999
 KK call:1
 QQ call:1
@@ -1203,7 +3929,7 @@ T2o fold:0.021 call:0.979
 43o fold:0.048 call:0.952
 42o fold:0.076 call:0.924
 32o fold:0.096 call:0.904
-spot 2 BB 0-8 BTN:allin
+spot 2 BB 6-8 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -1374,8 +4100,1370 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 10 big blinds (bucket 8-12.5), exploitability 0.472 mbb per hand ---
-spot 2 BTN 8-12.5 -
+# --- 8 big blinds (bucket 8-10), exploitability 0.443 mbb per hand ---
+spot 2 BTN 8-10 -
+AA call:0.733 raise:2.5bb:0.003 allin:0.264
+KK call:0.925 raise:2.5bb:0.004 allin:0.071
+QQ call:0.965 raise:2.5bb:0.004 allin:0.031
+JJ call:0.974 raise:2.5bb:0.004 allin:0.022
+TT call:0.945 raise:2.5bb:0.004 allin:0.051
+99 call:0.08 raise:2.5bb:0.003 allin:0.917
+88 call:0.023 raise:2.5bb:0.003 allin:0.974
+77 call:0.35 raise:2.5bb:0.002 allin:0.648
+66 call:0.123 raise:2.5bb:0.001 allin:0.876
+55 allin:1
+44 allin:1
+33 allin:1
+22 allin:1
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs allin:1
+A9s allin:1
+A8s allin:1
+A7s allin:1
+A6s allin:1
+A5s allin:1
+A4s allin:1
+A3s allin:1
+A2s allin:1
+KQs allin:1
+KJs allin:1
+KTs allin:1
+K9s allin:1
+K8s allin:1
+K7s allin:1
+K6s allin:1
+K5s allin:1
+K4s allin:1
+K3s allin:1
+K2s allin:1
+QJs call:0.001 raise:2.5bb:0.001 allin:0.998
+QTs call:0.001 raise:2.5bb:0.001 allin:0.998
+Q9s raise:2.5bb:0.001 allin:0.999
+Q8s raise:2.5bb:0.001 allin:0.999
+Q7s call:0.001 raise:2.5bb:0.001 allin:0.998
+Q6s call:0.044 raise:2.5bb:0.001 allin:0.955
+Q5s call:0.004 raise:2.5bb:0.001 allin:0.995
+Q4s raise:2.5bb:0.001 allin:0.999
+Q3s raise:2.5bb:0.001 allin:0.999
+Q2s raise:2.5bb:0.001 allin:0.999
+JTs call:0.002 raise:2.5bb:0.001 allin:0.997
+J9s call:0.002 raise:2.5bb:0.001 allin:0.997
+J8s call:0.013 raise:2.5bb:0.002 allin:0.985
+J7s call:0.264 raise:2.5bb:0.001 allin:0.735
+J6s call:0.067 raise:2.5bb:0.001 allin:0.932
+J5s call:0.009 raise:2.5bb:0.001 allin:0.99
+J4s fold:0.001 call:0.001 raise:2.5bb:0.001 allin:0.997
+J3s fold:0.002 call:0.003 allin:0.995
+J2s fold:0.009 call:0.686 allin:0.305
+T9s call:0.001 raise:2.5bb:0.001 allin:0.998
+T8s raise:2.5bb:0.001 allin:0.999
+T7s raise:2.5bb:0.001 allin:0.999
+T6s call:0.001 allin:0.999
+T5s fold:0.006 call:0.002 allin:0.992
+T4s fold:0.014 call:0.005 allin:0.981
+T3s fold:0.435 call:0.439 allin:0.126
+T2s fold:0.968 call:0.031 allin:0.001
+98s allin:1
+97s allin:1
+96s fold:0.001 allin:0.999
+95s fold:0.005 allin:0.995
+94s fold:0.997 call:0.001 allin:0.002
+93s fold:0.998 call:0.001 allin:0.001
+92s fold:0.999 call:0.001
+87s allin:1
+86s allin:1
+85s fold:0.003 allin:0.997
+84s fold:0.467 allin:0.533
+83s fold:0.999 call:0.001
+82s fold:0.999 call:0.001
+76s allin:1
+75s fold:0.002 allin:0.998
+74s fold:0.015 allin:0.985
+73s fold:1
+72s fold:1
+65s fold:0.001 allin:0.999
+64s fold:0.005 allin:0.995
+63s fold:0.958 allin:0.042
+62s fold:1
+54s fold:0.002 allin:0.998
+53s fold:0.016 allin:0.984
+52s fold:1
+43s fold:0.544 allin:0.456
+42s fold:1
+32s fold:1
+AKo allin:1
+AQo allin:1
+AJo allin:1
+ATo allin:1
+A9o allin:1
+A8o allin:1
+A7o allin:1
+A6o allin:1
+A5o allin:1
+A4o allin:1
+A3o allin:1
+A2o allin:1
+KQo allin:1
+KJo allin:1
+KTo allin:1
+K9o allin:1
+K8o allin:1
+K7o allin:1
+K6o allin:1
+K5o allin:1
+K4o allin:1
+K3o allin:1
+K2o allin:1
+QJo allin:1
+QTo allin:1
+Q9o raise:2.5bb:0.001 allin:0.999
+Q8o call:0.012 raise:2.5bb:0.001 allin:0.987
+Q7o call:0.051 raise:2.5bb:0.002 allin:0.947
+Q6o call:0.035 raise:2.5bb:0.002 allin:0.963
+Q5o call:0.929 raise:2.5bb:0.002 allin:0.069
+Q4o fold:0.002 call:0.985 raise:2.5bb:0.001 allin:0.012
+Q3o fold:0.009 call:0.987 raise:2.5bb:0.001 allin:0.003
+Q2o fold:0.018 call:0.98 allin:0.002
+JTo raise:2.5bb:0.001 allin:0.999
+J9o call:0.007 raise:2.5bb:0.001 allin:0.992
+J8o call:0.572 raise:2.5bb:0.002 allin:0.426
+J7o fold:0.002 call:0.983 raise:2.5bb:0.001 allin:0.014
+J6o fold:0.017 call:0.982 allin:0.001
+J5o fold:0.029 call:0.97 allin:0.001
+J4o fold:0.083 call:0.917
+J3o fold:0.409 call:0.591
+J2o fold:0.737 call:0.263
+T9o call:0.002 raise:2.5bb:0.001 allin:0.997
+T8o call:0.003 raise:2.5bb:0.001 allin:0.996
+T7o fold:0.011 call:0.934 allin:0.055
+T6o fold:0.156 call:0.843 allin:0.001
+T5o fold:0.777 call:0.223
+T4o fold:0.973 call:0.027
+T3o fold:0.993 call:0.007
+T2o fold:0.996 call:0.004
+98o fold:0.001 allin:0.999
+97o fold:0.016 call:0.003 allin:0.981
+96o fold:0.889 call:0.11 allin:0.001
+95o fold:0.997 call:0.003
+94o fold:0.999 call:0.001
+93o fold:0.999 call:0.001
+92o fold:0.999 call:0.001
+87o fold:0.007 allin:0.993
+86o fold:0.967 allin:0.033
+85o fold:0.999 call:0.001
+84o fold:0.999 call:0.001
+83o fold:1
+82o fold:1
+76o fold:0.033 allin:0.967
+75o fold:1
+74o fold:1
+73o fold:1
+72o fold:1
+65o fold:0.999 allin:0.001
+64o fold:1
+63o fold:1
+62o fold:1
+54o fold:1
+53o fold:1
+52o fold:1
+43o fold:1
+42o fold:1
+32o fold:1
+spot 2 BB 8-10 BTN:limp
+AA raise:4bb:0.996 allin:0.004
+KK raise:4bb:0.996 allin:0.004
+QQ raise:4bb:0.996 allin:0.004
+JJ raise:4bb:0.993 allin:0.007
+TT raise:4bb:0.987 allin:0.013
+99 check:0.24 raise:4bb:0.741 allin:0.019
+88 check:0.643 raise:4bb:0.352 allin:0.005
+77 check:0.909 raise:4bb:0.088 allin:0.003
+66 check:0.941 raise:4bb:0.056 allin:0.003
+55 check:0.948 raise:4bb:0.048 allin:0.004
+44 check:0.974 raise:4bb:0.022 allin:0.004
+33 check:0.99 raise:4bb:0.006 allin:0.004
+22 check:0.996 allin:0.004
+AKs raise:4bb:0.588 allin:0.412
+AQs raise:4bb:0.971 allin:0.029
+AJs raise:4bb:0.685 allin:0.315
+ATs raise:4bb:0.501 allin:0.499
+A9s raise:4bb:0.115 allin:0.885
+A8s raise:4bb:0.09 allin:0.91
+A7s raise:4bb:0.864 allin:0.136
+A6s raise:4bb:0.11 allin:0.89
+A5s raise:4bb:0.49 allin:0.51
+A4s raise:4bb:0.136 allin:0.864
+A3s raise:4bb:0.066 allin:0.934
+A2s raise:4bb:0.041 allin:0.959
+KQs raise:4bb:0.953 allin:0.047
+KJs raise:4bb:0.682 allin:0.318
+KTs raise:4bb:0.569 allin:0.431
+K9s raise:4bb:0.212 allin:0.788
+K8s raise:4bb:0.097 allin:0.903
+K7s raise:4bb:0.795 allin:0.205
+K6s raise:4bb:0.132 allin:0.868
+K5s raise:4bb:0.417 allin:0.583
+K4s check:0.001 raise:4bb:0.112 allin:0.887
+K3s check:0.001 raise:4bb:0.055 allin:0.944
+K2s check:0.001 raise:4bb:0.035 allin:0.964
+QJs raise:4bb:0.963 allin:0.037
+QTs raise:4bb:0.905 allin:0.095
+Q9s raise:4bb:0.536 allin:0.464
+Q8s check:0.001 raise:4bb:0.275 allin:0.724
+Q7s check:0.497 raise:4bb:0.481 allin:0.022
+Q6s check:0.929 raise:4bb:0.042 allin:0.029
+Q5s check:0.766 raise:4bb:0.029 allin:0.205
+Q4s check:0.507 raise:4bb:0.017 allin:0.476
+Q3s check:0.388 raise:4bb:0.011 allin:0.601
+Q2s check:0.237 raise:4bb:0.007 allin:0.756
+JTs check:0.001 raise:4bb:0.07 allin:0.929
+J9s check:0.007 raise:4bb:0.046 allin:0.947
+J8s check:0.505 raise:4bb:0.025 allin:0.47
+J7s check:0.976 raise:4bb:0.009 allin:0.015
+J6s check:0.987 raise:4bb:0.005 allin:0.008
+J5s check:0.98 raise:4bb:0.003 allin:0.017
+J4s check:0.976 raise:4bb:0.002 allin:0.022
+J3s check:0.969 raise:4bb:0.002 allin:0.029
+J2s check:0.951 raise:4bb:0.001 allin:0.048
+T9s check:0.008 raise:4bb:0.021 allin:0.971
+T8s check:0.047 raise:4bb:0.016 allin:0.937
+T7s check:0.294 raise:4bb:0.006 allin:0.7
+T6s check:0.383 raise:4bb:0.002 allin:0.615
+T5s check:0.339 raise:4bb:0.001 allin:0.66
+T4s check:0.112 allin:0.888
+T3s check:0.091 allin:0.909
+T2s check:0.078 raise:4bb:0.002 allin:0.92
+98s check:0.024 raise:4bb:0.015 allin:0.961
+97s check:0.055 raise:4bb:0.003 allin:0.942
+96s check:0.065 raise:4bb:0.001 allin:0.934
+95s check:0.072 raise:4bb:0.002 allin:0.926
+94s check:0.289 raise:4bb:0.004 allin:0.707
+93s check:0.098 raise:4bb:0.006 allin:0.896
+92s check:0.065 raise:4bb:0.019 allin:0.916
+87s check:0.073 raise:4bb:0.001 allin:0.926
+86s check:0.083 raise:4bb:0.001 allin:0.916
+85s check:0.103 raise:4bb:0.001 allin:0.896
+84s check:0.388 raise:4bb:0.002 allin:0.61
+83s check:0.779 raise:4bb:0.02 allin:0.201
+82s check:0.59 raise:4bb:0.036 allin:0.374
+76s check:0.088 allin:0.912
+75s check:0.113 allin:0.887
+74s check:0.434 allin:0.566
+73s check:0.925 raise:4bb:0.001 allin:0.074
+72s check:0.989 raise:4bb:0.006 allin:0.005
+65s check:0.054 allin:0.946
+64s check:0.111 allin:0.889
+63s check:0.517 allin:0.483
+62s check:0.932 raise:4bb:0.002 allin:0.066
+54s check:0.044 allin:0.956
+53s check:0.075 allin:0.925
+52s check:0.32 raise:4bb:0.001 allin:0.679
+43s check:0.079 allin:0.921
+42s check:0.218 raise:4bb:0.001 allin:0.781
+32s check:0.201 raise:4bb:0.001 allin:0.798
+AKo raise:4bb:0.191 allin:0.809
+AQo raise:4bb:0.932 allin:0.068
+AJo raise:4bb:0.405 allin:0.595
+ATo raise:4bb:0.198 allin:0.802
+A9o raise:4bb:0.053 allin:0.947
+A8o raise:4bb:0.045 allin:0.955
+A7o raise:4bb:0.612 allin:0.388
+A6o raise:4bb:0.055 allin:0.945
+A5o raise:4bb:0.2 allin:0.8
+A4o raise:4bb:0.071 allin:0.929
+A3o check:0.001 raise:4bb:0.036 allin:0.963
+A2o check:0.001 raise:4bb:0.023 allin:0.976
+KQo raise:4bb:0.839 allin:0.161
+KJo raise:4bb:0.471 allin:0.529
+KTo raise:4bb:0.366 allin:0.634
+K9o raise:4bb:0.087 allin:0.913
+K8o check:0.001 raise:4bb:0.047 allin:0.952
+K7o check:0.003 raise:4bb:0.588 allin:0.409
+K6o check:0.076 raise:4bb:0.056 allin:0.868
+K5o check:0.198 raise:4bb:0.129 allin:0.673
+K4o check:0.08 raise:4bb:0.044 allin:0.876
+K3o check:0.039 raise:4bb:0.02 allin:0.941
+K2o check:0.025 raise:4bb:0.011 allin:0.964
+QJo raise:4bb:0.933 allin:0.067
+QTo check:0.048 raise:4bb:0.694 allin:0.258
+Q9o check:0.353 raise:4bb:0.29 allin:0.357
+Q8o check:0.401 raise:4bb:0.275 allin:0.324
+Q7o check:0.923 raise:4bb:0.072 allin:0.005
+Q6o check:0.983 raise:4bb:0.012 allin:0.005
+Q5o check:0.988 raise:4bb:0.008 allin:0.004
+Q4o check:0.992 raise:4bb:0.005 allin:0.003
+Q3o check:0.994 raise:4bb:0.003 allin:0.003
+Q2o check:0.996 raise:4bb:0.002 allin:0.002
+JTo check:0.044 raise:4bb:0.035 allin:0.921
+J9o check:0.393 raise:4bb:0.021 allin:0.586
+J8o check:0.979 raise:4bb:0.013 allin:0.008
+J7o check:0.993 raise:4bb:0.005 allin:0.002
+J6o check:0.998 raise:4bb:0.002
+J5o check:0.999 raise:4bb:0.001
+J4o check:0.999 allin:0.001
+J3o check:0.999 allin:0.001
+J2o check:0.999 allin:0.001
+T9o check:0.266 raise:4bb:0.264 allin:0.47
+T8o check:0.899 raise:4bb:0.08 allin:0.021
+T7o check:0.993 raise:4bb:0.006 allin:0.001
+T6o check:0.994 raise:4bb:0.005 allin:0.001
+T5o check:0.992 raise:4bb:0.007 allin:0.001
+T4o check:0.815 raise:4bb:0.18 allin:0.005
+T3o check:0.547 raise:4bb:0.446 allin:0.007
+T2o check:0.374 raise:4bb:0.617 allin:0.009
+98o check:0.777 raise:4bb:0.049 allin:0.174
+97o check:0.943 raise:4bb:0.01 allin:0.047
+96o check:0.927 raise:4bb:0.05 allin:0.023
+95o check:0.928 raise:4bb:0.055 allin:0.017
+94o check:0.751 raise:4bb:0.244 allin:0.005
+93o check:0.5 raise:4bb:0.493 allin:0.007
+92o check:0.313 raise:4bb:0.68 allin:0.007
+87o check:0.984 raise:4bb:0.004 allin:0.012
+86o check:0.983 raise:4bb:0.008 allin:0.009
+85o check:0.98 raise:4bb:0.014 allin:0.006
+84o check:0.966 raise:4bb:0.031 allin:0.003
+83o check:0.688 raise:4bb:0.31 allin:0.002
+82o check:0.57 raise:4bb:0.428 allin:0.002
+76o check:0.996 raise:4bb:0.001 allin:0.003
+75o check:0.997 raise:4bb:0.001 allin:0.002
+74o check:0.997 raise:4bb:0.002 allin:0.001
+73o check:0.992 raise:4bb:0.007 allin:0.001
+72o check:0.753 raise:4bb:0.246 allin:0.001
+65o check:0.985 raise:4bb:0.001 allin:0.014
+64o check:0.996 raise:4bb:0.001 allin:0.003
+63o check:0.995 raise:4bb:0.003 allin:0.002
+62o check:0.99 raise:4bb:0.009 allin:0.001
+54o check:0.935 allin:0.065
+53o check:0.99 raise:4bb:0.002 allin:0.008
+52o check:0.991 raise:4bb:0.007 allin:0.002
+43o check:0.991 raise:4bb:0.002 allin:0.007
+42o check:0.991 raise:4bb:0.007 allin:0.002
+32o check:0.974 raise:4bb:0.024 allin:0.002
+spot 2 BTN 8-10 BTN:limp BB:open:4bb
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ allin:1
+TT allin:1
+99 allin:1
+88 allin:1
+77 allin:1
+66 allin:1
+55 fold:0.017 call:0.017 allin:0.966
+44 fold:0.048 call:0.048 allin:0.904
+33 fold:0.308 call:0.308 allin:0.384
+22 fold:0.334 call:0.333 allin:0.333
+AKs fold:0.019 call:0.021 allin:0.96
+AQs fold:0.016 call:0.017 allin:0.967
+AJs fold:0.015 call:0.016 allin:0.969
+ATs fold:0.015 call:0.015 allin:0.97
+A9s fold:0.021 call:0.021 allin:0.958
+A8s fold:0.025 call:0.025 allin:0.95
+A7s fold:0.029 call:0.029 allin:0.942
+A6s fold:0.037 call:0.037 allin:0.926
+A5s fold:0.034 call:0.034 allin:0.932
+A4s fold:0.042 call:0.042 allin:0.916
+A3s fold:0.06 call:0.06 allin:0.88
+A2s fold:0.12 call:0.12 allin:0.76
+KQs fold:0.015 call:0.015 allin:0.97
+KJs fold:0.016 call:0.017 allin:0.967
+KTs fold:0.018 call:0.018 allin:0.964
+K9s fold:0.026 call:0.026 allin:0.948
+K8s fold:0.039 call:0.039 allin:0.922
+K7s fold:0.039 call:0.04 allin:0.921
+K6s fold:0.04 call:0.045 allin:0.915
+K5s fold:0.033 call:0.049 allin:0.918
+K4s fold:0.044 call:0.071 allin:0.885
+K3s fold:0.067 call:0.087 allin:0.846
+K2s fold:0.279 call:0.279 allin:0.442
+QJs fold:0.005 call:0.005 allin:0.99
+QTs fold:0.006 call:0.006 allin:0.988
+Q9s fold:0.011 call:0.054 allin:0.935
+Q8s fold:0.009 call:0.386 allin:0.605
+Q7s fold:0.006 call:0.705 allin:0.289
+Q6s call:0.016 allin:0.984
+Q5s fold:0.001 call:0.086 allin:0.913
+Q4s fold:0.057 call:0.481 allin:0.462
+Q3s fold:0.097 call:0.416 allin:0.487
+Q2s fold:0.127 call:0.304 allin:0.569
+JTs fold:0.002 call:0.007 allin:0.991
+J9s fold:0.002 call:0.031 allin:0.967
+J8s call:0.648 allin:0.352
+J7s call:0.505 allin:0.495
+J6s fold:0.001 call:0.48 allin:0.519
+J5s fold:0.017 call:0.549 allin:0.434
+J4s fold:0.303 call:0.628 allin:0.069
+J3s fold:0.432 call:0.504 allin:0.064
+J2s fold:0.015 call:0.96 allin:0.025
+T9s fold:0.007 call:0.064 allin:0.929
+T8s fold:0.04 call:0.355 allin:0.605
+T7s fold:0.118 call:0.456 allin:0.426
+T6s fold:0.314 call:0.564 allin:0.122
+T5s fold:0.56 call:0.393 allin:0.047
+T4s fold:0.581 call:0.254 allin:0.165
+T3s fold:0.353 call:0.615 allin:0.032
+T2s fold:0.753 call:0.183 allin:0.064
+98s fold:0.069 call:0.28 allin:0.651
+97s fold:0.161 call:0.316 allin:0.523
+96s fold:0.288 call:0.398 allin:0.314
+95s fold:0.373 call:0.369 allin:0.258
+94s fold:0.725 call:0.197 allin:0.078
+93s fold:0.651 call:0.272 allin:0.077
+92s fold:0.614 call:0.298 allin:0.088
+87s fold:0.117 call:0.146 allin:0.737
+86s fold:0.111 call:0.12 allin:0.769
+85s fold:0.107 call:0.109 allin:0.784
+84s fold:0.452 call:0.342 allin:0.206
+83s fold:0.582 call:0.301 allin:0.117
+82s fold:0.585 call:0.3 allin:0.115
+76s fold:0.092 call:0.092 allin:0.816
+75s fold:0.149 call:0.163 allin:0.688
+74s fold:0.344 call:0.305 allin:0.351
+73s fold:0.525 call:0.325 allin:0.15
+72s fold:0.271 call:0.204 allin:0.525
+65s fold:0.107 call:0.118 allin:0.775
+64s fold:0.191 call:0.195 allin:0.614
+63s fold:0.418 call:0.321 allin:0.261
+62s fold:0.116 call:0.105 allin:0.779
+54s fold:0.125 call:0.135 allin:0.74
+53s fold:0.259 call:0.245 allin:0.496
+52s fold:0.117 call:0.109 allin:0.774
+43s fold:0.184 call:0.171 allin:0.645
+42s fold:0.052 call:0.052 allin:0.896
+32s fold:0.047 call:0.047 allin:0.906
+AKo fold:0.023 call:0.024 allin:0.953
+AQo fold:0.02 call:0.021 allin:0.959
+AJo fold:0.019 call:0.019 allin:0.962
+ATo fold:0.022 call:0.022 allin:0.956
+A9o fold:0.041 call:0.041 allin:0.918
+A8o fold:0.053 call:0.053 allin:0.894
+A7o fold:0.069 call:0.069 allin:0.862
+A6o fold:0.134 call:0.134 allin:0.732
+A5o fold:0.095 call:0.095 allin:0.81
+A4o fold:0.186 call:0.186 allin:0.628
+A3o fold:0.269 call:0.269 allin:0.462
+A2o fold:0.283 call:0.283 allin:0.434
+KQo fold:0.025 call:0.025 allin:0.95
+KJo fold:0.028 call:0.028 allin:0.944
+KTo fold:0.036 call:0.036 allin:0.928
+K9o fold:0.057 call:0.057 allin:0.886
+K8o fold:0.116 call:0.126 allin:0.758
+K7o fold:0.118 call:0.147 allin:0.735
+K6o fold:0.173 call:0.226 allin:0.601
+K5o fold:0.318 call:0.318 allin:0.364
+K4o fold:0.334 call:0.333 allin:0.333
+K3o fold:0.334 call:0.333 allin:0.333
+K2o fold:0.334 call:0.333 allin:0.333
+QJo fold:0.012 call:0.013 allin:0.975
+QTo fold:0.015 call:0.047 allin:0.938
+Q9o fold:0.03 call:0.261 allin:0.709
+Q8o call:0.996 allin:0.004
+Q7o fold:0.24 call:0.759 allin:0.001
+Q6o fold:0.012 call:0.985 allin:0.003
+Q5o fold:0.301 call:0.699
+Q4o fold:0.818 call:0.182
+Q3o fold:0.992 call:0.008
+Q2o fold:0.998 call:0.002
+JTo fold:0.025 call:0.183 allin:0.792
+J9o fold:0.001 call:0.971 allin:0.028
+J8o call:1
+J7o fold:0.356 call:0.644
+J6o fold:0.968 call:0.032
+J5o fold:0.987 call:0.013
+J4o fold:0.994 call:0.006
+J3o fold:0.999 call:0.001
+J2o fold:0.999 call:0.001
+T9o fold:0.003 call:0.965 allin:0.032
+T8o fold:0.104 call:0.873 allin:0.023
+T7o fold:0.734 call:0.265 allin:0.001
+T6o fold:0.999 call:0.001
+T5o fold:0.999 call:0.001
+T4o fold:0.99 call:0.008 allin:0.002
+T3o fold:0.967 call:0.024 allin:0.009
+T2o fold:0.941 call:0.042 allin:0.017
+98o fold:0.363 call:0.506 allin:0.131
+97o fold:0.704 call:0.227 allin:0.069
+96o fold:0.997 call:0.002 allin:0.001
+95o fold:0.924 call:0.057 allin:0.019
+94o fold:0.849 call:0.103 allin:0.048
+93o fold:0.814 call:0.125 allin:0.061
+92o fold:0.724 call:0.175 allin:0.101
+87o fold:0.308 call:0.299 allin:0.393
+86o fold:0.532 call:0.329 allin:0.139
+85o fold:0.621 call:0.277 allin:0.102
+84o fold:0.683 call:0.217 allin:0.1
+83o fold:0.132 call:0.111 allin:0.757
+82o fold:0.055 call:0.055 allin:0.89
+76o fold:0.418 call:0.331 allin:0.251
+75o fold:0.558 call:0.31 allin:0.132
+74o fold:0.463 call:0.266 allin:0.271
+73o fold:0.053 call:0.053 allin:0.894
+72o fold:0.058 call:0.058 allin:0.884
+65o fold:0.482 call:0.329 allin:0.189
+64o fold:0.18 call:0.151 allin:0.669
+63o fold:0.048 call:0.048 allin:0.904
+62o fold:0.064 call:0.064 allin:0.872
+54o fold:0.164 call:0.145 allin:0.691
+53o fold:0.049 call:0.049 allin:0.902
+52o fold:0.063 call:0.063 allin:0.874
+43o fold:0.054 call:0.054 allin:0.892
+42o fold:0.077 call:0.077 allin:0.846
+32o fold:0.092 call:0.092 allin:0.816
+spot 2 BB 8-10 BTN:limp BB:open:4bb BTN:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 fold:0.006 call:0.994
+88 fold:0.463 call:0.537
+77 fold:0.943 call:0.057
+66 fold:0.939 call:0.061
+55 fold:0.94 call:0.06
+44 fold:0.91 call:0.09
+33 fold:0.805 call:0.195
+22 fold:0.401 call:0.599
+AKs call:1
+AQs call:1
+AJs call:1
+ATs call:1
+A9s call:1
+A8s call:1
+A7s call:1
+A6s call:1
+A5s call:1
+A4s call:1
+A3s call:1
+A2s call:1
+KQs call:1
+KJs call:1
+KTs call:1
+K9s call:1
+K8s call:1
+K7s call:1
+K6s call:1
+K5s call:1
+K4s call:1
+K3s call:1
+K2s call:1
+QJs call:1
+QTs call:1
+Q9s call:1
+Q8s call:1
+Q7s fold:0.01 call:0.99
+Q6s fold:0.001 call:0.999
+Q5s fold:0.001 call:0.999
+Q4s fold:0.006 call:0.994
+Q3s fold:0.03 call:0.97
+Q2s fold:0.11 call:0.89
+JTs call:1
+J9s call:1
+J8s fold:0.058 call:0.942
+J7s fold:0.368 call:0.632
+J6s fold:0.555 call:0.445
+J5s fold:0.365 call:0.635
+J4s fold:0.332 call:0.668
+J3s fold:0.282 call:0.718
+J2s fold:0.25 call:0.75
+T9s fold:0.042 call:0.958
+T8s fold:0.621 call:0.379
+T7s fold:0.591 call:0.409
+T6s fold:0.413 call:0.587
+T5s fold:0.259 call:0.741
+T4s fold:0.196 call:0.804
+T3s fold:0.422 call:0.578
+T2s fold:0.906 call:0.094
+98s fold:0.774 call:0.226
+97s fold:0.532 call:0.468
+96s fold:0.575 call:0.425
+95s fold:0.881 call:0.119
+94s fold:0.972 call:0.028
+93s fold:0.985 call:0.015
+92s fold:0.997 call:0.003
+87s fold:0.246 call:0.754
+86s fold:0.616 call:0.384
+85s fold:0.879 call:0.121
+84s fold:0.981 call:0.019
+83s fold:1
+82s fold:1
+76s fold:0.246 call:0.754
+75s fold:0.545 call:0.455
+74s fold:0.887 call:0.113
+73s fold:0.992 call:0.008
+72s fold:0.999 call:0.001
+65s fold:0.456 call:0.544
+64s fold:0.66 call:0.34
+63s fold:0.952 call:0.048
+62s fold:0.995 call:0.005
+54s fold:0.442 call:0.558
+53s fold:0.723 call:0.277
+52s fold:0.983 call:0.017
+43s fold:0.775 call:0.225
+42s fold:0.986 call:0.014
+32s fold:0.991 call:0.009
+AKo call:1
+AQo call:1
+AJo call:1
+ATo call:1
+A9o call:1
+A8o call:1
+A7o call:1
+A6o call:1
+A5o call:1
+A4o call:1
+A3o call:1
+A2o call:1
+KQo call:1
+KJo call:1
+KTo call:1
+K9o call:1
+K8o fold:0.042 call:0.958
+K7o fold:0.659 call:0.341
+K6o fold:0.027 call:0.973
+K5o fold:0.291 call:0.709
+K4o fold:0.132 call:0.868
+K3o fold:0.219 call:0.781
+K2o fold:0.321 call:0.679
+QJo call:1
+QTo fold:0.002 call:0.998
+Q9o fold:0.819 call:0.181
+Q8o fold:0.951 call:0.049
+Q7o fold:0.975 call:0.025
+Q6o fold:0.868 call:0.132
+Q5o fold:0.847 call:0.153
+Q4o fold:0.833 call:0.167
+Q3o fold:0.798 call:0.202
+Q2o fold:0.71 call:0.29
+JTo fold:0.183 call:0.817
+J9o fold:0.758 call:0.242
+J8o fold:0.882 call:0.118
+J7o fold:0.827 call:0.173
+J6o fold:0.737 call:0.263
+J5o fold:0.599 call:0.401
+J4o fold:0.356 call:0.644
+J3o fold:0.36 call:0.64
+J2o fold:0.414 call:0.586
+T9o fold:0.991 call:0.009
+T8o fold:0.986 call:0.014
+T7o fold:0.903 call:0.097
+T6o fold:0.946 call:0.054
+T5o fold:0.977 call:0.023
+T4o fold:0.999 call:0.001
+T3o fold:1
+T2o fold:1
+98o fold:0.986 call:0.014
+97o fold:0.978 call:0.022
+96o fold:0.997 call:0.003
+95o fold:0.998 call:0.002
+94o fold:1
+93o fold:1
+92o fold:1
+87o fold:0.967 call:0.033
+86o fold:0.99 call:0.01
+85o fold:0.998 call:0.002
+84o fold:1
+83o fold:1
+82o fold:1
+76o fold:0.979 call:0.021
+75o fold:0.993 call:0.007
+74o fold:0.996 call:0.004
+73o fold:0.999 call:0.001
+72o fold:1
+65o fold:0.983 call:0.017
+64o fold:0.992 call:0.008
+63o fold:0.997 call:0.003
+62o fold:0.999 call:0.001
+54o fold:0.981 call:0.019
+53o fold:0.995 call:0.005
+52o fold:0.999 call:0.001
+43o fold:0.996 call:0.004
+42o fold:0.999 call:0.001
+32o fold:1
+spot 2 BTN 8-10 BTN:limp BB:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 call:1
+88 call:1
+77 call:1
+66 call:1
+55 fold:0.025 call:0.975
+44 fold:0.071 call:0.929
+33 fold:0.462 call:0.538
+22 fold:0.5 call:0.5
+AKs fold:0.028 call:0.972
+AQs fold:0.024 call:0.976
+AJs fold:0.022 call:0.978
+ATs fold:0.022 call:0.978
+A9s fold:0.032 call:0.968
+A8s fold:0.037 call:0.963
+A7s fold:0.043 call:0.957
+A6s fold:0.056 call:0.944
+A5s fold:0.051 call:0.949
+A4s fold:0.064 call:0.936
+A3s fold:0.091 call:0.909
+A2s fold:0.18 call:0.82
+KQs fold:0.022 call:0.978
+KJs fold:0.025 call:0.975
+KTs fold:0.027 call:0.973
+K9s fold:0.04 call:0.96
+K8s fold:0.059 call:0.941
+K7s fold:0.058 call:0.942
+K6s fold:0.06 call:0.94
+K5s fold:0.05 call:0.95
+K4s fold:0.066 call:0.934
+K3s fold:0.1 call:0.9
+K2s fold:0.418 call:0.582
+QJs fold:0.008 call:0.992
+QTs fold:0.009 call:0.991
+Q9s fold:0.016 call:0.984
+Q8s fold:0.014 call:0.986
+Q7s fold:0.01 call:0.99
+Q6s call:1
+Q5s fold:0.002 call:0.998
+Q4s fold:0.085 call:0.915
+Q3s fold:0.181 call:0.819
+Q2s fold:0.312 call:0.688
+JTs fold:0.003 call:0.997
+J9s fold:0.004 call:0.996
+J8s fold:0.001 call:0.999
+J7s call:1
+J6s fold:0.003 call:0.997
+J5s fold:0.033 call:0.967
+J4s fold:0.559 call:0.441
+J3s fold:0.905 call:0.095
+J2s fold:1
+T9s fold:0.012 call:0.988
+T8s fold:0.105 call:0.895
+T7s fold:0.185 call:0.815
+T6s fold:0.424 call:0.576
+T5s fold:0.877 call:0.123
+T4s fold:0.962 call:0.038
+T3s fold:1
+T2s fold:0.997 call:0.003
+98s fold:0.201 call:0.799
+97s fold:0.222 call:0.778
+96s fold:0.321 call:0.679
+95s fold:0.5 call:0.5
+94s fold:0.929 call:0.071
+93s fold:0.851 call:0.149
+92s fold:0.87 call:0.13
+87s fold:0.452 call:0.548
+86s fold:0.584 call:0.416
+85s fold:0.748 call:0.252
+84s fold:0.722 call:0.278
+83s fold:0.909 call:0.091
+82s fold:0.941 call:0.059
+76s fold:0.706 call:0.294
+75s fold:0.62 call:0.38
+74s fold:0.761 call:0.239
+73s fold:0.965 call:0.035
+72s fold:0.952 call:0.048
+65s fold:0.748 call:0.252
+64s fold:0.803 call:0.197
+63s fold:0.976 call:0.024
+62s fold:0.93 call:0.07
+54s fold:0.857 call:0.143
+53s fold:0.954 call:0.046
+52s fold:0.931 call:0.069
+43s fold:0.944 call:0.056
+42s fold:0.922 call:0.078
+32s fold:0.929 call:0.071
+AKo fold:0.034 call:0.966
+AQo fold:0.03 call:0.97
+AJo fold:0.028 call:0.972
+ATo fold:0.033 call:0.967
+A9o fold:0.062 call:0.938
+A8o fold:0.079 call:0.921
+A7o fold:0.104 call:0.896
+A6o fold:0.201 call:0.799
+A5o fold:0.143 call:0.857
+A4o fold:0.279 call:0.721
+A3o fold:0.404 call:0.596
+A2o fold:0.425 call:0.575
+KQo fold:0.037 call:0.963
+KJo fold:0.043 call:0.957
+KTo fold:0.054 call:0.946
+K9o fold:0.086 call:0.914
+K8o fold:0.174 call:0.826
+K7o fold:0.176 call:0.824
+K6o fold:0.26 call:0.74
+K5o fold:0.477 call:0.523
+K4o fold:0.5 call:0.5
+K3o fold:0.5 call:0.5
+K2o fold:0.5 call:0.5
+QJo fold:0.017 call:0.983
+QTo fold:0.023 call:0.977
+Q9o fold:0.045 call:0.955
+Q8o fold:0.001 call:0.999
+Q7o fold:0.032 call:0.968
+Q6o fold:0.397 call:0.603
+Q5o fold:0.999 call:0.001
+Q4o fold:1
+Q3o fold:1
+Q2o fold:1
+JTo fold:0.038 call:0.962
+J9o fold:0.001 call:0.999
+J8o fold:0.001 call:0.999
+J7o fold:0.998 call:0.002
+J6o fold:1
+J5o fold:1
+J4o fold:1
+J3o fold:1
+J2o fold:1
+T9o fold:0.007 call:0.993
+T8o fold:0.179 call:0.821
+T7o fold:1
+T6o fold:1
+T5o fold:1
+T4o fold:0.994 call:0.006
+T3o fold:0.983 call:0.017
+T2o fold:0.976 call:0.024
+98o fold:0.448 call:0.552
+97o fold:0.942 call:0.058
+96o fold:0.999 call:0.001
+95o fold:0.96 call:0.04
+94o fold:0.945 call:0.055
+93o fold:0.952 call:0.048
+92o fold:0.952 call:0.048
+87o fold:0.566 call:0.434
+86o fold:0.736 call:0.264
+85o fold:0.878 call:0.122
+84o fold:0.949 call:0.051
+83o fold:0.929 call:0.071
+82o fold:0.917 call:0.083
+76o fold:0.736 call:0.264
+75o fold:0.931 call:0.069
+74o fold:0.975 call:0.025
+73o fold:0.92 call:0.08
+72o fold:0.913 call:0.087
+65o fold:0.973 call:0.027
+64o fold:0.939 call:0.061
+63o fold:0.929 call:0.071
+62o fold:0.903 call:0.097
+54o fold:0.938 call:0.062
+53o fold:0.927 call:0.073
+52o fold:0.906 call:0.094
+43o fold:0.919 call:0.081
+42o fold:0.885 call:0.115
+32o fold:0.862 call:0.138
+spot 2 BB 8-10 BTN:open:2.5bb
+AA allin:1
+KK allin:1
+QQ allin:1
+JJ call:0.001 allin:0.999
+TT call:0.001 allin:0.999
+99 call:0.003 allin:0.997
+88 fold:0.001 call:0.195 allin:0.804
+77 fold:0.121 call:0.327 allin:0.552
+66 fold:0.212 call:0.397 allin:0.391
+55 fold:0.26 call:0.479 allin:0.261
+44 fold:0.321 call:0.623 allin:0.056
+33 fold:0.287 call:0.698 allin:0.015
+22 fold:0.019 call:0.965 allin:0.016
+AKs allin:1
+AQs allin:1
+AJs allin:1
+ATs call:0.001 allin:0.999
+A9s call:0.051 allin:0.949
+A8s call:0.083 allin:0.917
+A7s call:0.162 allin:0.838
+A6s fold:0.001 call:0.216 allin:0.783
+A5s call:0.198 allin:0.802
+A4s call:0.224 allin:0.776
+A3s fold:0.001 call:0.242 allin:0.757
+A2s fold:0.001 call:0.261 allin:0.738
+KQs allin:1
+KJs allin:1
+KTs call:0.001 allin:0.999
+K9s call:0.077 allin:0.923
+K8s fold:0.001 call:0.164 allin:0.835
+K7s fold:0.001 call:0.231 allin:0.768
+K6s fold:0.001 call:0.278 allin:0.721
+K5s fold:0.001 call:0.313 allin:0.686
+K4s fold:0.001 call:0.349 allin:0.65
+K3s fold:0.001 call:0.376 allin:0.623
+K2s fold:0.001 call:0.403 allin:0.596
+QJs call:0.001 allin:0.999
+QTs call:0.042 allin:0.958
+Q9s fold:0.001 call:0.187 allin:0.812
+Q8s fold:0.001 call:0.322 allin:0.677
+Q7s fold:0.086 call:0.474 allin:0.44
+Q6s fold:0.156 call:0.554 allin:0.29
+Q5s fold:0.172 call:0.67 allin:0.158
+Q4s fold:0.168 call:0.821 allin:0.011
+Q3s fold:0.124 call:0.862 allin:0.014
+Q2s fold:0.032 call:0.953 allin:0.015
+JTs fold:0.001 call:0.297 allin:0.702
+J9s fold:0.033 call:0.461 allin:0.506
+J8s fold:0.194 call:0.642 allin:0.164
+J7s fold:0.262 call:0.727 allin:0.011
+J6s fold:0.074 call:0.914 allin:0.012
+J5s call:0.986 allin:0.014
+J4s fold:0.001 call:0.982 allin:0.017
+J3s fold:0.001 call:0.977 allin:0.022
+J2s fold:0.001 call:0.975 allin:0.024
+T9s fold:0.145 call:0.765 allin:0.09
+T8s fold:0.073 call:0.913 allin:0.014
+T7s call:0.987 allin:0.013
+T6s fold:0.001 call:0.984 allin:0.015
+T5s fold:0.022 call:0.963 allin:0.015
+T4s fold:0.022 call:0.96 allin:0.018
+T3s fold:0.043 call:0.935 allin:0.022
+T2s fold:0.063 call:0.917 allin:0.02
+98s call:0.982 allin:0.018
+97s call:0.981 allin:0.019
+96s fold:0.001 call:0.981 allin:0.018
+95s fold:0.034 call:0.949 allin:0.017
+94s fold:0.152 call:0.834 allin:0.014
+93s fold:0.14 call:0.842 allin:0.018
+92s fold:0.151 call:0.833 allin:0.016
+87s fold:0.001 call:0.977 allin:0.022
+86s fold:0.011 call:0.968 allin:0.021
+85s fold:0.093 call:0.89 allin:0.017
+84s fold:0.186 call:0.8 allin:0.014
+83s fold:0.24 call:0.747 allin:0.013
+82s fold:0.228 call:0.759 allin:0.013
+76s fold:0.019 call:0.963 allin:0.018
+75s fold:0.088 call:0.897 allin:0.015
+74s fold:0.179 call:0.808 allin:0.013
+73s fold:0.228 call:0.76 allin:0.012
+72s fold:0.273 call:0.717 allin:0.01
+65s fold:0.001 call:0.981 allin:0.018
+64s fold:0.114 call:0.872 allin:0.014
+63s fold:0.178 call:0.809 allin:0.013
+62s fold:0.23 call:0.76 allin:0.01
+54s fold:0.001 call:0.982 allin:0.017
+53s fold:0.093 call:0.891 allin:0.016
+52s fold:0.166 call:0.822 allin:0.012
+43s fold:0.112 call:0.874 allin:0.014
+42s fold:0.175 call:0.814 allin:0.011
+32s fold:0.182 call:0.805 allin:0.013
+AKo allin:1
+AQo allin:1
+AJo call:0.001 allin:0.999
+ATo call:0.066 allin:0.934
+A9o fold:0.001 call:0.187 allin:0.812
+A8o fold:0.001 call:0.212 allin:0.787
+A7o fold:0.001 call:0.286 allin:0.713
+A6o fold:0.001 call:0.348 allin:0.651
+A5o fold:0.001 call:0.334 allin:0.665
+A4o fold:0.001 call:0.368 allin:0.631
+A3o fold:0.001 call:0.396 allin:0.603
+A2o fold:0.001 call:0.424 allin:0.575
+KQo allin:1
+KJo call:0.001 allin:0.999
+KTo call:0.09 allin:0.91
+K9o fold:0.001 call:0.21 allin:0.789
+K8o fold:0.001 call:0.291 allin:0.708
+K7o fold:0.001 call:0.364 allin:0.635
+K6o fold:0.018 call:0.418 allin:0.564
+K5o fold:0.037 call:0.457 allin:0.506
+K4o fold:0.052 call:0.508 allin:0.44
+K3o fold:0.063 call:0.554 allin:0.383
+K2o fold:0.07 call:0.608 allin:0.322
+QJo fold:0.001 call:0.057 allin:0.942
+QTo fold:0.001 call:0.175 allin:0.824
+Q9o fold:0.001 call:0.32 allin:0.679
+Q8o fold:0.048 call:0.455 allin:0.497
+Q7o fold:0.208 call:0.662 allin:0.13
+Q6o fold:0.233 call:0.758 allin:0.009
+Q5o fold:0.186 call:0.806 allin:0.008
+Q4o fold:0.001 call:0.992 allin:0.007
+Q3o call:0.987 allin:0.013
+Q2o fold:0.001 call:0.985 allin:0.014
+JTo fold:0.029 call:0.445 allin:0.526
+J9o fold:0.16 call:0.637 allin:0.203
+J8o fold:0.255 call:0.733 allin:0.012
+J7o fold:0.136 call:0.854 allin:0.01
+J6o fold:0.177 call:0.813 allin:0.01
+J5o fold:0.187 call:0.802 allin:0.011
+J4o fold:0.22 call:0.768 allin:0.012
+J3o fold:0.245 call:0.739 allin:0.016
+J2o fold:0.255 call:0.73 allin:0.015
+T9o fold:0.036 call:0.953 allin:0.011
+T8o fold:0.001 call:0.987 allin:0.012
+T7o fold:0.155 call:0.832 allin:0.013
+T6o fold:0.27 call:0.718 allin:0.012
+T5o fold:0.324 call:0.667 allin:0.009
+T4o fold:0.313 call:0.678 allin:0.009
+T3o fold:0.315 call:0.673 allin:0.012
+T2o fold:0.32 call:0.669 allin:0.011
+98o fold:0.001 call:0.981 allin:0.018
+97o fold:0.19 call:0.794 allin:0.016
+96o fold:0.257 call:0.731 allin:0.012
+95o fold:0.306 call:0.685 allin:0.009
+94o fold:0.355 call:0.638 allin:0.007
+93o fold:0.333 call:0.657 allin:0.01
+92o fold:0.333 call:0.658 allin:0.009
+87o fold:0.231 call:0.753 allin:0.016
+86o fold:0.277 call:0.71 allin:0.013
+85o fold:0.315 call:0.675 allin:0.01
+84o fold:0.344 call:0.649 allin:0.007
+83o fold:0.424 call:0.568 allin:0.008
+82o fold:0.449 call:0.544 allin:0.007
+76o fold:0.27 call:0.718 allin:0.012
+75o fold:0.29 call:0.701 allin:0.009
+74o fold:0.328 call:0.665 allin:0.007
+73o fold:0.445 call:0.548 allin:0.007
+72o fold:0.6 call:0.395 allin:0.005
+65o fold:0.24 call:0.751 allin:0.009
+64o fold:0.285 call:0.708 allin:0.007
+63o fold:0.4 call:0.593 allin:0.007
+62o fold:0.558 call:0.437 allin:0.005
+54o fold:0.222 call:0.77 allin:0.008
+53o fold:0.273 call:0.719 allin:0.008
+52o fold:0.461 call:0.533 allin:0.006
+43o fold:0.358 call:0.635 allin:0.007
+42o fold:0.513 call:0.482 allin:0.005
+32o fold:0.553 call:0.44 allin:0.007
+spot 2 BTN 8-10 BTN:open:2.5bb BB:allin
+AA fold:0.002 call:0.998
+KK fold:0.002 call:0.998
+QQ fold:0.001 call:0.999
+JJ fold:0.002 call:0.998
+TT fold:0.002 call:0.998
+99 fold:0.002 call:0.998
+88 fold:0.002 call:0.998
+77 fold:0.003 call:0.997
+66 fold:0.006 call:0.994
+55 fold:0.026 call:0.974
+44 fold:0.122 call:0.878
+33 fold:0.139 call:0.861
+22 fold:0.129 call:0.871
+AKs fold:0.069 call:0.931
+AQs fold:0.045 call:0.955
+AJs fold:0.046 call:0.954
+ATs fold:0.05 call:0.95
+A9s fold:0.136 call:0.864
+A8s fold:0.175 call:0.825
+A7s fold:0.228 call:0.772
+A6s fold:0.227 call:0.773
+A5s fold:0.16 call:0.84
+A4s fold:0.196 call:0.804
+A3s fold:0.189 call:0.811
+A2s fold:0.203 call:0.797
+KQs fold:0.034 call:0.966
+KJs fold:0.04 call:0.96
+KTs fold:0.036 call:0.964
+K9s fold:0.036 call:0.964
+K8s fold:0.033 call:0.967
+K7s fold:0.024 call:0.976
+K6s fold:0.021 call:0.979
+K5s fold:0.019 call:0.981
+K4s fold:0.023 call:0.977
+K3s fold:0.026 call:0.974
+K2s fold:0.03 call:0.97
+QJs fold:0.008 call:0.992
+QTs fold:0.007 call:0.993
+Q9s fold:0.008 call:0.992
+Q8s fold:0.005 call:0.995
+Q7s fold:0.005 call:0.995
+Q6s fold:0.006 call:0.994
+Q5s fold:0.007 call:0.993
+Q4s fold:0.008 call:0.992
+Q3s fold:0.01 call:0.99
+Q2s fold:0.012 call:0.988
+JTs fold:0.008 call:0.992
+J9s fold:0.007 call:0.993
+J8s fold:0.003 call:0.997
+J7s fold:0.005 call:0.995
+J6s fold:0.007 call:0.993
+J5s fold:0.009 call:0.991
+J4s fold:0.01 call:0.99
+J3s fold:0.013 call:0.987
+J2s fold:0.019 call:0.981
+T9s fold:0.012 call:0.988
+T8s fold:0.01 call:0.99
+T7s fold:0.011 call:0.989
+T6s fold:0.015 call:0.985
+T5s fold:0.019 call:0.981
+T4s fold:0.025 call:0.975
+T3s fold:0.028 call:0.972
+T2s fold:0.032 call:0.968
+98s fold:0.015 call:0.985
+97s fold:0.015 call:0.985
+96s fold:0.02 call:0.98
+95s fold:0.026 call:0.974
+94s fold:0.034 call:0.966
+93s fold:0.039 call:0.961
+92s fold:0.042 call:0.958
+87s fold:0.02 call:0.98
+86s fold:0.025 call:0.975
+85s fold:0.032 call:0.968
+84s fold:0.041 call:0.959
+83s fold:0.049 call:0.951
+82s fold:0.053 call:0.947
+76s fold:0.032 call:0.968
+75s fold:0.039 call:0.961
+74s fold:0.046 call:0.954
+73s fold:0.057 call:0.943
+72s fold:0.19 call:0.81
+65s fold:0.042 call:0.958
+64s fold:0.052 call:0.948
+63s fold:0.064 call:0.936
+62s fold:0.091 call:0.909
+54s fold:0.055 call:0.945
+53s fold:0.065 call:0.935
+52s fold:0.088 call:0.912
+43s fold:0.071 call:0.929
+42s fold:0.166 call:0.834
+32s fold:0.5 call:0.5
+AKo fold:0.246 call:0.754
+AQo fold:0.139 call:0.861
+AJo fold:0.139 call:0.861
+ATo fold:0.208 call:0.792
+A9o fold:0.5 call:0.5
+A8o fold:0.345 call:0.655
+A7o fold:0.24 call:0.76
+A6o fold:0.153 call:0.847
+A5o fold:0.119 call:0.881
+A4o fold:0.112 call:0.888
+A3o fold:0.105 call:0.895
+A2o fold:0.113 call:0.887
+KQo fold:0.146 call:0.854
+KJo fold:0.18 call:0.82
+KTo fold:0.09 call:0.91
+K9o fold:0.05 call:0.95
+K8o fold:0.035 call:0.965
+K7o fold:0.025 call:0.975
+K6o fold:0.021 call:0.979
+K5o fold:0.018 call:0.982
+K4o fold:0.019 call:0.981
+K3o fold:0.021 call:0.979
+K2o fold:0.023 call:0.977
+QJo fold:0.015 call:0.985
+QTo fold:0.013 call:0.987
+Q9o fold:0.012 call:0.988
+Q8o fold:0.006 call:0.994
+Q7o fold:0.145 call:0.855
+Q6o fold:0.189 call:0.811
+Q5o fold:0.323 call:0.677
+Q4o fold:0.513 call:0.487
+Q3o fold:0.441 call:0.559
+Q2o fold:0.289 call:0.711
+JTo fold:0.012 call:0.988
+J9o fold:0.007 call:0.993
+J8o fold:0.003 call:0.997
+J7o fold:0.303 call:0.697
+J6o fold:0.256 call:0.744
+J5o fold:0.151 call:0.849
+J4o fold:0.207 call:0.793
+J3o fold:0.157 call:0.843
+J2o fold:0.22 call:0.78
+T9o fold:0.01 call:0.99
+T8o fold:0.008 call:0.992
+T7o fold:0.034 call:0.966
+T6o fold:0.027 call:0.973
+T5o fold:0.235 call:0.765
+T4o fold:0.28 call:0.72
+T3o fold:0.337 call:0.663
+T2o fold:0.397 call:0.603
+98o fold:0.018 call:0.982
+97o fold:0.025 call:0.975
+96o fold:0.031 call:0.969
+95o fold:0.193 call:0.807
+94o fold:0.406 call:0.594
+93o fold:0.435 call:0.565
+92o fold:0.431 call:0.569
+87o fold:0.029 call:0.971
+86o fold:0.039 call:0.961
+85o fold:0.064 call:0.936
+84o fold:0.345 call:0.655
+83o fold:0.294 call:0.706
+82o fold:0.139 call:0.861
+76o fold:0.043 call:0.957
+75o fold:0.052 call:0.948
+74o fold:0.233 call:0.767
+73o fold:0.161 call:0.839
+72o fold:0.5 call:0.5
+65o fold:0.059 call:0.941
+64o fold:0.132 call:0.868
+63o fold:0.383 call:0.617
+62o fold:0.5 call:0.5
+54o fold:0.077 call:0.923
+53o fold:0.273 call:0.727
+52o fold:0.5 call:0.5
+43o fold:0.5 call:0.5
+42o fold:0.5 call:0.5
+32o fold:0.5 call:0.5
+spot 2 BB 8-10 BTN:allin
+AA call:1
+KK call:1
+QQ call:1
+JJ call:1
+TT call:1
+99 call:1
+88 call:1
+77 call:1
+66 call:1
+55 call:1
+44 call:1
+33 call:1
+22 call:1
+AKs call:1
+AQs call:1
+AJs call:1
+ATs call:1
+A9s call:1
+A8s call:1
+A7s call:1
+A6s call:1
+A5s call:1
+A4s call:1
+A3s call:1
+A2s call:1
+KQs call:1
+KJs call:1
+KTs call:1
+K9s call:1
+K8s call:1
+K7s call:1
+K6s call:1
+K5s call:1
+K4s call:1
+K3s call:1
+K2s call:1
+QJs call:1
+QTs call:1
+Q9s call:1
+Q8s call:1
+Q7s call:1
+Q6s call:1
+Q5s call:1
+Q4s fold:0.004 call:0.996
+Q3s fold:0.997 call:0.003
+Q2s fold:0.999 call:0.001
+JTs call:1
+J9s call:1
+J8s call:1
+J7s call:1
+J6s fold:0.999 call:0.001
+J5s fold:0.999 call:0.001
+J4s fold:1
+J3s fold:1
+J2s fold:1
+T9s call:1
+T8s call:1
+T7s fold:0.124 call:0.876
+T6s fold:1
+T5s fold:1
+T4s fold:1
+T3s fold:1
+T2s fold:1
+98s call:1
+97s fold:0.999 call:0.001
+96s fold:1
+95s fold:1
+94s fold:1
+93s fold:1
+92s fold:1
+87s fold:0.999 call:0.001
+86s fold:1
+85s fold:1
+84s fold:1
+83s fold:1
+82s fold:1
+76s fold:1
+75s fold:1
+74s fold:1
+73s fold:1
+72s fold:1
+65s fold:1
+64s fold:1
+63s fold:1
+62s fold:1
+54s fold:1
+53s fold:1
+52s fold:1
+43s fold:1
+42s fold:1
+32s fold:1
+AKo call:1
+AQo call:1
+AJo call:1
+ATo call:1
+A9o call:1
+A8o call:1
+A7o call:1
+A6o call:1
+A5o call:1
+A4o call:1
+A3o call:1
+A2o call:1
+KQo call:1
+KJo call:1
+KTo call:1
+K9o call:1
+K8o call:1
+K7o call:1
+K6o call:1
+K5o call:1
+K4o call:1
+K3o call:1
+K2o fold:0.063 call:0.937
+QJo call:1
+QTo call:1
+Q9o call:1
+Q8o call:1
+Q7o fold:0.993 call:0.007
+Q6o fold:0.999 call:0.001
+Q5o fold:0.999 call:0.001
+Q4o fold:1
+Q3o fold:1
+Q2o fold:1
+JTo call:1
+J9o call:1
+J8o fold:0.998 call:0.002
+J7o fold:1
+J6o fold:1
+J5o fold:1
+J4o fold:1
+J3o fold:1
+J2o fold:1
+T9o fold:0.003 call:0.997
+T8o fold:0.999 call:0.001
+T7o fold:1
+T6o fold:1
+T5o fold:1
+T4o fold:1
+T3o fold:1
+T2o fold:1
+98o fold:1
+97o fold:1
+96o fold:1
+95o fold:1
+94o fold:1
+93o fold:1
+92o fold:1
+87o fold:1
+86o fold:1
+85o fold:1
+84o fold:1
+83o fold:1
+82o fold:1
+76o fold:1
+75o fold:1
+74o fold:1
+73o fold:1
+72o fold:1
+65o fold:1
+64o fold:1
+63o fold:1
+62o fold:1
+54o fold:1
+53o fold:1
+52o fold:1
+43o fold:1
+42o fold:1
+32o fold:1
+
+# --- 10 big blinds (bucket 10-15), exploitability 0.472 mbb per hand ---
+spot 2 BTN 10-15 -
 AA call:0.993 raise:2.5bb:0.004 allin:0.003
 KK call:0.992 raise:2.5bb:0.006 allin:0.002
 QQ call:0.992 raise:2.5bb:0.006 allin:0.002
@@ -1545,7 +5633,7 @@ T2o fold:0.965 call:0.035
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 8-12.5 BTN:limp
+spot 2 BB 10-15 BTN:limp
 AA raise:4bb:0.997 allin:0.003
 KK raise:4bb:0.997 allin:0.003
 QQ raise:4bb:0.997 allin:0.003
@@ -1715,7 +5803,7 @@ T2o check:0.992 raise:4bb:0.007 allin:0.001
 43o check:0.986 raise:4bb:0.013 allin:0.001
 42o check:0.978 raise:4bb:0.021 allin:0.001
 32o check:0.967 raise:4bb:0.032 allin:0.001
-spot 2 BTN 8-12.5 BTN:limp BB:open:4bb
+spot 2 BTN 10-15 BTN:limp BB:open:4bb
 AA allin:1
 KK allin:1
 QQ allin:1
@@ -1885,7 +5973,7 @@ T2o fold:0.993 call:0.006 allin:0.001
 43o fold:0.071 call:0.071 allin:0.858
 42o fold:0.098 call:0.098 allin:0.804
 32o fold:0.114 call:0.114 allin:0.772
-spot 2 BB 8-12.5 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 10-15 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -2055,7 +6143,7 @@ T2o fold:0.999 call:0.001
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BTN 8-12.5 BTN:limp BB:allin
+spot 2 BTN 10-15 BTN:limp BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -2225,7 +6313,7 @@ T2o fold:0.999 call:0.001
 43o fold:0.894 call:0.106
 42o fold:0.854 call:0.146
 32o fold:0.828 call:0.172
-spot 2 BB 8-12.5 BTN:open:2.5bb
+spot 2 BB 10-15 BTN:open:2.5bb
 AA allin:1
 KK allin:1
 QQ call:0.046 allin:0.954
@@ -2395,7 +6483,7 @@ T2o fold:0.256 call:0.735 allin:0.009
 43o fold:0.37 call:0.588 allin:0.042
 42o fold:0.508 call:0.471 allin:0.021
 32o fold:0.545 call:0.438 allin:0.017
-spot 2 BTN 8-12.5 BTN:open:2.5bb BB:allin
+spot 2 BTN 10-15 BTN:open:2.5bb BB:allin
 AA fold:0.001 call:0.999
 KK fold:0.001 call:0.999
 QQ fold:0.001 call:0.999
@@ -2565,7 +6653,7 @@ T2o fold:0.572 call:0.428
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 8-12.5 BTN:allin
+spot 2 BB 10-15 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -2736,8 +6824,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 15 big blinds (bucket 12.5-17.5), exploitability 0.481 mbb per hand ---
-spot 2 BTN 12.5-17.5 -
+# --- 15 big blinds (bucket 15-20), exploitability 0.481 mbb per hand ---
+spot 2 BTN 15-20 -
 AA call:0.993 raise:2.5bb:0.006 allin:0.001
 KK call:0.947 raise:2.5bb:0.052 allin:0.001
 QQ call:0.994 raise:2.5bb:0.005 allin:0.001
@@ -2907,7 +6995,7 @@ T2o fold:0.008 call:0.992
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 12.5-17.5 BTN:limp
+spot 2 BB 15-20 BTN:limp
 AA raise:4bb:0.999 allin:0.001
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -3077,7 +7165,7 @@ T2o check:0.999 raise:4bb:0.001
 43o check:0.964 raise:4bb:0.035 allin:0.001
 42o check:0.764 raise:4bb:0.236
 32o check:0.657 raise:4bb:0.343
-spot 2 BTN 12.5-17.5 BTN:limp BB:open:4bb
+spot 2 BTN 15-20 BTN:limp BB:open:4bb
 AA allin:1
 KK allin:1
 QQ allin:1
@@ -3247,7 +7335,7 @@ T2o fold:1
 43o fold:0.318 call:0.176 allin:0.506
 42o fold:0.092 call:0.092 allin:0.816
 32o fold:0.142 call:0.1 allin:0.758
-spot 2 BB 12.5-17.5 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 15-20 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -3417,7 +7505,7 @@ T2o fold:0.966 call:0.034
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BTN 12.5-17.5 BTN:limp BB:allin
+spot 2 BTN 15-20 BTN:limp BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -3587,7 +7675,7 @@ T2o fold:1
 43o fold:0.933 call:0.067
 42o fold:0.862 call:0.138
 32o fold:0.849 call:0.151
-spot 2 BB 12.5-17.5 BTN:open:2.5bb
+spot 2 BB 15-20 BTN:open:2.5bb
 AA raise:7.5bb:0.624 allin:0.376
 KK raise:7.5bb:0.598 allin:0.402
 QQ call:0.02 raise:7.5bb:0.427 allin:0.553
@@ -3757,7 +7845,7 @@ T2o fold:0.312 call:0.687 raise:7.5bb:0.001
 43o fold:0.032 call:0.949 raise:7.5bb:0.017 allin:0.002
 42o fold:0.369 call:0.539 raise:7.5bb:0.092
 32o fold:0.428 call:0.485 raise:7.5bb:0.087
-spot 2 BTN 12.5-17.5 BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 15-20 BTN:open:2.5bb BB:3bet:7.5bb
 AA call:0.002 allin:0.998
 KK allin:1
 QQ call:0.002 allin:0.998
@@ -3927,7 +8015,7 @@ T2o fold:0.084 call:0.079 allin:0.837
 43o fold:0.185 call:0.185 allin:0.63
 42o fold:0.197 call:0.197 allin:0.606
 32o fold:0.201 call:0.201 allin:0.598
-spot 2 BB 12.5-17.5 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 15-20 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.043 call:0.957
@@ -4097,7 +8185,7 @@ T2o fold:0.805 call:0.195
 43o fold:0.993 call:0.007
 42o fold:1
 32o fold:1
-spot 2 BTN 12.5-17.5 BTN:open:2.5bb BB:allin
+spot 2 BTN 15-20 BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ fold:0.001 call:0.999
@@ -4267,7 +8355,7 @@ T2o fold:0.563 call:0.437
 43o fold:0.723 call:0.277
 42o fold:0.705 call:0.295
 32o fold:0.698 call:0.302
-spot 2 BB 12.5-17.5 BTN:allin
+spot 2 BB 15-20 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -4438,8 +8526,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 20 big blinds (bucket 17.5-25), exploitability 0.473 mbb per hand ---
-spot 2 BTN 17.5-25 -
+# --- 20 big blinds (bucket 20-30), exploitability 0.473 mbb per hand ---
+spot 2 BTN 20-30 -
 AA call:0.299 raise:2.5bb:0.701
 KK call:0.005 raise:2.5bb:0.995
 QQ call:0.303 raise:2.5bb:0.697
@@ -4609,7 +8697,7 @@ T2o fold:0.002 call:0.998
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 17.5-25 BTN:limp
+spot 2 BB 20-30 BTN:limp
 AA raise:4bb:1
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -4779,7 +8867,7 @@ T2o check:1
 43o check:0.996 raise:4bb:0.004
 42o check:0.896 raise:4bb:0.104
 32o check:0.575 raise:4bb:0.425
-spot 2 BTN 17.5-25 BTN:limp BB:open:4bb
+spot 2 BTN 20-30 BTN:limp BB:open:4bb
 AA raise:12bb:0.023 allin:0.977
 KK raise:12bb:0.154 allin:0.846
 QQ raise:12bb:0.001 allin:0.999
@@ -4949,7 +9037,7 @@ T2o fold:1
 43o fold:0.879 call:0.061 raise:12bb:0.011 allin:0.049
 42o fold:0.702 call:0.163 raise:12bb:0.031 allin:0.104
 32o fold:0.641 call:0.203 raise:12bb:0.044 allin:0.112
-spot 2 BB 17.5-25 BTN:limp BB:open:4bb BTN:3bet:12bb
+spot 2 BB 20-30 BTN:limp BB:open:4bb BTN:3bet:12bb
 AA allin:1
 KK fold:0.004 call:0.091 allin:0.905
 QQ fold:0.001 call:0.037 allin:0.962
@@ -5119,7 +9207,7 @@ T2o fold:0.579 call:0.416 allin:0.005
 43o fold:0.983 call:0.017
 42o fold:1
 32o fold:1
-spot 2 BTN 17.5-25 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
+spot 2 BTN 20-30 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
 AA call:1
 KK call:1
 QQ fold:0.001 call:0.999
@@ -5289,7 +9377,7 @@ T2o fold:0.155 call:0.845
 43o fold:0.404 call:0.596
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 17.5-25 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 20-30 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -5459,7 +9547,7 @@ T2o fold:0.993 call:0.007
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BTN 17.5-25 BTN:limp BB:allin
+spot 2 BTN 20-30 BTN:limp BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -5629,7 +9717,7 @@ T2o fold:1
 43o fold:0.983 call:0.017
 42o fold:0.937 call:0.063
 32o fold:0.913 call:0.087
-spot 2 BB 17.5-25 BTN:open:2.5bb
+spot 2 BB 20-30 BTN:open:2.5bb
 AA raise:7.5bb:0.112 allin:0.888
 KK raise:7.5bb:0.016 allin:0.984
 QQ raise:7.5bb:0.002 allin:0.998
@@ -5799,7 +9887,7 @@ T2o fold:0.821 call:0.179
 43o call:1
 42o fold:0.008 call:0.992
 32o fold:0.052 call:0.948
-spot 2 BTN 17.5-25 BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 20-30 BTN:open:2.5bb BB:3bet:7.5bb
 AA allin:1
 KK fold:0.001 call:0.011 allin:0.988
 QQ fold:0.001 call:0.171 allin:0.828
@@ -5969,7 +10057,7 @@ T2o fold:0.118 call:0.111 allin:0.771
 43o fold:0.147 call:0.147 allin:0.706
 42o fold:0.153 call:0.153 allin:0.694
 32o fold:0.156 call:0.156 allin:0.688
-spot 2 BB 17.5-25 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 20-30 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.001 call:0.999
@@ -6139,7 +10227,7 @@ T2o fold:0.936 call:0.064
 43o fold:0.897 call:0.103
 42o fold:0.965 call:0.035
 32o fold:0.979 call:0.021
-spot 2 BTN 17.5-25 BTN:open:2.5bb BB:allin
+spot 2 BTN 20-30 BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -6309,7 +10397,7 @@ T2o fold:0.91 call:0.09
 43o fold:0.78 call:0.22
 42o fold:0.77 call:0.23
 32o fold:0.767 call:0.233
-spot 2 BB 17.5-25 BTN:allin
+spot 2 BB 20-30 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -6480,8 +10568,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 30 big blinds (bucket 25-40), exploitability 0.471 mbb per hand ---
-spot 2 BTN 25-40 -
+# --- 30 big blinds (bucket 30-50), exploitability 0.471 mbb per hand ---
+spot 2 BTN 30-50 -
 AA call:0.002 raise:2.5bb:0.998
 KK call:0.001 raise:2.5bb:0.999
 QQ call:0.001 raise:2.5bb:0.999
@@ -6651,7 +10739,7 @@ T2o fold:0.001 call:0.999
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 25-40 BTN:limp
+spot 2 BB 30-50 BTN:limp
 AA raise:4bb:1
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -6821,7 +10909,7 @@ T2o check:1
 43o check:0.995 raise:4bb:0.005
 42o check:0.965 raise:4bb:0.035
 32o check:0.66 raise:4bb:0.34
-spot 2 BTN 25-40 BTN:limp BB:open:4bb
+spot 2 BTN 30-50 BTN:limp BB:open:4bb
 AA raise:12bb:0.167 allin:0.833
 KK raise:12bb:0.109 allin:0.891
 QQ fold:0.001 call:0.001 raise:12bb:0.084 allin:0.914
@@ -6991,7 +11079,7 @@ T2o fold:1
 43o fold:0.964 call:0.032 raise:12bb:0.002 allin:0.002
 42o fold:0.773 call:0.185 raise:12bb:0.021 allin:0.021
 32o fold:0.641 call:0.275 raise:12bb:0.042 allin:0.042
-spot 2 BB 25-40 BTN:limp BB:open:4bb BTN:3bet:12bb
+spot 2 BB 30-50 BTN:limp BB:open:4bb BTN:3bet:12bb
 AA allin:1
 KK allin:1
 QQ allin:1
@@ -7161,7 +11249,7 @@ T2o fold:0.343 call:0.645 allin:0.012
 43o fold:0.881 call:0.119
 42o fold:1
 32o fold:1
-spot 2 BTN 25-40 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
+spot 2 BTN 30-50 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
 AA fold:0.001 call:0.999
 KK fold:0.002 call:0.998
 QQ fold:0.004 call:0.996
@@ -7331,7 +11419,7 @@ T2o fold:0.468 call:0.532
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 25-40 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 30-50 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -7501,7 +11589,7 @@ T2o fold:0.982 call:0.018
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BTN 25-40 BTN:limp BB:allin
+spot 2 BTN 30-50 BTN:limp BB:allin
 AA fold:0.001 call:0.999
 KK fold:0.001 call:0.999
 QQ fold:0.001 call:0.999
@@ -7671,7 +11759,7 @@ T2o fold:1
 43o fold:0.996 call:0.004
 42o fold:0.957 call:0.043
 32o fold:0.916 call:0.084
-spot 2 BB 25-40 BTN:open:2.5bb
+spot 2 BB 30-50 BTN:open:2.5bb
 AA raise:7.5bb:0.999 allin:0.001
 KK raise:7.5bb:0.992 allin:0.008
 QQ raise:7.5bb:0.007 allin:0.993
@@ -7841,7 +11929,7 @@ T2o fold:0.001 call:0.999
 43o call:1
 42o fold:0.001 call:0.999
 32o fold:0.004 call:0.996
-spot 2 BTN 25-40 BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 30-50 BTN:open:2.5bb BB:3bet:7.5bb
 AA raise:16.5bb:0.001 allin:0.999
 KK allin:1
 QQ call:0.097 allin:0.903
@@ -8011,7 +12099,7 @@ T2o fold:0.443 call:0.305 raise:16.5bb:0.035 allin:0.217
 43o fold:0.116 call:0.116 raise:16.5bb:0.116 allin:0.652
 42o fold:0.128 call:0.12 raise:16.5bb:0.119 allin:0.633
 32o fold:0.188 call:0.126 raise:16.5bb:0.12 allin:0.566
-spot 2 BB 25-40 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
+spot 2 BB 30-50 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
 AA allin:1
 KK call:0.248 allin:0.752
 QQ fold:0.005 call:0.243 allin:0.752
@@ -8181,7 +12269,7 @@ T2o fold:0.942 call:0.003 allin:0.055
 43o fold:0.36 call:0.374 allin:0.266
 42o fold:0.83 call:0.124 allin:0.046
 32o fold:0.869 call:0.076 allin:0.055
-spot 2 BTN 25-40 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
+spot 2 BTN 30-50 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
 AA call:1
 KK fold:0.003 call:0.997
 QQ fold:0.003 call:0.997
@@ -8351,7 +12439,7 @@ T2o fold:0.358 call:0.642
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 25-40 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 30-50 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -8521,7 +12609,7 @@ T2o fold:0.997 call:0.003
 43o fold:0.6 call:0.4
 42o fold:0.981 call:0.019
 32o fold:0.997 call:0.003
-spot 2 BTN 25-40 BTN:open:2.5bb BB:allin
+spot 2 BTN 30-50 BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -8691,7 +12779,7 @@ T2o fold:0.951 call:0.049
 43o fold:0.767 call:0.233
 42o fold:0.762 call:0.238
 32o fold:0.76 call:0.24
-spot 2 BB 25-40 BTN:allin
+spot 2 BB 30-50 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -8862,8 +12950,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 50 big blinds (bucket 40-75), exploitability 0.492 mbb per hand ---
-spot 2 BTN 40-75 -
+# --- 50 big blinds (bucket 50-100), exploitability 0.492 mbb per hand ---
+spot 2 BTN 50-100 -
 AA call:0.003 raise:2.5bb:0.997
 KK call:0.001 raise:2.5bb:0.999
 QQ call:0.001 raise:2.5bb:0.999
@@ -9033,7 +13121,7 @@ T2o fold:0.001 call:0.999
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 40-75 BTN:limp
+spot 2 BB 50-100 BTN:limp
 AA raise:4bb:1
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -9203,7 +13291,7 @@ T2o check:1
 43o check:1
 42o check:1
 32o check:1
-spot 2 BTN 40-75 BTN:limp BB:open:4bb
+spot 2 BTN 50-100 BTN:limp BB:open:4bb
 AA raise:12bb:0.459 allin:0.541
 KK fold:0.001 call:0.001 raise:12bb:0.211 allin:0.787
 QQ fold:0.001 call:0.001 raise:12bb:0.113 allin:0.885
@@ -9373,7 +13461,7 @@ T2o fold:1
 43o fold:0.841 call:0.149 raise:12bb:0.005 allin:0.005
 42o fold:0.592 call:0.35 raise:12bb:0.029 allin:0.029
 32o fold:0.53 call:0.37 raise:12bb:0.05 allin:0.05
-spot 2 BB 40-75 BTN:limp BB:open:4bb BTN:3bet:12bb
+spot 2 BB 50-100 BTN:limp BB:open:4bb BTN:3bet:12bb
 AA raise:26.4bb:0.379 allin:0.621
 KK raise:26.4bb:0.001 allin:0.999
 QQ allin:1
@@ -9543,7 +13631,7 @@ T2o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 43o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 42o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 32o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
-spot 2 BTN 40-75 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
+spot 2 BTN 50-100 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
 AA allin:1
 KK fold:0.001 call:0.001 allin:0.998
 QQ fold:0.002 call:0.002 allin:0.996
@@ -9713,7 +13801,7 @@ T2o fold:0.334 call:0.333 allin:0.333
 43o fold:0.334 call:0.333 allin:0.333
 42o fold:0.334 call:0.333 allin:0.333
 32o fold:0.334 call:0.333 allin:0.333
-spot 2 BB 40-75 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
+spot 2 BB 50-100 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.001 call:0.999
@@ -9883,7 +13971,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 40-75 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
+spot 2 BTN 50-100 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
 AA call:1
 KK fold:0.002 call:0.998
 QQ fold:0.003 call:0.997
@@ -10053,7 +14141,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 40-75 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 50-100 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -10223,7 +14311,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 40-75 BTN:limp BB:allin
+spot 2 BTN 50-100 BTN:limp BB:allin
 AA call:1
 KK fold:0.001 call:0.999
 QQ fold:0.001 call:0.999
@@ -10393,7 +14481,7 @@ T2o fold:1
 43o fold:0.991 call:0.009
 42o fold:0.942 call:0.058
 32o fold:0.901 call:0.099
-spot 2 BB 40-75 BTN:open:2.5bb
+spot 2 BB 50-100 BTN:open:2.5bb
 AA raise:7.5bb:1
 KK raise:7.5bb:1
 QQ raise:7.5bb:1
@@ -10563,7 +14651,7 @@ T2o call:1
 43o call:1
 42o fold:0.001 call:0.999
 32o fold:0.002 call:0.998
-spot 2 BTN 40-75 BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 50-100 BTN:open:2.5bb BB:3bet:7.5bb
 AA allin:1
 KK allin:1
 QQ allin:1
@@ -10733,7 +14821,7 @@ T2o fold:0.503 call:0.452 raise:16.5bb:0.01 allin:0.035
 43o fold:0.554 call:0.364 raise:16.5bb:0.041 allin:0.041
 42o fold:0.461 call:0.369 raise:16.5bb:0.085 allin:0.085
 32o fold:0.418 call:0.374 raise:16.5bb:0.104 allin:0.104
-spot 2 BB 40-75 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
+spot 2 BB 50-100 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
 AA allin:1
 KK allin:1
 QQ call:0.084 allin:0.916
@@ -10903,7 +14991,7 @@ T2o fold:0.098 call:0.837 allin:0.065
 43o fold:0.132 call:0.752 allin:0.116
 42o fold:0.315 call:0.402 allin:0.283
 32o fold:0.334 call:0.333 allin:0.333
-spot 2 BTN 40-75 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
+spot 2 BTN 50-100 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
 AA call:1
 KK fold:0.001 call:0.999
 QQ fold:0.001 call:0.999
@@ -11073,7 +15161,7 @@ T2o fold:0.462 call:0.538
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 40-75 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 50-100 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -11243,7 +15331,7 @@ T2o fold:0.903 call:0.097
 43o fold:0.826 call:0.174
 42o fold:0.576 call:0.424
 32o fold:0.5 call:0.5
-spot 2 BTN 40-75 BTN:open:2.5bb BB:allin
+spot 2 BTN 50-100 BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -11413,7 +15501,7 @@ T2o fold:0.988 call:0.012
 43o fold:0.917 call:0.083
 42o fold:0.83 call:0.17
 32o fold:0.791 call:0.209
-spot 2 BB 40-75 BTN:allin
+spot 2 BB 50-100 BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -11584,8 +15672,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 100 big blinds (bucket 75-150), exploitability 0.493 mbb per hand ---
-spot 2 BTN 75-150 -
+# --- 100 big blinds (bucket 100-200), exploitability 0.493 mbb per hand ---
+spot 2 BTN 100-200 -
 AA call:0.995 raise:2.5bb:0.005
 KK call:0.169 raise:2.5bb:0.831
 QQ call:0.307 raise:2.5bb:0.693
@@ -11755,7 +15843,7 @@ T2o fold:0.003 call:0.997
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 75-150 BTN:limp
+spot 2 BB 100-200 BTN:limp
 AA raise:4bb:0.996 allin:0.004
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -11925,7 +16013,7 @@ T2o check:1
 43o check:1
 42o check:1
 32o check:1
-spot 2 BTN 75-150 BTN:limp BB:open:4bb
+spot 2 BTN 100-200 BTN:limp BB:open:4bb
 AA raise:12bb:1
 KK raise:12bb:0.993 allin:0.007
 QQ raise:12bb:0.983 allin:0.017
@@ -12095,7 +16183,7 @@ T2o fold:1
 43o fold:0.702 call:0.289 raise:12bb:0.005 allin:0.004
 42o fold:0.575 call:0.371 raise:12bb:0.027 allin:0.027
 32o fold:0.511 call:0.387 raise:12bb:0.051 allin:0.051
-spot 2 BB 75-150 BTN:limp BB:open:4bb BTN:3bet:12bb
+spot 2 BB 100-200 BTN:limp BB:open:4bb BTN:3bet:12bb
 AA raise:26.4bb:0.001 allin:0.999
 KK allin:1
 QQ allin:1
@@ -12265,7 +16353,7 @@ T2o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 43o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 42o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 32o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
-spot 2 BTN 75-150 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
+spot 2 BTN 100-200 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
 AA allin:1
 KK fold:0.002 call:0.352 allin:0.646
 QQ fold:0.072 call:0.358 allin:0.57
@@ -12435,7 +16523,7 @@ T2o fold:0.482 call:0.362 allin:0.156
 43o fold:0.354 call:0.349 allin:0.297
 42o fold:0.334 call:0.333 allin:0.333
 32o fold:0.334 call:0.333 allin:0.333
-spot 2 BB 75-150 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
+spot 2 BB 100-200 BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.369 call:0.631
@@ -12605,7 +16693,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 75-150 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
+spot 2 BTN 100-200 BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -12775,7 +16863,7 @@ T2o fold:0.927 call:0.073
 43o fold:0.62 call:0.38
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 75-150 BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 100-200 BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -12945,7 +17033,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 75-150 BTN:limp BB:allin
+spot 2 BTN 100-200 BTN:limp BB:allin
 AA call:1
 KK fold:0.22 call:0.78
 QQ fold:0.238 call:0.762
@@ -13115,7 +17203,7 @@ T2o fold:1
 43o fold:0.993 call:0.007
 42o fold:0.947 call:0.053
 32o fold:0.898 call:0.102
-spot 2 BB 75-150 BTN:open:2.5bb
+spot 2 BB 100-200 BTN:open:2.5bb
 AA raise:7.5bb:1
 KK raise:7.5bb:1
 QQ raise:7.5bb:1
@@ -13285,7 +17373,7 @@ T2o call:1
 43o call:1
 42o call:1
 32o fold:0.002 call:0.998
-spot 2 BTN 75-150 BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 100-200 BTN:open:2.5bb BB:3bet:7.5bb
 AA raise:16.5bb:0.403 allin:0.597
 KK allin:1
 QQ allin:1
@@ -13455,7 +17543,7 @@ T2o fold:0.65 call:0.348 raise:16.5bb:0.001 allin:0.001
 43o fold:0.565 call:0.421 raise:16.5bb:0.007 allin:0.007
 42o fold:0.595 call:0.387 raise:16.5bb:0.009 allin:0.009
 32o fold:0.595 call:0.383 raise:16.5bb:0.011 allin:0.011
-spot 2 BB 75-150 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
+spot 2 BB 100-200 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
 AA allin:1
 KK call:0.105 allin:0.895
 QQ call:0.182 allin:0.818
@@ -13625,7 +17713,7 @@ T2o fold:0.371 call:0.608 allin:0.021
 43o fold:0.345 call:0.561 allin:0.094
 42o fold:0.361 call:0.43 allin:0.209
 32o fold:0.346 call:0.362 allin:0.292
-spot 2 BTN 75-150 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
+spot 2 BTN 100-200 BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
 AA call:1
 KK fold:0.001 call:0.999
 QQ fold:0.001 call:0.999
@@ -13795,7 +17883,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 75-150 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 100-200 BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -13965,7 +18053,7 @@ T2o fold:0.975 call:0.025
 43o fold:0.86 call:0.14
 42o fold:0.687 call:0.313
 32o fold:0.562 call:0.438
-spot 2 BTN 75-150 BTN:open:2.5bb BB:allin
+spot 2 BTN 100-200 BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ call:1
@@ -14135,7 +18223,7 @@ T2o fold:0.997 call:0.003
 43o fold:0.986 call:0.014
 42o fold:0.981 call:0.019
 32o fold:0.978 call:0.022
-spot 2 BB 75-150 BTN:allin
+spot 2 BB 100-200 BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.015 call:0.985
@@ -14306,8 +18394,8 @@ T2o fold:1
 42o fold:1
 32o fold:1
 
-# --- 200 big blinds (bucket 150+), exploitability 0.493 mbb per hand ---
-spot 2 BTN 150+ -
+# --- 200 big blinds (bucket 200+), exploitability 0.493 mbb per hand ---
+spot 2 BTN 200+ -
 AA call:0.74 raise:2.5bb:0.26
 KK call:0.318 raise:2.5bb:0.682
 QQ call:0.233 raise:2.5bb:0.767
@@ -14477,7 +18565,7 @@ T2o fold:0.003 call:0.997
 43o fold:1
 42o fold:1
 32o fold:1
-spot 2 BB 150+ BTN:limp
+spot 2 BB 200+ BTN:limp
 AA raise:4bb:1
 KK raise:4bb:1
 QQ raise:4bb:1
@@ -14647,7 +18735,7 @@ T2o check:1
 43o check:1
 42o check:1
 32o check:1
-spot 2 BTN 150+ BTN:limp BB:open:4bb
+spot 2 BTN 200+ BTN:limp BB:open:4bb
 AA raise:12bb:1
 KK raise:12bb:1
 QQ raise:12bb:1
@@ -14817,7 +18905,7 @@ T2o fold:1
 43o fold:0.621 call:0.369 raise:12bb:0.005 allin:0.005
 42o fold:0.483 call:0.427 raise:12bb:0.045 allin:0.045
 32o fold:0.458 call:0.416 raise:12bb:0.063 allin:0.063
-spot 2 BB 150+ BTN:limp BB:open:4bb BTN:3bet:12bb
+spot 2 BB 200+ BTN:limp BB:open:4bb BTN:3bet:12bb
 AA raise:26.4bb:0.656 allin:0.344
 KK raise:26.4bb:0.016 allin:0.984
 QQ raise:26.4bb:1
@@ -14987,7 +19075,7 @@ T2o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 43o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 42o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
 32o fold:0.25 call:0.25 raise:26.4bb:0.25 allin:0.25
-spot 2 BTN 150+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
+spot 2 BTN 200+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb
 AA allin:1
 KK call:0.368 allin:0.632
 QQ call:1
@@ -15157,7 +19245,7 @@ T2o fold:0.334 call:0.333 allin:0.333
 43o fold:0.334 call:0.333 allin:0.333
 42o fold:0.334 call:0.333 allin:0.333
 32o fold:0.334 call:0.333 allin:0.333
-spot 2 BB 150+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
+spot 2 BB 200+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:4bet:26.4bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.759 call:0.241
@@ -15327,7 +19415,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 150+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
+spot 2 BTN 200+ BTN:limp BB:open:4bb BTN:3bet:12bb BB:allin
 AA call:1
 KK call:1
 QQ fold:0.343 call:0.657
@@ -15497,7 +19585,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BB 150+ BTN:limp BB:open:4bb BTN:allin
+spot 2 BB 200+ BTN:limp BB:open:4bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.719 call:0.281
@@ -15667,7 +19755,7 @@ T2o fold:0.5 call:0.5
 43o fold:0.5 call:0.5
 42o fold:0.5 call:0.5
 32o fold:0.5 call:0.5
-spot 2 BTN 150+ BTN:limp BB:allin
+spot 2 BTN 200+ BTN:limp BB:allin
 AA call:1
 KK fold:0.088 call:0.912
 QQ fold:0.24 call:0.76
@@ -15837,7 +19925,7 @@ T2o fold:1
 43o fold:0.991 call:0.009
 42o fold:0.91 call:0.09
 32o fold:0.874 call:0.126
-spot 2 BB 150+ BTN:open:2.5bb
+spot 2 BB 200+ BTN:open:2.5bb
 AA raise:7.5bb:1
 KK raise:7.5bb:0.996 allin:0.004
 QQ raise:7.5bb:1
@@ -16007,7 +20095,7 @@ T2o call:1
 43o fold:0.001 call:0.999
 42o fold:0.003 call:0.997
 32o fold:0.01 call:0.99
-spot 2 BTN 150+ BTN:open:2.5bb BB:3bet:7.5bb
+spot 2 BTN 200+ BTN:open:2.5bb BB:3bet:7.5bb
 AA raise:16.5bb:0.999 allin:0.001
 KK raise:16.5bb:0.824 allin:0.176
 QQ raise:16.5bb:1
@@ -16177,7 +20265,7 @@ T2o fold:0.455 call:0.54 raise:16.5bb:0.002 allin:0.003
 43o fold:0.512 call:0.474 raise:16.5bb:0.006 allin:0.008
 42o fold:0.534 call:0.449 raise:16.5bb:0.007 allin:0.01
 32o fold:0.541 call:0.441 raise:16.5bb:0.007 allin:0.011
-spot 2 BB 150+ BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
+spot 2 BB 200+ BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb
 AA allin:1
 KK call:0.294 allin:0.706
 QQ call:1
@@ -16347,7 +20435,7 @@ T2o fold:0.388 call:0.568 allin:0.044
 43o fold:0.297 call:0.697 allin:0.006
 42o fold:0.402 call:0.588 allin:0.01
 32o fold:0.427 call:0.562 allin:0.011
-spot 2 BTN 150+ BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
+spot 2 BTN 200+ BTN:open:2.5bb BB:3bet:7.5bb BTN:4bet:16.5bb BB:allin
 AA call:1
 KK call:1
 QQ fold:0.999 call:0.001
@@ -16517,7 +20605,7 @@ T2o fold:0.776 call:0.224
 43o fold:0.717 call:0.283
 42o fold:0.697 call:0.303
 32o fold:0.683 call:0.317
-spot 2 BB 150+ BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
+spot 2 BB 200+ BTN:open:2.5bb BB:3bet:7.5bb BTN:allin
 AA call:1
 KK call:1
 QQ fold:0.818 call:0.182
@@ -16687,7 +20775,7 @@ T2o fold:0.934 call:0.066
 43o fold:0.991 call:0.009
 42o fold:0.986 call:0.014
 32o fold:0.983 call:0.017
-spot 2 BTN 150+ BTN:open:2.5bb BB:allin
+spot 2 BTN 200+ BTN:open:2.5bb BB:allin
 AA call:1
 KK call:1
 QQ fold:0.309 call:0.691
@@ -16857,7 +20945,7 @@ T2o fold:0.998 call:0.002
 43o fold:0.994 call:0.006
 42o fold:0.992 call:0.008
 32o fold:0.991 call:0.009
-spot 2 BB 150+ BTN:allin
+spot 2 BB 200+ BTN:allin
 AA call:1
 KK fold:0.043 call:0.957
 QQ fold:0.305 call:0.695

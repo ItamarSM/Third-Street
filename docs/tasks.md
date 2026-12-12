@@ -156,6 +156,7 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 - [x] Today's agreement: 91.2% over 1,762 comparable spots (37 small-blind limps not comparable: the push/fold chart has no limp); big blind facing an all-in 86.7%, small blind push/fold 96.6%, dominance 100%, equity bound 100%. Details and causes: `docs/reports/accuracy_2026-12-12.md`.
 - [x] Honesty fix: answers outside the reference's game (`notcomparable`) are reported apart, and the headline is agreement over comparable spots with the excluded count beside it. The push/fold categories measure consistency with the chart our solver was checked against, not independent accuracy.
 - [x] A bug it found, fixed with a test: an advised all-in that only calls was counted as a raise (by the benchmark and by the Study review verdict).
+- [x] Short-stack depths: the heads-up table is also solved at 3, 4, 5 and 8 bb, each stack using the nearest solved depth at or below it; the 10 bb limit is unchanged. Benchmark 91.2% → 96.3% over comparable spots, nothing worse at any stack.
 - **Next step** (waits for approval): part 1, the chart import format.
 
 ## Later
