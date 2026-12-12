@@ -158,7 +158,9 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 - [x] A bug it found, fixed with a test: an advised all-in that only calls was counted as a raise (by the benchmark and by the Study review verdict).
 - [x] Short-stack depths: the heads-up table is also solved at 3, 4, 5 and 8 bb, each stack using the nearest solved depth at or below it; the 10 bb limit is unchanged. Benchmark 91.2% → 96.3% over comparable spots, nothing worse at any stack.
 - [x] 12 to 15 bb: the shoving range there comes from the placeholder widths, which read a shove as any open (80%); no principled depth-dependent width exists without using the reference itself, extending the table, or real-player data (part 5), so no width was changed. The advice now says when an all-in was read as any raise. Agreement unchanged (83.7% and 80.1%).
-- **Next step** (waits for approval): part 1, the chart import format.
+### Part 1: charts you supply
+
+- [x] The `poker-chart 1` text format (`core/strategy/chart.h`): header (name, your source label, kind imported unless you write solver, players, stack), situations (open, vs-open, vs-3bet, vs-4bet with sizes), actions with hands and frequencies, shorthand (22+, A2s+, KTo-K8o), "rest". The validator reports every error by line (bad keywords, positions, sizes, impossible situations, hands, frequencies above 1, classes left without an action, duplicates) and refuses a chart with any error. `tools/chart_check` checks files. Sample: `data/charts_sample/sample_6max_100.chart`, marked as invented.
 
 ## Later
 

@@ -1,0 +1,25 @@
+# SAMPLE: invented for tests and the guide (docs/charts.md). Not poker advice, not real chart data.
+# The app never loads this folder; it only loads charts from its own charts folder.
+format poker-chart 1
+name sample_6max_100
+source Sample chart (invented for tests)
+kind imported
+players 6
+stack 100
+
+# UTG opens a tight made-up range, with one mixed hand.
+situation UTG open
+raise 2.5 77+,ATs+,KQs,AQo+,A5s:0.5
+fold rest
+
+# The big blind facing that open.
+situation BB vs-open UTG 2.5
+raise 10 QQ+,AKs
+call JJ-22,AQs-A2s,KQs-K9s,AKo-AJo,KQo
+fold rest
+
+# UTG facing a button 3-bet.
+situation UTG vs-3bet BTN 2.5 8
+raise 20 KK+
+call QQ-TT,AKs,AQs,AKo
+fold rest

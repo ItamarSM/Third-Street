@@ -11,3 +11,7 @@ target_link_libraries(hu_preflop PRIVATE poker_preflop)
 # Accuracy benchmark (docs/accuracy_plan.md, part 6).
 add_executable(accuracy_bench accuracy_bench.cpp)
 target_link_libraries(accuracy_bench PRIVATE poker::app_logic)
+
+# Checks preflop chart files you supply (docs/charts.md).
+add_executable(chart_check chart_check.cpp)
+target_link_libraries(chart_check PRIVATE poker::core)

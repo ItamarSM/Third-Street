@@ -26,6 +26,7 @@ add_library(poker_core STATIC
     storage/database.cpp
     storage/event_codec.cpp
     storage/sqlite.cpp
+    strategy/chart.cpp
     strategy/hand_class.cpp
     strategy/history.cpp
     strategy/push_fold_chart.cpp

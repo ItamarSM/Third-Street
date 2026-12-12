@@ -38,6 +38,7 @@ add_executable(poker_tests
     storage/test_storage.cpp
     strategy/test_strategy.cpp
     strategy/test_strategy_v2.cpp
+    strategy/test_chart.cpp
     tools/test_hand_order_ties.cpp
     tools/test_hu_preflop.cpp
 )
