@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <set>
 
+#include "core/cards/card.h"
 #include "core/strategy/hand_class.h"
 #include "core/util/decimal.h"
 #include "core/util/text.h"
@@ -125,7 +126,7 @@ std::string item(const std::string& position, const std::string& label, const st
 
 class ChartParser {
 public:
-    explicit ChartParser(std::string_view text) : text_(text) {}
+    ChartParser(std::string_view text, const ReadRangeFile& read) : text_(text), read_(read) {}
 
     ChartLoad run() {
         std::size_t pos = 0;
@@ -316,7 +317,18 @@ private:
         if (index == s.actions.size()) s.actions.push_back(a);
 
         std::map<std::string, double> add;
-        if (hands == "rest") {
+        if (hands.rfind("from ", 0) == 0) {
+            const std::string file = trim(std::string_view(hands).substr(5));
+            if (file.empty() || file.find('/') != std::string::npos || file.find('\\') != std::string::npos || file.find("..") != std::string::npos) {
+                return error(lineNo_, "'from' takes a file name in the chart's folder, like utg_open.txt");
+            }
+            if (!read_) return error(lineNo_, "range files cannot be read here");
+            const auto text = read_(file);
+            if (!text) return error(lineNo_, "cannot read the range file '" + file + "'");
+            const RangeParse r = parseRangeText(*text);
+            if (!r.error.empty()) return error(lineNo_, file + ": " + r.error);
+            add = r.classes;
+        } else if (hands == "rest") {
             for (const std::string& cls : allHandClasses()) {
                 double sum = 0.0;
                 if (const auto it = s.hands.find(cls); it != s.hands.end()) {
@@ -371,6 +383,7 @@ private:
     }
 
     std::string_view text_;
+    const ReadRangeFile& read_;
     int lineNo_ = 0;
     bool format_ = false;
     bool sawSituation_ = false;
@@ -382,8 +395,37 @@ private:
 
 }  // namespace
 
-RangeParse parseRangeText(std::string_view text) {
+namespace {
+
+// A combo like "AhKh": its class, or nullopt.
+std::optional<std::string> comboClass(std::string_view t) {
+    if (t.size() != 4) return std::nullopt;
+    const auto a = parseCard(t.substr(0, 2)), b = parseCard(t.substr(2, 2));
+    if (!a || !b || *a == *b) return std::nullopt;
+    return handClass(*a, *b);
+}
+
+int combosIn(const std::string& cls) { return cls.size() == 2 ? 6 : cls[2] == 's' ? 4 : 12; }
+
+}  // namespace
+
+RangeParse parseRangeText(std::string_view input) {
     RangeParse out;
+    // Line breaks separate hands like commas; lines starting with '#' are skipped.
+    std::string text;
+    {
+        std::size_t p = 0;
+        while (p < input.size()) {
+            const std::size_t e = std::min(input.find('\n', p), input.size());
+            const std::string line = trim(input.substr(p, e - p));
+            p = e + 1;
+            if (line.empty() || line[0] == '#') continue;
+            if (!text.empty() && text.back() != ',' && line.front() != ',') text += ',';
+            text += line;
+        }
+    }
+    std::map<std::string, double> comboSum;  // class -> sum of its combos' frequencies
+    std::set<std::string> seenCombos;
     std::size_t pos = 0;
     while (pos <= text.size()) {
         const std::size_t end = std::min(text.find(',', pos), text.size());
@@ -407,6 +449,16 @@ RangeParse parseRangeText(std::string_view text) {
             }
             f = *v;
         }
+        if (const auto cls = comboClass(hand)) {
+            const auto a = parseCard(std::string_view(hand).substr(0, 2)), b = parseCard(std::string_view(hand).substr(2, 2));
+            const std::string key = a->index() < b->index() ? toString(*a) + toString(*b) : toString(*b) + toString(*a);
+            if (!seenCombos.insert(key).second) {
+                out.error = hand + " is listed twice";
+                return out;
+            }
+            comboSum[*cls] += f;
+            continue;
+        }
         std::string why;
         const auto classes = expand(hand, why);
         if (!classes) {
@@ -421,17 +473,29 @@ RangeParse parseRangeText(std::string_view text) {
             if (f > 0.0) out.classes[cls] = f;
         }
     }
+    for (const auto& [cls, sum] : comboSum) {
+        if (out.classes.count(cls)) {
+            out.error = cls + " is given both as a class and as single combos";
+            return out;
+        }
+        if (sum > 0.0) out.classes[cls] = sum / combosIn(cls);
+    }
     return out;
 }
 
-ChartLoad parseChart(std::string_view text) { return ChartParser(text).run(); }
+ChartLoad parseChart(std::string_view text, const ReadRangeFile& readFile) { return ChartParser(text, readFile).run(); }
 
 namespace {
 
+// Frequencies for the strategy table: plain decimals with 9 places (its reader takes no exponents,
+// and its 1e-6 tolerance on sums absorbs the rounding).
 std::string number(double v) {
     char buf[40];
-    std::snprintf(buf, sizeof buf, "%.17g", v);
-    return buf;
+    std::snprintf(buf, sizeof buf, "%.9f", v);
+    std::string s = buf;
+    while (s.size() > 1 && s.back() == '0') s.pop_back();
+    if (s.back() == '.') s.pop_back();
+    return s;
 }
 
 std::string shortNumber(double v) {

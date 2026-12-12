@@ -1,0 +1,11 @@
+# SAMPLE: invented for tests and the guide (docs/charts.md). Not poker advice, not real chart data.
+# Reads its hands from a Pio/Monker-style range file in the same folder (sample_pio_open_utg.txt).
+format poker-chart 1
+name sample_pio_6max_100
+source Sample Pio-style range (invented for tests)
+players 6
+stack 100
+
+situation UTG open
+raise 2.5 from sample_pio_open_utg.txt
+fold rest

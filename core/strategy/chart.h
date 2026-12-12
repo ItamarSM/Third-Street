@@ -16,11 +16,16 @@
 //   raise 2.5 AA,KK,AQs:0.5        an action ([size in bb for raise]) and hands
 //   call 22+,A2s+,KTo-K8o           hands: classes (AKs, AKo, AK = both, 77), with ":frequency"
 //   fold rest                      "rest": what is left of every class (1 minus its frequencies so far)
+//   raise 2.5 from utg_open.txt    hands read from a range file in the same folder: Pio/Monker-style
+//                                  range text ("AKs:0.5,QQ,JTs:0.25", commas or line breaks between
+//                                  hands). Combos like AhKh:0.5 are averaged into their class, the
+//                                  class's missing combos counting as 0. Lines starting with '#' are skipped.
 //
 // Sizes are raise-to totals in big blinds; "allin" may stand for a size in a situation line.
 // Actions: fold, call, allin, raise <size>. Every class's frequencies in a situation must add up
 // to 1. Lines starting with '#' and blank lines are ignored.
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -70,11 +75,13 @@ struct ChartLoad {
     std::vector<ChartError> errors;  // every error found, by line
 };
 
-// Reads a chart and reports every error by line.
-ChartLoad parseChart(std::string_view text);
+// Reads a chart and reports every error by line. `readFile` reads a range file named in a "from"
+// line (a plain file name, in the chart's folder); without it, "from" lines are errors.
+using ReadRangeFile = std::function<std::optional<std::string>(const std::string& fileName)>;
+ChartLoad parseChart(std::string_view text, const ReadRangeFile& readFile = {});
 
-// Range text: comma-separated hands with optional ":frequency" (classes or shorthand).
-// Returns class -> frequency, or the error.
+// Range text: hands separated by commas or line breaks, with optional ":frequency" (classes,
+// shorthand, or combos like AhKh, averaged into their class). Returns class -> frequency, or the error.
 struct RangeParse {
     std::map<std::string, double> classes;
     std::string error;  // empty when it parsed

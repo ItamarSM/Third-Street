@@ -126,3 +126,22 @@ TEST_CASE("the app labels advice from your chart", "[charts][app]") {
     CHECK_THAT(v.reason, StartsWith("Imported chart (Sample chart (invented for tests)): raise to 5"));
     CHECK(v.confidence == "Confidence: medium");
 }
+
+TEST_CASE("a chart with a Pio-style range file loads from the charts folder", "[charts][app][pio]") {
+    ChartsDir dir;
+    dir.write("pio.chart", *readData("charts_sample/sample_pio_6max_100.chart"));
+    dir.write("sample_pio_open_utg.txt", *readData("charts_sample/sample_pio_open_utg.txt"));
+    const auto data = loadAdviceData(readData, dir.path);
+    INFO((data->errors.empty() ? "" : data->errors[0]));
+    REQUIRE(data->charts.size() == 1);
+    const Advice a = adviseWith(*data, table(6, 200, 3, 0), {PostBlind{1, 1}, PostBlind{2, 2}, DealHero{card("Qh"), card("Qd")}});
+    CHECK(a.strategySource == StrategySource::Imported);
+    CHECK(a.action == AdviceAction::Raise);
+    // Without its range file, the chart is refused.
+    ChartsDir alone;
+    alone.write("pio.chart", *readData("charts_sample/sample_pio_6max_100.chart"));
+    const auto missing = loadAdviceData(readData, alone.path);
+    CHECK(missing->charts.empty());
+    REQUIRE(missing->errors.size() == 1);
+    CHECK_THAT(missing->errors[0], Catch::Matchers::ContainsSubstring("cannot read the range file 'sample_pio_open_utg.txt'"));
+}

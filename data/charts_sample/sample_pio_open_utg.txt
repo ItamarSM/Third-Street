@@ -1,0 +1,3 @@
+# SAMPLE: invented for tests and the guide (docs/charts.md). Not poker advice, not real chart data.
+AA,KK,QQ,JJ,TT,99:0.5,AKs,AQs,AJs:0.5,AKo,
+AhQd:1,AdQh:1,AsQc:0.5

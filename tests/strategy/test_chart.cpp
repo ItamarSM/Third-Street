@@ -5,6 +5,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -245,4 +246,68 @@ TEST_CASE("charts: the nearest stack at or below, and no two charts give the sam
     CHECK(set.add(chartFrom(headsUp("again", 100, "situation BTN open\nfold rest\n"))) ==
           std::optional<std::string>("line 6: this situation is already given by chart 'deep' (same players and stack)"));
     CHECK(set.lookup({6, Position::BTN, 100.0, "-", cards("7h7d"), {}}) == std::nullopt);  // other table sizes: nothing
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pio/Monker-style range files.
+
+namespace {
+
+std::optional<std::string> sampleFile(const std::string& name) {
+    std::ifstream in(std::string(POKER_DATA_DIR) + "/charts_sample/" + name, std::ios::binary);
+    if (!in) return std::nullopt;
+    std::ostringstream s;
+    s << in.rdbuf();
+    return s.str();
+}
+
+}  // namespace
+
+TEST_CASE("range text: combos are averaged into their class", "[chart][pio]") {
+    const RangeParse r = parseRangeText("AhKh:0.5,AsKs,QQ\n# a comment line\nJTs:0.25");
+    REQUIRE(r.error.empty());
+    CHECK(r.classes.at("AKs") == (0.5 + 1.0) / 4);  // two of four suited combos
+    CHECK(r.classes.at("QQ") == 1.0);
+    CHECK(r.classes.at("JTs") == 0.25);
+    CHECK(parseRangeText("AhKd,KdAh").error == "KdAh is listed twice");
+    CHECK(parseRangeText("AKs,AhKh").error == "AKs is given both as a class and as single combos");
+    CHECK(parseRangeText("AhAh").error == "'AhAh' is not a hand like AKs, AKo, AK, 77, 22+, A2s+ or KTo-K8o");
+}
+
+TEST_CASE("a chart can read its hands from a Pio-style range file", "[chart][pio]") {
+    const ChartLoad load = parseChart(*sampleFile("sample_pio_6max_100.chart"), sampleFile);
+    INFO(formatChartErrors("pio", load.errors));
+    REQUIRE(load.chart);
+    const ChartSituation& s = load.chart->situations.at(0);
+    CHECK(s.hands.at("AA") == std::map<std::size_t, double>{{0, 1.0}});
+    CHECK(s.hands.at("99") == std::map<std::size_t, double>{{0, 0.5}, {1, 0.5}});
+    // Three of the twelve AQo combos are listed (1, 1 and 0.5): 2.5 / 12 of the class raises.
+    CHECK(std::abs(s.hands.at("AQo").at(0) - 2.5 / 12) < 1e-12);
+    CHECK(s.hands.at("72o") == std::map<std::size_t, double>{{1, 1.0}});
+
+    const std::string header = "format poker-chart 1\nname p\nsource P\nplayers 6\nstack 100\nsituation UTG open\n";  // 1-6
+    const auto firstError = [&](const std::string& line, const ReadRangeFile& read) {
+        const ChartLoad l = parseChart(header + line + "fold rest\n", read);
+        REQUIRE_FALSE(l.errors.empty());
+        return l.errors.front();
+    };
+    CHECK(firstError("raise 2.5 from ../secret.txt\n", sampleFile) ==
+          ChartError{7, "'from' takes a file name in the chart's folder, like utg_open.txt"});
+    CHECK(firstError("raise 2.5 from missing.txt\n", sampleFile) == ChartError{7, "cannot read the range file 'missing.txt'"});
+    CHECK(firstError("raise 2.5 from bad.txt\n", [](const std::string&) { return std::optional<std::string>("AKs,ZZ"); }) ==
+          ChartError{7, "bad.txt: 'ZZ' is not a hand like AKs, AKo, AK, 77, 22+, A2s+ or KTo-K8o"});
+    CHECK(firstError("raise 2.5 from x.txt\n", {}) == ChartError{7, "range files cannot be read here"});
+}
+
+TEST_CASE("tiny and repeating frequencies convert to the strategy table", "[chart][pio]") {
+    // 1/12 of a class, and 0.00001: both must survive the conversion (no exponents, sums within tolerance).
+    const Chart c = chartFrom("format poker-chart 1\nname tiny\nsource T\nplayers 2\nstack 10\nsituation BTN open\n"
+                              "raise 2.5 AhQd,QQ:0.00001\nfold rest\n");
+    const auto table = chartTable(c);
+    const auto aq = table->lookup({2, Position::BTN, 10.0, "-", cards("AsQc"), {}});
+    REQUIRE(aq);
+    CHECK(std::abs(aq->actions[0].frequency - 1.0 / 12) < 1e-8);
+    const auto qq = table->lookup({2, Position::BTN, 10.0, "-", cards("QsQc"), {}});
+    REQUIRE(qq);
+    CHECK(std::abs(qq->actions[0].frequency - 0.00001) < 1e-8);
 }

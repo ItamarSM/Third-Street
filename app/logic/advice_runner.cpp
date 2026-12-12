@@ -33,7 +33,13 @@ std::unique_ptr<ChartSet> loadCharts(const std::filesystem::path& dir, AdviceDat
         }
         std::ostringstream text;
         text << in.rdbuf();
-        const ChartLoad load = parseChart(text.str());
+        const ChartLoad load = parseChart(text.str(), [&](const std::string& file) -> std::optional<std::string> {
+            std::ifstream range(dir / file, std::ios::binary);  // a plain name in the charts folder (checked by the parser)
+            if (!range) return std::nullopt;
+            std::ostringstream content;
+            content << range.rdbuf();
+            return content.str();
+        });
         if (!load.chart) {
             std::string message = "charts/" + name + " was not loaded (" + std::to_string(load.errors.size()) + " errors): ";
             for (std::size_t i = 0; i < load.errors.size() && i < 3; ++i) {

@@ -2,6 +2,7 @@
 // Usage: chart_check <file.chart> [more files]. Exit code 1 if any file has errors.
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -23,7 +24,14 @@ int main(int argc, char** argv) {
         }
         std::ostringstream text;
         text << in.rdbuf();
-        const poker::ChartLoad load = poker::parseChart(text.str());
+        const std::filesystem::path folder = std::filesystem::path(path).parent_path();
+        const poker::ChartLoad load = poker::parseChart(text.str(), [&](const std::string& file) -> std::optional<std::string> {
+            std::ifstream range(folder / file, std::ios::binary);
+            if (!range) return std::nullopt;
+            std::ostringstream content;
+            content << range.rdbuf();
+            return content.str();
+        });
         if (!load.errors.empty()) {
             std::printf("%s", poker::formatChartErrors(path, load.errors).c_str());
             std::printf("%s: refused (%zu errors)\n", path.c_str(), load.errors.size());
