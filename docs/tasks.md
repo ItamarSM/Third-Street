@@ -82,6 +82,15 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 - [ ] Live mode, enabled together with its rules warning.
 - **Checks:** editing an earlier action from the UI updates the advice; every table tool works mid-hand; Live mode cannot be turned on without confirming the warning.
 
+## M6c: Players yet to act
+
+Found in the M7a screenshot: ace-king on the button, facing a raise and a call with both blinds still to act, was advised to fold, because the blinds, who had only posted, counted as full opponents holding any two cards.
+
+- [ ] Players who have not acted yet in the hand (for example the blinds, or seats behind hero) are not counted as full opponents holding any two cards.
+- [ ] Their range reflects that they may fold or continue: what they continue with is the part of their range that would enter the pot facing the action so far, and the chance they fold is accounted for, instead of their whole range staying in.
+- [ ] The advice reason and confidence say when players still to act were estimated this way.
+- **Checks:** a test that ace-king facing a raise and a call, with players still to act, is not advised to fold in that spot; tests that a player who has not acted yet is estimated differently from one who has called; existing advice and range tests still pass.
+
 ## M8: Opponent model, automatic notes, session profit
 
 - [ ] Stat tracking with shrinkage toward a prior (placeholder prior file).
