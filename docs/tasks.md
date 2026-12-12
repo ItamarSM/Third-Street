@@ -66,11 +66,21 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 - [x] Replace the "random" fallback (and its call penalty) wherever a range can be estimated; keep it only where nothing is known.
 - **Checks:** golden hands with expected range shapes after each action; equity against estimated ranges matches the reference equity on small spots; no range ever becomes empty silently (an explicit fallback with lower confidence instead).
 
-## M7: Desktop UI
+## M7a: Desktop UI, main screen
 
-- [ ] Main table screen as in `docs/ui-mockup/Main.dc.html` and `docs/ui.md`, driven by the engine.
-- [ ] Rank-then-suit card picker with keyboard entry; only legal actions offered; hand timeline with edit and undo; table tools (set dealer, set blinds, seat player, stand up, rebuy).
-- **Checks:** a full hand can be entered with the keyboard only; editing an earlier action updates the advice.
+- [x] Main table screen as in `docs/ui-mockup/Main.dc.html` and `docs/ui.md`, driven by the engine: top bar, table, advice card, action entry, card picker, hand timeline (view and undo). Session profit and the notes and stats panel show empty states, no sample numbers. Live mode is shown disabled (Study only).
+- [x] Rank-then-suit card picker with keyboard entry; only legal actions offered; raise entry with size chips (digits type the amount, Left/Right cycle the chips, Enter confirms). Final key map in `docs/ui.md`.
+- [x] Advice computed on a background thread (newest job only, stale results dropped); the previous advice stays visible, marked stale, while new advice computes.
+- [x] New table screen; every event saved as entered, in one database in the standard app data location; an unfinished hand is offered for resuming at start-up.
+- [x] Inter bundled with its licence (`app/fonts/`), with the system font as fallback.
+- **Checks:** a full hand can be entered with the keyboard only (Catch2 on the logic, Qt Quick Test on the real screen); editing an earlier action updates the advice (Catch2, through `AppModel::replaceEvent`; the edit dialog is M7b); the UI thread never waits for advice (a test checks the key press that triggers advice returns in under 16 ms); screenshot in `docs/screenshots/main.png`.
+
+## M7b: Desktop UI, editing and table tools
+
+- [ ] Timeline: select a step; Edit selected step dialog showing the old and new event and the effect on the pot and the advice; insert and delete; the first illegal later event highlighted for fixing; hero's cards editable from the timeline.
+- [ ] Table tools (set dealer, set blinds, seat player, stand up, rebuy) and the `Ctrl+K` command palette.
+- [ ] Live mode, enabled together with its rules warning.
+- **Checks:** editing an earlier action from the UI updates the advice; every table tool works mid-hand; Live mode cannot be turned on without confirming the warning.
 
 ## M8: Opponent model, automatic notes, session profit
 

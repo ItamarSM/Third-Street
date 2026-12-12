@@ -17,6 +17,7 @@ add_executable(poker_tests
     reference_evaluator.cpp
     ranges/test_ranges.cpp
     advice/test_advice.cpp
+    app/test_app_logic.cpp
     equity/reference_equity.cpp
     equity/test_equity.cpp
     equity/test_range.cpp
@@ -31,7 +32,7 @@ add_executable(poker_tests
     tools/test_hand_order_ties.cpp
 )
 # poker::sqlite3 lets tests write raw SQL to set up broken or foreign database files.
-target_link_libraries(poker_tests PRIVATE poker::core poker::sqlite3 Catch2::Catch2WithMain)
+target_link_libraries(poker_tests PRIVATE poker::app_logic poker::sqlite3 Catch2::Catch2WithMain)
 
 # Tests read the shipped data files (strategy tables) from the source tree.
 target_compile_definitions(poker_tests PRIVATE POKER_DATA_DIR="${PROJECT_SOURCE_DIR}/data")

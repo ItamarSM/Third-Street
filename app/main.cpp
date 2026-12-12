@@ -1,15 +1,95 @@
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QtQml/qqmlextensionplugin.h>
 
-int main(int argc, char *argv[]) {
+#include "hand_controller.h"
+
+Q_IMPORT_QML_PLUGIN(PokerAdvisorPlugin)
+
+namespace {
+
+// Loads the bundled Inter font; on failure the system font stays in use.
+void loadFont(QGuiApplication& app) {
+    const int id = QFontDatabase::addApplicationFont(":/fonts/Inter-Variable.ttf");
+    const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList{};
+    if (families.isEmpty()) {
+        qWarning("Could not load the Inter font; using the system font.");
+        return;
+    }
+    QFont font(families.first());
+    font.setPixelSize(13);
+    app.setFont(font);
+}
+
+QString argument(const QStringList& args, const QString& name) {
+    const qsizetype i = args.indexOf(name);
+    return i >= 0 && i + 1 < args.size() ? args[i + 1] : QString();
+}
+
+// --demo enters the hand from the design mockup (sample names and stacks) by keyboard, so the
+// screen can be compared with docs/ui-mockup/Main.dc.html. Use it with --database :memory:.
+void runDemo(HandController* controller) {
+    controller->startTable({{"players", 6}, {"smallBlind", 1}, {"bigBlind", 2}, {"stack", 250}, {"heroSeat", 1},
+                            {"button", 1}, {"names", QStringList{"You", "Lee", "Ori", "Mika", "Dana", "Sam"}}});
+    const auto keys = [&](const QString& text) {
+        for (const QChar c : text) {
+            if (c == ' ') continue;
+            if (c == '\n') controller->handleKey(Qt::Key_Return, {}, 0);
+            else controller->handleKey(0, QString(c), 0);
+        }
+    };
+    keys("ahkd r6\n f c");  // hero A♥ K♦; Mika raises to 6, Dana folds, Sam calls
+    controller->selectSeat(3);  // inspect Mika, as in the mockup
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    // Screenshots render offscreen with the software renderer, so they need no display.
+    const bool screenshot = [&] {
+        for (int i = 1; i < argc; ++i) {
+            if (QString(argv[i]) == "--screenshot") return true;
+        }
+        return false;
+    }();
+    if (screenshot) QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("Poker Advisor");
+    loadFont(app);
 
     QQmlApplicationEngine engine;
     QObject::connect(
-        &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
-        [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+        &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
+        Qt::QueuedConnection);
     engine.loadFromModule("PokerAdvisor", "Main");
+    if (engine.rootObjects().isEmpty()) return 1;
 
+    const QStringList args = app.arguments();
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    auto* controller = window ? window->findChild<HandController*>() : nullptr;
+    if (args.contains("--demo") && controller) runDemo(controller);
+
+    const QString shotPath = argument(args, "--screenshot");
+    if (!shotPath.isEmpty() && window && controller) {
+        // Waits for the advice (at most 15 s), then saves the window and quits.
+        auto* timer = new QTimer(&app);
+        auto* waited = new int(0);
+        QObject::connect(timer, &QTimer::timeout, &app, [=] {
+            const QString state = controller->screen().value("advice").toMap().value("state").toString();
+            if ((state == "computing" && *waited < 150) || *waited < 5) {
+                ++*waited;
+                return;
+            }
+            timer->stop();
+            const bool saved = window->grabWindow().save(shotPath);
+            delete waited;
+            QCoreApplication::exit(saved ? 0 : 2);
+        });
+        timer->start(100);
+    }
     return app.exec();
 }

@@ -24,21 +24,54 @@ One screen holds the whole hand. Two columns under a top bar.
 **Right column**
 
 1. **Advice card.** Action and size in large type ("Raise to $24"), the solver mix, equity against the opponents' ranges, equity needed to call, confidence, and a short reason. A line names the opponent tendency that changed the advice.
-2. **Action entry.** Header says whose turn it is. Only legal actions are offered: Fold, Call (with amount) or Check, Raise. Raise sizes come from one-tap chips (Min, 3x, 4x, All-in) or a typed amount. Min raise is shown.
+2. **Action entry.** Header says whose turn it is. Only legal actions are offered: Fold, Call (with amount) or Check, Raise (Bet when nobody has bet). Raise sizes come from one-tap chips or a typed amount. Facing a bet the chips are Min, 3× and 4× the bet, and All-in; with no bet yet they are Min, ½ pot, Pot and All-in. Each chip is kept within the legal range, and chips that land on the same amount are merged (one at the whole stack is labelled All-in). Min raise is shown. The button for the advised action is filled green. When the hand needs something other than a betting action (cards, blinds, a pot award, the next hand), the panel says what to enter instead.
 3. **Card picker.** Thirteen rank buttons, then four suit buttons. After a rank is chosen, suits with no copies left are disabled (ace of hearts in the mockup, since hero holds it). The cards already in use are listed above the picker.
 
 ## Interaction rules
 
 - **Card entry is rank then suit,** by mouse or keyboard (`a` then `h`). When the app expects a card (hero's cards, flop, turn, river, showdown), the letter keys are card input. At other times they are action shortcuts.
-- **Action shortcuts:** `F` fold, `C` call or check, `R` raise, `Enter` confirm, `Ctrl+Z` undo, `N` add a note to the selected seat.
+- **Action shortcuts:** `F` fold, `C` call or check, `R` raise, `Enter` confirm, `Ctrl+Z` undo. The full key map is under "Keyboard" below. `N` (add a note to the selected seat) arrives with the opponent model.
 - **Seat selection:** click a seat to select it. The notes panel follows the selected seat. The seat to act is selected automatically after each action.
 - **Table events** (set dealer, blinds, sit down, stand up, rebuy) are available from the table tools and from a command palette (`Ctrl+K`).
 - **Standing up mid-hand** asks nothing: the seat's cards fold and its committed chips stay in the pot.
 - **Advice refreshes after every event,** and the previous advice stays visible with a "stale" mark while the new one computes.
+- **Hero's cards are asked for first,** right after the blinds are posted (they are posted automatically when a hand starts). `Esc` skips them; there is no advice until they are entered (`H` brings the entry back), and they stay editable through the timeline.
+- **Every event is saved as it is entered.** If the app was closed in the middle of a hand, the next start offers to resume it (`Enter` resumes, `Esc` sets up a new table; the unfinished hand stays saved).
+- **Study mode only for now.** The Live switch is shown but disabled until its rules warning exists (M7b).
+- **Empty states, no sample numbers.** Session profit and the notes and stats panel show an empty state until session tracking and the opponent model exist.
+
+## Keyboard
+
+Every key goes to the screen unless a text field has focus. Clicking a button does not take focus away from the screen, so shortcuts keep working after a click. What letters do depends on what the hand needs next:
+
+| When | Keys | Effect |
+| --- | --- | --- |
+| A card is expected (hero's cards, board, showdown) | `2`–`9`, `t`, `j`, `q`, `k`, `a`, then `c`, `d`, `h`, `s` | Rank, then suit. A card already in use is refused with a message. |
+| | `Backspace` | Drops the chosen rank, or else the last card entered |
+| | `Esc` | Clears what was typed; with nothing typed: skips hero's cards, or marks a showdown hand as mucked |
+| A betting action is expected | `F` | Fold |
+| | `C` | Check, or call |
+| | `R` | Opens raise entry (a bet when nobody has bet) |
+| | `H` | Brings back hero's card entry after it was skipped |
+| Raise entry is open (after `R`) | `0`–`9` | Type the amount; the first digit replaces the chip's amount |
+| | `Left`, `Right` | Cycle through the size chips (Min, 3×, 4×, All-in, or the pot chips) |
+| | `Backspace` | Deletes a digit |
+| | `Enter` | Confirms; an amount equal to the whole stack is an all-in. `R` again also confirms. |
+| | `Esc` | Closes raise entry without acting |
+| Blinds to post (after undoing them) | `Enter` | Posts every missing ante and blind |
+| A pot to award (cards could not decide it) | `1`–`9` | Adds or removes that seat as a winner; `Backspace` removes the last |
+| | `Enter` | Awards the pot |
+| Hand complete | `Enter` | Starts the next hand (the button moves on) |
+| Any time | `Ctrl+Z` (also `Cmd+Z` on macOS) | Undo the last event |
+| | `Tab`, `Shift+Tab` | Move between buttons and fields; `Space` presses the focused button |
+| New table screen | `Enter` | Starts the table (every field has a default); `Tab` moves between fields |
+| Resume prompt | `Enter`, `Esc` | Resume the hand, or set up a new table |
+
+Planned: `Ctrl+K` command palette for table events (M7b) and `N` for notes (M8).
 
 ## Other screens to design next
 
-1. **Table setup:** stakes, ante, straddle, seat count, starting stacks, hero seat, button.
+1. **Table setup:** stakes, ante, straddle, seat count, starting stacks, hero seat, button. A first version exists (players, blinds, ante, one starting stack for all, hero's seat, button seat, names); straddle and per-seat stacks come later.
 2. **Session summary:** profit chart over time, bb/100, hands played, profit per hour, buy-ins and cash-out, mismatch warning.
 3. **Study review:** hands list; for each, the advice given against what the user did, and where they differed.
 4. **Edit step dialog:** shows the old and new event and the effect on the pot, the advice and the stats before applying.

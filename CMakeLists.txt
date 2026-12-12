@@ -19,6 +19,8 @@ option(POKER_BUILD_APP "Build the Qt 6 desktop app (skipped if Qt 6 is not found
 option(POKER_BUILD_TOOLS "Build the offline tools in tools/" ON)
 
 add_subdirectory(core)
+# The app's Qt-free logic; always built so its tests run even without Qt.
+add_subdirectory(app/logic)
 
 if(POKER_BUILD_TESTS)
     enable_testing()
@@ -31,4 +33,8 @@ endif()
 
 if(POKER_BUILD_APP)
     add_subdirectory(app)
+    # QML smoke tests need the app's QML module, so they come after it.
+    if(POKER_BUILD_TESTS AND TARGET poker_app_ui)
+        add_subdirectory(tests/qml)
+    endif()
 endif()

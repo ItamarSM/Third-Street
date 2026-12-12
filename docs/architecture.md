@@ -207,6 +207,17 @@ C++ fits this app: the heavy work is Monte Carlo equity and hand evaluation, and
 
 **Card entry.** Every card is two taps: pick the rank (A, K, Q, J, T, 9 to 2), then the suit. After the rank is chosen, only suits that still have that card left are enabled, so duplicates cannot be entered. On desktop the same entry works from the keyboard (for example `a`, `h` for the ace of hearts).
 
+## Desktop app
+
+The app (`app/`) is a thin Qt layer over a Qt-free logic library (`app/logic/`), so the whole entry flow is tested without a window.
+
+- **`app/logic/` (no Qt).** `HandSession` owns the table, the event list and the database: every change goes through `edit.h` (replay with automatic fixes) and is written to SQLite at once, and an illegal new event is refused instead of stored. `InputController` knows what the hand needs next (blinds, hero's cards, an action, board cards, showdown cards, a pot award, the next hand) and is the keyboard state machine; mouse clicks call the same functions. `AppModel` ties these to background advice and builds `ScreenView`, plain structs of the text and flags the screen shows.
+- **`HandController` (Qt).** The only bridge to QML: QML reads one `screen` map and calls invokable methods (`handleKey`, `fold`, `pickSuit`, `undo`, ...). QML never changes hand state itself.
+- **Background advice.** `AdviceRunner` computes `advise()` on one worker thread. Submitting a job only stores it and returns, so no key press waits for equity. The worker always takes the newest job (older waiting jobs are skipped), and every change to the hand raises a generation number; a result for an older generation is dropped. Results reach the UI thread through a queued call. While new advice computes, the previous one stays visible, marked stale. The seed comes from the hand id and the event count, so shown advice can be reproduced. `advise()` is not interrupted mid-way: the slowest spot measured (9 players, heuristic ranges, Apple M6) took about 0.2 s, under the 0.3 s at which a cancel flag in `computeEquity` would be worth adding.
+- **Data files** (`data/strategy`, `data/ranges`) and the Inter font are compiled into the app as Qt resources and parsed at start-up; a file that fails to load is named on screen and advice works without it. If the font fails to load, the system font is used.
+- **Storage location:** one database, `poker_advisor.sqlite`, in the platform's app data folder (`QStandardPaths::AppDataLocation`). `--database <path>` overrides it (`:memory:` for tests). At start-up, if the newest hand of the newest session is not complete, the app offers to resume it.
+- **Checking the UI without clicking:** Catch2 tests drive `AppModel` with key strings (`tests/app/`); Qt Quick Test loads the real QML screen offscreen and sends key presses (`tests/qml/`, run by `ctest`); and `PokerAdvisor --database :memory: --demo --screenshot out.png` enters the mockup's hand by keyboard and saves the window (offscreen, software renderer) for comparison with `docs/ui-mockup/Main.dc.html`. The current one is `docs/screenshots/main.png`.
+
 ## Code layout
 
 Each part of this document maps to a folder (see `CLAUDE.md` for the full tree):
@@ -220,7 +231,8 @@ Each part of this document maps to a folder (see `CLAUDE.md` for the full tree):
 | Opponent model and automatic notes | `core/opponent/` |
 | Advice object | `core/advice/` |
 | Data model | `core/storage/` |
-| UI | `app/` (screens in `docs/ui.md`) |
+| UI | `app/` (QML screens, `HandController`; screens in `docs/ui.md`) |
+| UI logic without Qt (entry flow, keyboard, background advice, screen text) | `app/logic/` |
 
 ## Roadmap
 

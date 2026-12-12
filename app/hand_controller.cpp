@@ -1,0 +1,281 @@
+#include "hand_controller.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
+#include <QVariantList>
+
+#include <exception>
+
+#include "app/logic/app_model.h"
+
+using namespace poker;
+using namespace poker::app;
+
+namespace {
+
+QString q(const std::string& s) { return QString::fromStdString(s); }
+
+QVariantList cards(const std::vector<CardView>& list) {
+    QVariantList out;
+    for (const CardView& c : list) out.append(QVariantMap{{"text", q(c.text)}, {"red", c.red}, {"pending", c.pending}});
+    return out;
+}
+
+QString expectName(Expect e) {
+    switch (e) {
+        case Expect::NoHand: return "nohand";
+        case Expect::Conflict: return "conflict";
+        case Expect::Posts: return "posts";
+        case Expect::HeroCards: return "herocards";
+        case Expect::Action: return "action";
+        case Expect::Board: return "board";
+        case Expect::ShowCards: return "showcards";
+        case Expect::AwardPot: return "awardpot";
+        case Expect::Complete: return "complete";
+    }
+    return {};
+}
+
+QString adviceState(AdviceView::State s) {
+    switch (s) {
+        case AdviceView::State::Empty: return "empty";
+        case AdviceView::State::Computing: return "computing";
+        case AdviceView::State::Ready: return "ready";
+        case AdviceView::State::Error: return "error";
+    }
+    return {};
+}
+
+QVariantMap toVariant(const ScreenView& v) {
+    QVariantList seats;
+    for (const SeatView& s : v.seats) {
+        seats.append(QVariantMap{{"seat", s.seat},           {"slot", s.slot},         {"occupied", s.occupied},
+                                 {"name", q(s.name)},        {"position", q(s.position)}, {"stack", q(s.stack)},
+                                 {"action", q(s.action)},    {"hero", s.hero},         {"folded", s.folded},
+                                 {"allIn", s.allIn},         {"toAct", s.toAct},       {"button", s.button},
+                                 {"selected", s.selected},   {"sittingOut", s.sittingOut}, {"cards", cards(s.cards)}});
+    }
+    QVariantList timeline;
+    for (const TimelineItem& t : v.timeline) {
+        timeline.append(QVariantMap{{"text", q(t.text)},
+                                    {"adjusted", t.adjusted},
+                                    {"originalText", q(t.originalText)},
+                                    {"conflict", t.conflict},
+                                    {"notApplied", t.notApplied}});
+    }
+    const AdviceView& a = v.advice;
+    QStringList notes;
+    for (const auto& n : a.confidenceNotes) notes.append(q(n));
+    const QVariantMap advice{{"state", adviceState(a.state)},
+                             {"stale", a.stale},
+                             {"message", q(a.message)},
+                             {"headline", q(a.headline)},
+                             {"mix", q(a.mix)},
+                             {"confidence", q(a.confidence)},
+                             {"confidenceNotes", notes},
+                             {"reason", q(a.reason)},
+                             {"tendency", q(a.tendency)},
+                             {"placeholderNote", q(a.placeholderNote)},
+                             {"recommended", q(a.recommended)},
+                             {"hasEquity", a.hasEquity},
+                             {"equity", a.equity},
+                             {"equityText", q(a.equityText)},
+                             {"equityDetail", q(a.equityDetail)},
+                             {"hasRequired", a.hasRequired},
+                             {"required", a.required},
+                             {"requiredText", q(a.requiredText)},
+                             {"requiredLabel", q(a.requiredLabel)}};
+    QVariantList chips;
+    for (const ChipView& c : v.action.chips) chips.append(QVariantMap{{"text", q(c.text)}, {"selected", c.selected}});
+    const ActionView& act = v.action;
+    const QVariantMap action{{"active", act.active},
+                             {"header", q(act.header)},
+                             {"actor", q(act.actor)},
+                             {"prompt", q(act.prompt)},
+                             {"canFold", act.canFold},
+                             {"canCheckCall", act.canCheckCall},
+                             {"canRaise", act.canRaise},
+                             {"checkCallText", q(act.checkCallText)},
+                             {"raiseText", q(act.raiseText)},
+                             {"raising", act.raising},
+                             {"chips", chips},
+                             {"amountLabel", q(act.amountLabel)},
+                             {"amountText", q(act.amountText)},
+                             {"hint", q(act.hint)}};
+    QVariantList suits;
+    for (const bool enabled : v.picker.suitEnabled) suits.append(enabled);
+    const QVariantMap picker{{"active", v.picker.active},
+                             {"inUse", q(v.picker.inUse)},
+                             {"pendingRank", v.picker.pendingRank},
+                             {"suitEnabled", suits},
+                             {"pending", cards(v.picker.pending)}};
+    return QVariantMap{{"hasHand", v.hasHand},
+                       {"expect", expectName(v.expect)},
+                       {"tableText", q(v.tableText)},
+                       {"streetText", q(v.streetText)},
+                       {"potText", q(v.potText)},
+                       {"board", cards(v.board)},
+                       {"seats", seats},
+                       {"timelineTitle", q(v.timelineTitle)},
+                       {"timeline", timeline},
+                       {"advice", advice},
+                       {"action", action},
+                       {"picker", picker},
+                       {"message", q(v.message)},
+                       {"selectedSeat", v.selectedSeat},
+                       {"notesTitle", q(v.notesTitle)}};
+}
+
+std::optional<std::string> readResource(const std::string& path) {
+    QFile file(":/data/" + q(path));
+    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+    return file.readAll().toStdString();
+}
+
+}  // namespace
+
+HandController::HandController(QObject* parent) : QObject(parent) { screen_ = toVariant(ScreenView{}); }
+
+HandController::~HandController() { model_.reset(); }
+
+void HandController::setDatabasePath(const QString& path) {
+    if (path == databasePath_) return;
+    databasePath_ = path;
+    emit databasePathChanged();
+}
+
+void HandController::start() {
+    if (model_) return;
+    QString path = databasePath_;
+    if (path.isEmpty()) {
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QDir().mkpath(dir);
+        path = dir + "/poker_advisor.sqlite";
+    }
+    try {
+        auto data = loadAdviceData(readResource);
+        for (const auto& e : data->errors) dataErrors_.append(q(e));
+        model_ = std::make_unique<AppModel>(storage::Database::open(path.toStdString()), data, [this] {
+            // Worker thread: hand the result to the UI thread.
+            QMetaObject::invokeMethod(
+                this,
+                [this] {
+                    if (model_ && model_->deliverResults()) refresh();
+                },
+                Qt::QueuedConnection);
+        });
+        if (const auto offer = model_->findUnfinishedHand()) {
+            resumeOffer_ = QVariantMap{
+                {"handId", QVariant::fromValue<qint64>(offer->handId)},
+                {"handNumber", offer->handNumber},
+                {"eventCount", static_cast<int>(offer->eventCount)},
+                {"startedAt", QDateTime::fromSecsSinceEpoch(offer->sessionStartedAt).toString("d MMM yyyy, HH:mm")}};
+            emit resumeOfferChanged();
+        }
+    } catch (const std::exception& e) {
+        startupError_ = QString("Could not open the database %1: %2").arg(path, q(e.what()));
+    }
+    emit readyChanged();
+    refresh();
+}
+
+void HandController::resume() {
+    if (!model_ || resumeOffer_.isEmpty()) return;
+    const auto id = resumeOffer_.value("handId").toLongLong();
+    resumeOffer_.clear();
+    emit resumeOfferChanged();
+    run([&] { model_->resume(id); });
+}
+
+void HandController::declineResume() {
+    resumeOffer_.clear();
+    emit resumeOfferChanged();
+}
+
+QString HandController::startTable(const QVariantMap& setup) {
+    if (!model_) return "The app is not ready.";
+    TableState table;
+    const int players = setup.value("players", 6).toInt();
+    if (players < kMinSeats || players > kMaxSeats) return "Players must be 2 to 9.";
+    table.config.seatCount = players;
+    table.config.stakes.smallBlind = setup.value("smallBlind", 1).toLongLong();
+    table.config.stakes.bigBlind = setup.value("bigBlind", 2).toLongLong();
+    table.config.stakes.ante = setup.value("ante", 0).toLongLong();
+    table.config.heroSeat = setup.value("heroSeat", 1).toInt() - 1;
+    table.button = setup.value("button", 1).toInt() - 1;
+    const Chips stack = setup.value("stack", 200).toLongLong();
+    const QStringList names = setup.value("names").toStringList();
+    for (int i = 0; i < players; ++i) {
+        QString name = i < names.size() ? names[i].trimmed() : QString();
+        if (i == table.config.heroSeat) name = "You";
+        if (name.isEmpty()) name = QString("Seat %1").arg(i + 1);
+        table.seats[static_cast<std::size_t>(i)] = {name.toStdString(), stack, SeatStatus::Active, false};
+    }
+    if (table.config.heroSeat < 0 || table.config.heroSeat >= players) return "Your seat must be 1 to " + QString::number(players) + ".";
+    if (table.button < 0 || table.button >= players) return "The button must be on seat 1 to " + QString::number(players) + ".";
+    std::optional<std::string> error;
+    run([&] { error = model_->startTable(table, QDateTime::currentSecsSinceEpoch()); });
+    if (error) {
+        QString text = q(*error);
+        if (!text.isEmpty()) text[0] = text[0].toUpper();
+        return text + ".";
+    }
+    return {};
+}
+
+template <class F>
+void HandController::run(F&& f) {
+    if (!model_) return;
+    f();
+    refresh();
+}
+
+void HandController::refresh() {
+    screen_ = model_ ? toVariant(model_->view()) : toVariant(ScreenView{});
+    emit screenChanged();
+}
+
+bool HandController::handleKey(int key, const QString& text, int modifiers) {
+    if (!model_) return false;
+    KeyPress press;
+    const bool command = (modifiers & (Qt::ControlModifier | Qt::MetaModifier)) != 0;
+    if (command) {
+        if (key != Qt::Key_Z) return false;
+        press.kind = KeyPress::Kind::Undo;
+    } else {
+        switch (key) {
+            case Qt::Key_Return:
+            case Qt::Key_Enter: press.kind = KeyPress::Kind::Enter; break;
+            case Qt::Key_Escape: press.kind = KeyPress::Kind::Escape; break;
+            case Qt::Key_Backspace: press.kind = KeyPress::Kind::Backspace; break;
+            case Qt::Key_Left: press.kind = KeyPress::Kind::Left; break;
+            case Qt::Key_Right: press.kind = KeyPress::Kind::Right; break;
+            default: {
+                if (text.size() != 1 || text[0].unicode() > 127 || !text[0].isPrint()) return false;
+                press.kind = KeyPress::Kind::Text;
+                press.ch = static_cast<char>(text[0].unicode());
+            }
+        }
+    }
+    bool used = false;
+    run([&] { used = model_->press(press); });
+    return used;
+}
+
+void HandController::pickRank(int rank) {
+    if (rank >= 0 && rank < kRankCount) run([&] { model_->pickRank(static_cast<Rank>(rank)); });
+}
+void HandController::pickSuit(int suit) {
+    if (suit >= 0 && suit < kSuitCount) run([&] { model_->pickSuit(static_cast<Suit>(suit)); });
+}
+void HandController::fold() { run([&] { model_->fold(); }); }
+void HandController::checkOrCall() { run([&] { model_->checkOrCall(); }); }
+void HandController::raise() { run([&] { model_->raise(); }); }
+void HandController::selectChip(int index) { run([&] { model_->selectChip(index); }); }
+void HandController::setAmountText(const QString& text) { run([&] { model_->setAmountText(text.toStdString()); }); }
+void HandController::confirm() { run([&] { model_->confirm(); }); }
+void HandController::escape() { run([&] { model_->escape(); }); }
+void HandController::undo() { run([&] { model_->undo(); }); }
+void HandController::selectSeat(int seat) { run([&] { model_->selectSeat(seat); }); }

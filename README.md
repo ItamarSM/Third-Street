@@ -10,7 +10,7 @@ Design docs: `docs/architecture.md` (system design), `docs/ui.md` (screens), `do
 - A C++20 compiler (Clang 15+, GCC 12+, MSVC 2022)
 - Catch2 v3 for tests: used if installed, otherwise CMake downloads v3.7.1 at configure time (needs network once)
 - SQLite 3: the system one if CMake finds it (macOS has it; on Linux install `libsqlite3-dev` or your distribution's equivalent), otherwise CMake downloads the official SQLite 3.55.0 source and checks its SHA3-256
-- Qt 6.5 or newer (Quick module) for the desktop app, optional: without it the app is skipped and the core library and tests still build
+- Qt 6.5 or newer (Quick and QuickControls2 modules; QuickTest for the QML tests) for the desktop app, optional: without it the app and its QML tests are skipped, and the core library, the app's Qt-free logic and their tests still build
 
 ## Build and test
 
@@ -35,11 +35,30 @@ Options:
 | `POKER_BUILD_TOOLS` | `ON` | Build the offline tools in `tools/` |
 | `POKER_USE_BUNDLED_SQLITE` | `OFF` | Always build SQLite from the pinned official source instead of the system one |
 
+## Run the app
+
+```sh
+open build/app/PokerAdvisor.app                 # macOS
+./build/app/PokerAdvisor                        # Linux and Windows
+```
+
+It stores hands in `poker_advisor.sqlite` in the platform's app data folder (on macOS `~/Library/Application Support/Poker Advisor/`). Options: `--database <path>` uses another file (`:memory:` keeps nothing). To render the main screen with the mockup's sample hand into a PNG, without a display:
+
+```sh
+QT_QPA_PLATFORM=offscreen ./build/app/PokerAdvisor.app/Contents/MacOS/PokerAdvisor \
+    --database :memory: --demo --screenshot docs/screenshots/main.png
+```
+
+The QML smoke tests (`tests/qml/`) run offscreen as part of `ctest`. The keyboard map is in `docs/ui.md`.
+
+The app bundles the Inter font (SIL Open Font License 1.1; `app/fonts/OFL.txt`, source and checksums in `app/fonts/SOURCE.txt`).
+
 ## Layout
 
 ```
 core/    C++20 library, no Qt (cards, state, equity, ranges, strategy, opponent, advice, storage)
-app/     Qt 6 UI (QML)
+app/     Qt 6 UI (QML screens and the QML bridge)
+app/logic/  the app's logic without Qt (entry flow, keyboard, background advice, screen text)
 tests/   Catch2 tests
 tools/   offline tools
 data/    shipped data files (strategy tables)

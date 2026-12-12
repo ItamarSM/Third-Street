@@ -1,10 +1,17 @@
 import QtQuick
+import PokerAdvisor
 
-// M0: empty main window. The table screen is built in M7.
 Window {
-    width: 1280
-    height: 800
+    width: 1360
+    height: 1000
     visible: true
     title: qsTr("Poker Advisor")
-    color: "#111315"
+    color: Theme.page
+
+    MainScreen {
+        objectName: "mainScreen"
+        anchors.fill: parent
+        databasePath: Qt.application.arguments.indexOf("--database") >= 0
+                      ? Qt.application.arguments[Qt.application.arguments.indexOf("--database") + 1] : ""
+    }
 }

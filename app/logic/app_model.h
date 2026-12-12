@@ -1,0 +1,192 @@
+#pragma once
+
+// Everything the main screen shows and does, without Qt: the hand session, keyboard input and
+// background advice, plus view() which turns them into plain text and flags. The Qt layer
+// (app/hand_controller.*) converts view() to QML values and forwards key presses and clicks.
+
+#include <array>
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "app/logic/advice_runner.h"
+#include "app/logic/hand_session.h"
+#include "app/logic/input.h"
+
+namespace poker::app {
+
+struct CardView {
+    std::string text;  // "A♥"
+    bool red = false;
+    bool pending = false;  // being entered, not yet in the hand
+};
+
+struct SeatView {
+    int seat = 0;
+    int slot = 0;  // place around the table: 0 is hero at the bottom, then clockwise
+    bool occupied = false;
+    std::string name;
+    std::string position;  // "BTN", "UTG", ... or empty before the hand starts
+    std::string stack;     // "$212"
+    std::string action;    // "Raised to $6", "Folded", ...
+    bool hero = false;
+    bool folded = false;
+    bool allIn = false;
+    bool toAct = false;
+    bool button = false;
+    bool selected = false;
+    bool sittingOut = false;
+    std::vector<CardView> cards;  // hero's cards or cards shown
+};
+
+struct TimelineItem {
+    std::string text;
+    bool adjusted = false;      // the engine changed this event to fit (see ReplayOptions)
+    std::string originalText;   // what was entered, when adjusted
+    bool conflict = false;      // the first illegal event
+    bool notApplied = false;    // after a conflict: not applied
+};
+
+struct AdviceView {
+    enum class State : std::uint8_t { Empty, Computing, Ready, Error };
+    State state = State::Empty;
+    bool stale = false;    // showing the previous advice while new advice computes
+    std::string message;   // Empty and Error: why there is no advice
+    std::string headline;  // "Raise to $24"
+    std::string mix;
+    std::string confidence;  // "Confidence: high"
+    std::vector<std::string> confidenceNotes;
+    std::string reason;
+    std::string tendency;
+    std::string placeholderNote;  // set when placeholder data fed the advice
+    std::string recommended;  // "fold", "checkcall" or "raise": the action-entry button to highlight
+    bool hasEquity = false;
+    double equity = 0.0;
+    std::string equityText;  // "41%"
+    std::string equityDetail;  // "exact" or "Monte Carlo, ±0.3%"
+    bool hasRequired = false;
+    double required = 0.0;
+    std::string requiredText;
+    std::string requiredLabel;  // "Equity needed to just call $6"
+};
+
+struct ChipView {
+    std::string text;  // "4× $24"
+    bool selected = false;
+};
+
+struct ActionView {
+    bool active = false;  // a betting action is expected
+    std::string header;   // "Action for: You (BTN)"
+    std::string actor;    // "You": the seat to act, for the timeline
+    std::string prompt;   // what to enter now
+    bool canFold = false;
+    bool canCheckCall = false;
+    bool canRaise = false;
+    std::string checkCallText;  // "Call $6" or "Check"
+    std::string raiseText;      // "Raise", "Bet" or "All-in"
+    bool raising = false;
+    std::vector<ChipView> chips;
+    std::string amountLabel;  // "Raise to" or "Bet"
+    std::string amountText;
+    std::string hint;  // "Only legal actions are offered. Min raise is $10."
+};
+
+struct PickerView {
+    bool active = false;  // cards are expected
+    std::string inUse;    // "In use: A♥ K♦"
+    int pendingRank = -1;  // Rank index (0 = Two .. 12 = Ace), -1 for none
+    std::array<bool, 4> suitEnabled{};  // clubs, diamonds, hearts, spades
+    std::vector<CardView> pending;
+};
+
+struct ScreenView {
+    bool hasHand = false;
+    Expect expect = Expect::NoHand;
+    std::string tableText;  // "$1 / $2 · 6 players · Hand 14"
+    std::string streetText;
+    std::string potText;
+    std::vector<CardView> board;  // dealt cards, then pending ones
+    std::vector<SeatView> seats;  // occupied and empty seats, seat order
+    std::string timelineTitle;
+    std::vector<TimelineItem> timeline;
+    AdviceView advice;
+    ActionView action;
+    PickerView picker;
+    std::string message;  // the last refused input, or empty
+    int selectedSeat = -1;
+    std::string notesTitle;  // "Mika · UTG · notes and stats"
+};
+
+class AppModel {
+public:
+    // `resultReady` runs on the worker thread when advice is ready; the caller then calls
+    // deliverResults() on its own thread.
+    AppModel(storage::Database database, std::shared_ptr<const AdviceData> data, std::function<void()> resultReady);
+    ~AppModel();
+
+    std::optional<UnfinishedHand> findUnfinishedHand() const { return session_.findUnfinishedHand(); }
+    void resume(storage::Id handId);
+    std::optional<std::string> startTable(const TableState& table, std::int64_t now);
+
+    // Input. Each returns whether it was used; advice is requested after any change.
+    bool press(const KeyPress& key);
+    bool pickRank(Rank rank);
+    bool pickSuit(Suit suit);
+    bool fold();
+    bool checkOrCall();
+    bool raise();
+    void selectChip(int index);
+    void setAmountText(const std::string& text);
+    bool confirm();
+    bool escape();
+    bool undo();
+    void selectSeat(int seat);
+    // Changes an earlier event; the hand replays and advice recomputes (edit dialog, M7b).
+    void replaceEvent(std::size_t index, const Event& event);
+
+    // Takes finished advice from the worker; true when what the screen shows changed.
+    bool deliverResults();
+    // Tests: waits until advice for the current generation is shown (or no advice is pending).
+    bool waitForAdvice(std::chrono::milliseconds timeout);
+    // Goes up on every change to the hand; advice results for older generations are dropped.
+    std::uint64_t generation() const { return generation_; }
+    bool adviceRequested() const { return requested_ == generation_; }
+    const std::optional<AdviceResult>& shownAdvice() const { return shown_; }
+    std::uint64_t adviceComputed() const { return runner_->computed(); }
+
+    HandSession& session() { return session_; }
+    const HandSession& session() const { return session_; }
+    const InputController& input() const { return input_; }
+    const AdviceData& data() const { return *data_; }
+
+    ScreenView view() const;
+
+private:
+    template <class F>
+    auto change(F&& f);
+    void afterChange();
+
+    HandSession session_;
+    InputController input_;
+    std::shared_ptr<const AdviceData> data_;
+    std::function<void()> resultReady_;
+    std::uint64_t seenRevision_ = 0;
+    std::uint64_t generation_ = 0;
+    std::uint64_t requested_ = 0;  // generation of the last job submitted (0: none)
+    std::optional<AdviceResult> shown_;
+    int selectedSeat_ = -1;
+
+    std::mutex inboxMutex_;
+    std::condition_variable inboxReady_;
+    std::vector<AdviceResult> inbox_;
+    std::unique_ptr<AdviceRunner> runner_;  // last: stopped first, before the inbox goes away
+};
+
+}  // namespace poker::app

@@ -4,7 +4,7 @@ A Texas Hold'em advisor. The user enters table setup and every action as it happ
 
 ## Status
 
-Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice) and M6b (range estimation) are done. M7 (desktop UI) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
+Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice), M6b (range estimation) and M7a (desktop UI: main screen) are done. M7b (desktop UI: editing, table tools, Live mode) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
 
 ## How to start
 
@@ -41,7 +41,8 @@ core/
   advice/      combines the above into Advice
   storage/     SQLite access (hands, events, notes, sessions)
   util/        small shared helpers (locale-independent decimal parsing)
-app/           Qt 6 UI (QML screens, view models)
+app/           Qt 6 UI (QML screens, HandController bridge)
+  logic/       Qt-free app logic: hand session, keyboard input, background advice, screen text
 tools/         offline tools (strategy table generation, importers)
 data/          shipped data files (strategy tables; placeholders are named *_placeholder.*)
 tests/         unit, golden-hand and property tests
