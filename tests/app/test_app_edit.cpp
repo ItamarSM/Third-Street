@@ -75,7 +75,8 @@ TEST_CASE("every kind of step round-trips through the command text", "[app][edit
         AllIn{2},         PostBlind{1, 1}, Ante{4, 1}, Straddle{3, 4},   DealHero{card("Ah"), card("Kd")},
         Board{{card("Qs"), card("9d"), card("4c")}}, Board{{card("2h")}}, Showdown{3, card("Jh"), card("Jd")},
         AwardPot{0, {3, 5}}, SitDown{6, "Dana Lee", 200}, StandUp{4}, SetButton{2}, SetBlinds{-1, 3},
-        SetBlinds{1, 2}, MoveSeat{1, 7}, Rebuy{3, 100}, AddOn{5, 50}};
+        SetBlinds{1, 2}, MoveSeat{1, 7}, Rebuy{3, 100}, AddOn{5, 50}, PostDead{4, 1}, SitOut{3},
+        SitIn{3, false}, SitIn{3, true}};
     for (const Event& e : events) {
         INFO(commandFor(e));
         const ParsedEvent parsed = parseCommand(commandFor(e));
@@ -88,6 +89,12 @@ TEST_CASE("every kind of step round-trips through the command text", "[app][edit
     CHECK(commandFor(Raise{3, 20}) == "raise 4 20");
     CHECK(commandFor(SitDown{6, "Dana Lee", 200}) == "sit 7 200 Dana Lee");
     CHECK(commandFor(SetBlinds{-1, 3}) == "blinds 0 4");
+    CHECK(commandFor(SitOut{3}) == "sitout 4");
+    CHECK(commandFor(SitIn{3, false}) == "back 4");
+    CHECK(commandFor(SitIn{3, true}) == "back 4 wait");
+    CHECK(commandFor(PostDead{3, 1}) == "dead 4 1");
+    CHECK(parseCommand("back 4 later").error == "Type \"wait\" to wait for the big blind, or nothing.");
+    CHECK(parseCommand("dead 4").error == "The amount must be a whole number above 0.");
     CHECK(*parseCommand("dealer 3").event == Event{SetButton{2}});
     CHECK(*parseCommand("All-in 2").event == Event{AllIn{1}});
 
@@ -321,4 +328,60 @@ TEST_CASE("the command palette adds a typed step with the same preview", "[app][
     type(m, "{enter}");
     CHECK_FALSE(m.editorOpen());
     CHECK(m.session().events().back() == Event{Raise{3, 9}});
+}
+
+namespace {
+
+const SeatView& seatView(const ScreenView& v, int seat) {
+    for (const SeatView& s : v.seats) {
+        if (s.seat == seat) return s;
+    }
+    FAIL("no seat " << seat);
+    return v.seats.front();
+}
+
+void command(AppModel& m, const std::string& text) {
+    m.openPalette(text);
+    INFO(text << ": " << m.view().editor.error << m.view().editor.conflictText);
+    REQUIRE(m.view().editor.canApply);
+    REQUIRE_FALSE(m.applyEdit());
+}
+
+}  // namespace
+
+TEST_CASE("sitting out, coming back and dead posts from the palette (M9)", "[app][tools][sitout]") {
+    Model t;
+    AppModel& m = t.m;
+    type(m, "ah kd");
+
+    // Hand 1, before the action: Dana posts a dead $1 by hand; Mika asks to sit out.
+    command(m, "dead 5 1");
+    CHECK(m.session().events().back() == Event{PostDead{4, 1}});
+    CHECK(m.view().timeline.back().text == "Dana posts dead $1");
+    command(m, "sitout 4");
+    CHECK(m.session().events().back() == Event{SitOut{3}});
+    CHECK(seatView(m.view(), 3).hint == "Sits out next hand");
+    m.openPalette("sitout 4");
+    CHECK_THAT(m.view().editor.conflictText + m.view().editor.error, ContainsSubstring("already sitting out"));
+    type(m, "{esc}");
+    type(m, "f f f f f");  // Mika, Dana, Sam, hero and Lee fold: Ori wins
+    REQUIRE(m.session().state().complete);
+    CHECK(m.session().state().finalPot == 3);  // both blinds matched ($1 each; the unmatched $1 returns) and the dead $1
+
+    // Hand 2: Mika sits out and the big blind passes her.
+    type(m, "{enter} {esc}");
+    CHECK(m.session().table().seats[3].status == SeatStatus::SittingOut);
+    CHECK(seatView(m.view(), 3).sittingOut);
+    type(m, "f f f f");
+    REQUIRE(m.session().state().complete);
+
+    // Hand 3: the hint shows; nothing is posted for her. "back 4 wait", then "back 4".
+    type(m, "{enter} {esc}");
+    CHECK(m.session().table().seats[3].missedBlind);
+    CHECK(seatView(m.view(), 3).hint == "May owe a blind");
+    command(m, "back 4 wait");
+    CHECK(seatView(m.view(), 3).hint == "Back next hand, waiting for the big blind · May owe a blind");
+    command(m, "back 4");
+    CHECK(m.session().events().back() == Event{SitIn{3, false}});
+    CHECK(seatView(m.view(), 3).hint == "Back next hand · May owe a blind");
 }

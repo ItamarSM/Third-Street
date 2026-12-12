@@ -18,14 +18,16 @@ std::optional<TableState> startNextHand(const HandState& hand) {
         }
         out.name = s.name;
         out.stack = s.stack + s.pendingChips;
-        out.status = s.dealtIn ? SeatStatus::Active : s.status;
+        out.status = s.pendingStatus.value_or(s.dealtIn ? SeatStatus::Active : s.status);
+        // The missed-blind hint stays until the player is dealt in again.
+        out.missedBlind = s.missedBlind && !s.dealtIn;
     }
 
     // Blinds passed over sitting-out seats from the button up to the big blind.
     if (hand.bigBlindSeat >= 0) {
         for (int i = (hand.button + 1) % n;; i = (i + 1) % n) {
             Seat& seat = next.seats[static_cast<std::size_t>(i)];
-            if (seat.status == SeatStatus::SittingOut) {
+            if (hand.seat(i).status == SeatStatus::SittingOut && !hand.seat(i).dealtIn && !seat.name.empty()) {
                 seat.missedBlind = true;
             }
             if (i == hand.bigBlindSeat || i == hand.button) {

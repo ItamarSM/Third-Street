@@ -70,7 +70,18 @@ inline std::optional<Event> randomTableEvent(const HandState& s, Rng& rng) {
             occupied.push_back(i);
         }
     }
-    switch (pick(rng, 3)) {
+    switch (pick(rng, 5)) {
+        case 3:
+        case 4: {
+            // Sit out, or come back (now and then waiting for the big blind), M9.
+            if (occupied.empty()) break;
+            const int seat = occupied[pick(rng, occupied.size())];
+            const SeatState& me = s.seat(seat);
+            const SeatStatus after = me.pendingStatus.value_or(me.status);
+            if (after == SeatStatus::SittingOut) return SitIn{seat, pick(rng, 3) == 0};
+            if (after == SeatStatus::Active) return SitOut{seat};
+            return SitIn{seat, false};  // waiting for the big blind: come back without waiting
+        }
         case 0:
             if (!empty.empty()) {
                 return SitDown{empty[pick(rng, empty.size())], "New", 1 + static_cast<Chips>(pick(rng, 200))};
@@ -126,6 +137,17 @@ inline std::optional<Event> randomEvent(const HandState& s, Rng& rng) {
     if (s.started && pick(rng, 30) == 0) {
         if (auto e = randomTableEvent(s, rng)) {
             return e;
+        }
+    }
+    if (!posts.empty() && s.started && pick(rng, 12) == 0) {
+        // A dead post by hand (M9) by a seat dealt in, leaving it some chips.
+        std::vector<int> dealt;
+        for (int i = 0; i < s.config.seatCount; ++i) {
+            if (s.seat(i).dealtIn && !s.seat(i).folded && s.seat(i).stack > 1) dealt.push_back(i);
+        }
+        if (!dealt.empty()) {
+            const int seat = dealt[pick(rng, dealt.size())];
+            return PostDead{seat, 1 + static_cast<Chips>(pick(rng, static_cast<std::uint64_t>(std::min<Chips>(3, s.seat(seat).stack - 1))))};
         }
     }
     if (!posts.empty()) {

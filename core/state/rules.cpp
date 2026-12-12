@@ -557,6 +557,31 @@ Error handle(HandState& s, const Ante& e) {
     return std::nullopt;
 }
 
+Error handle(HandState& s, const PostDead& e) {
+    if (auto err = checkInTable(s, e.seat)) {
+        return err;
+    }
+    if (auto err = checkPostingWindow(s)) {
+        return err;
+    }
+    if (auto err = startIfNeeded(s)) {
+        return err;
+    }
+    if (auto err = checkSeat(s, e.seat)) {
+        return err;
+    }
+    SeatState& me = seatAt(s, e.seat);
+    if (e.amount <= 0) {
+        return "a dead post must be more than 0";
+    }
+    if (e.amount > me.stack) {
+        return seatLabel(e.seat) + " has only " + std::to_string(me.stack);
+    }
+    commit(me, e.amount, false);  // dead: in the pot, not toward the bet
+    startBettingIfReady(s);
+    return std::nullopt;
+}
+
 Error handle(HandState& s, const Straddle& e) {
     if (auto err = checkSeat(s, e.seat)) {
         return err;
@@ -931,6 +956,46 @@ Error addChips(HandState& s, int seat, Chips amount) {
     return std::nullopt;
 }
 
+// The status a seat will have: the pending one if there is one.
+SeatStatus statusAfter(const SeatState& me) { return me.pendingStatus.value_or(me.status); }
+
+Error changeStatus(HandState& s, int seat, SeatStatus to) {
+    SeatState& me = seatAt(s, seat);
+    if (!s.started) {
+        me.status = to;
+        me.pendingStatus.reset();
+        recomputeSetup(s);
+    } else {
+        me.pendingStatus = to;
+    }
+    return std::nullopt;
+}
+
+Error handle(HandState& s, const SitOut& e) {
+    if (auto err = checkOccupied(s, e.seat)) {
+        return err;
+    }
+    if (statusAfter(s.seat(e.seat)) == SeatStatus::SittingOut) {
+        return seatLabel(e.seat) + " is already sitting out";
+    }
+    return changeStatus(s, e.seat, SeatStatus::SittingOut);
+}
+
+Error handle(HandState& s, const SitIn& e) {
+    if (auto err = checkOccupied(s, e.seat)) {
+        return err;
+    }
+    const SeatStatus to = e.waitForBigBlind ? SeatStatus::WaitingForBB : SeatStatus::Active;
+    const SeatStatus now = statusAfter(s.seat(e.seat));
+    if (now == to) {
+        return seatLabel(e.seat) + (to == SeatStatus::Active ? " is already in" : " is already waiting for the big blind");
+    }
+    if (now == SeatStatus::Active && to == SeatStatus::WaitingForBB) {
+        return seatLabel(e.seat) + " is not sitting out";
+    }
+    return changeStatus(s, e.seat, to);
+}
+
 Error handle(HandState& s, const Rebuy& e) { return addChips(s, e.seat, e.amount); }
 Error handle(HandState& s, const AddOn& e) { return addChips(s, e.seat, e.amount); }
 
@@ -947,6 +1012,7 @@ HandState startHand(const TableState& table, const SetupOverrides& overrides) {
         out.name = in.name;
         out.status = in.status;
         out.stack = in.stack;
+        out.missedBlind = in.missedBlind;
     }
     s.lastRaiseSize = s.config.stakes.bigBlind;
     recomputeSetup(s);

@@ -55,7 +55,7 @@ QVariantMap toVariant(const ScreenView& v) {
                                  {"name", q(s.name)},        {"position", q(s.position)}, {"stack", q(s.stack)},
                                  {"action", q(s.action)},    {"hero", s.hero},         {"folded", s.folded},
                                  {"allIn", s.allIn},         {"toAct", s.toAct},       {"button", s.button},
-                                 {"selected", s.selected},   {"sittingOut", s.sittingOut}, {"cards", cards(s.cards)}});
+                                 {"selected", s.selected},   {"sittingOut", s.sittingOut}, {"hint", q(s.hint)}, {"cards", cards(s.cards)}});
     }
     QVariantList timeline;
     for (const TimelineItem& t : v.timeline) {

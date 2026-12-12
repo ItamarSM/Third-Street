@@ -76,6 +76,10 @@ std::vector<Event> everyEventType() {
         MoveSeat{1, 8},
         Rebuy{0, 100},
         AddOn{1, 50},
+        PostDead{3, 1},
+        SitOut{4},
+        SitIn{4, false},
+        SitIn{5, true},
     };
 }
 
@@ -176,6 +180,23 @@ TEST_CASE("every event type survives a save and load", "[storage]") {
 
 TEST_CASE("golden hands round-trip with the same replayed state", "[storage]") {
     Database db = Database::open(":memory:");
+
+    SECTION("sitting out, coming back and a dead post (M9)") {
+        TableState table = makeTable({100, 100, 100, 100}, 0, kOneTwo);
+        table.seats[3].status = SeatStatus::SittingOut;
+        table.seats[3].missedBlind = true;
+        // Seat 4 comes back; seat 3 sits out, then waits for the big blind: seats 1, 2 and 4 play.
+        const std::vector<Event> events{SitIn{3}, SitOut{2}, SitIn{2, true}, PostBlind{1, 1}, PostBlind{3, 2},
+                                        PostDead{0, 1}, SitOut{1}, Fold{0}, Fold{1}};
+        const Id session = db.createSession(table.config, Mode::Study, 1);
+        const Id hand = db.saveHand(session, 3, table, events);
+        const LoadedHand loaded = db.loadHand(hand);
+        checkSameHand(loaded, table, events);
+        CHECK_FALSE(loaded.replay.conflict.has_value());
+        REQUIRE(loaded.replay.state.complete);
+        CHECK(loaded.replay.state.seat(1).pendingStatus == SeatStatus::SittingOut);
+        CHECK(loaded.table.seats[3].missedBlind);
+    }
 
     SECTION("side pots with showdown (golden 6)") {
         const TableState table = makeTable({30, 61, 101, 200, 200}, 0, kOneTwo, 3);

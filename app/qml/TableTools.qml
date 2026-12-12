@@ -13,7 +13,8 @@ Flow {
     Repeater {
         model: [{ label: "Set dealer", kind: "button" }, { label: "Set blinds", kind: "blinds" },
                 { label: "Seat player", kind: "sit" }, { label: "Stand up", kind: "stand" },
-                { label: "Rebuy", kind: "rebuy" }]
+                { label: "Rebuy", kind: "rebuy" }, { label: "Sit out", kind: "sitout" },
+                { label: "Back in", kind: "back" }, { label: "Post dead", kind: "dead" }]
         PokerButton {
             required property var modelData
             objectName: "tool_" + modelData.kind

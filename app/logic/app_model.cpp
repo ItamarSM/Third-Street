@@ -536,6 +536,14 @@ ScreenView AppModel::view() const {
         } else if (sv.sittingOut) {
             sv.action = "Sitting out";
         }
+        if (sv.occupied) {
+            std::vector<std::string> hints;
+            if (seat.pendingStatus == SeatStatus::SittingOut) hints.push_back("Sits out next hand");
+            if (seat.pendingStatus == SeatStatus::Active) hints.push_back("Back next hand");
+            if (seat.pendingStatus == SeatStatus::WaitingForBB) hints.push_back("Back next hand, waiting for the big blind");
+            if (seat.missedBlind) hints.push_back("May owe a blind");
+            for (const auto& h : hints) sv.hint += (sv.hint.empty() ? "" : " · ") + h;
+        }
         if (const auto known = s.knownCards(i)) sv.cards = cardViews(*known);
         v.seats.push_back(std::move(sv));
     }

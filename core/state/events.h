@@ -32,6 +32,14 @@ struct Straddle {
     Chips amount;
     friend bool operator==(const Straddle&, const Straddle&) = default;
 };
+// Dead money posted by hand, for example a blind a returning player owes (M9). It goes into
+// the pot but is not a bet: it does not count toward the amount to call, and is not voluntary.
+// Allowed for a seat dealt in, from before the first post until the action starts.
+struct PostDead {
+    int seat;
+    Chips amount;
+    friend bool operator==(const PostDead&, const PostDead&) = default;
+};
 // Hero's hole cards; hero's seat comes from the TableConfig.
 struct DealHero {
     Card first;
@@ -135,12 +143,26 @@ struct AddOn {
     Chips amount;
     friend bool operator==(const AddOn&, const AddOn&) = default;
 };
+// The player sits out: not dealt in until they come back (M9). Before the first post it
+// changes this hand; after that, from the next hand.
+struct SitOut {
+    int seat;
+    friend bool operator==(const SitOut&, const SitOut&) = default;
+};
+// The player comes back: dealt in again (Active), or, with waitForBigBlind, waiting for the
+// big blind like a new player. Nothing is posted automatically; a missed blind is posted by
+// hand with PostDead or PostBlind if the game needs it. Timing as SitOut.
+struct SitIn {
+    int seat;
+    bool waitForBigBlind = false;
+    friend bool operator==(const SitIn&, const SitIn&) = default;
+};
 
 using Event = std::variant<PostBlind, Ante, Straddle, DealHero, Fold, Check, Call, Bet, Raise,
                            AllIn, Board, Showdown, AwardPot, SitDown, StandUp, SetButton,
-                           SetBlinds, MoveSeat, Rebuy, AddOn>;
+                           SetBlinds, MoveSeat, Rebuy, AddOn, PostDead, SitOut, SitIn>;
 
-// True for SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy and AddOn.
+// True for SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy, AddOn, SitOut and SitIn.
 bool isTableEvent(const Event& event);
 
 // The seat an event belongs to, if any.

@@ -16,7 +16,7 @@ Rectangle {
     border.width: seat.hero || (seat.selected && !seat.hero) ? 2 : 1
     border.color: seat.hero ? Theme.accent : seat.selected ? Theme.select : Theme.border
     Accessible.role: Accessible.Button
-    Accessible.name: seat.name + " " + seat.position + " " + seat.stack + " " + seat.action
+    Accessible.name: seat.name + " " + seat.position + " " + seat.stack + " " + seat.action + " " + seat.hint
 
     MouseArea {
         anchors.fill: parent
@@ -74,6 +74,14 @@ Rectangle {
             topPadding: 2
             text: card.seat.action
             color: card.dim ? Theme.textMuted : Theme.textSoft
+            font.pixelSize: Theme.small
+        }
+        UiText {
+            objectName: "seatHint"
+            visible: card.seat.occupied && card.seat.hint !== ""
+            topPadding: 2
+            text: card.seat.hint
+            color: Theme.warning
             font.pixelSize: Theme.small
         }
     }

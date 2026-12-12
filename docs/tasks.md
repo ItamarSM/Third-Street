@@ -105,13 +105,15 @@ Found in the M7a screenshot: ace-king on the button, facing a raise and a call w
 - [x] Session profit from per-hand results, buy-ins (first stack, rebuys, add-ons) and cash-out; End session with the mismatch warning.
 - **Checks:** deleting a note gives stats identical to a player who never had it, and the note does not come back when the hand is analysed again; a manual note changes no stat; profit equals the sum of hand results (with a rebuy counted as a buy-in); the migration test builds a version 1 file and checks the backup and every session, player, hand, event and note after upgrading; note detection rules with their exact text; End session saves the result, warns about a mismatch and refuses a hand in progress; on the real screen, `N` adds a note and End session shows the mismatch (Qt Quick Test). Screenshots: `docs/screenshots/notes_panel.png`, `docs/screenshots/session_profit.png`.
 
-## M9: Missed blinds
+## M9: Sitting out, coming back, dead posts (missed blinds as a hint)
 
-M2 records missed blinds (`Seat::missedBlind`, set by `startNextHand` for sitting-out seats the blinds passed) but nobody is made to post them yet.
+Approved in a smaller form (December 2026): the user controls missed blinds; the app never posts anything automatically.
 
-- [ ] A returning player with a missed blind must post it before being dealt in (or wait for the big blind), following one stated rule: which blinds are owed, whether the small blind part is dead, and whether the post is live.
-- [ ] `requiredPosts()` lists the owed posts; the flag clears once they are posted.
-- **Checks:** golden hands for a player returning after missing the big blind, after missing both blinds, and choosing to wait for the big blind instead.
+- [x] Table events `SitOut{seat}` and `SitIn{seat, waitForBigBlind}`: before the first post they change this hand; after it, from the next hand.
+- [x] `PostDead{seat, amount}`: dead money posted by hand, from before the first post until the action starts. It goes in the pot, does not count toward the bet to match, and is not voluntary (no VPIP); it counts in hero's profit like any chips put in.
+- [x] The missed-blind flag (`Seat::missedBlind`, column `missed_blind` unchanged) stays a hint: it is kept from hand to hand until the player is dealt in again, and the seat card shows "May owe a blind". Pending changes show as "Sits out next hand" or "Back next hand".
+- [x] Palette commands `sitout 4`, `back 4`, `back 4 wait`, `dead 4 1`, and table tools Sit out, Back in, Post dead.
+- **Checks:** golden hands for sitting out and back before the blinds, after the blinds, waiting for the big blind, and a dead post; the replay and undo/redo property tests generate the new events; every event type saves and loads, including a legal hand with the new events; the palette commands and seat hints in the app tests.
 
 ## M11: Preflop solver pilot
 

@@ -15,8 +15,9 @@ struct Seat {
     std::string name;
     Chips stack = 0;
     SeatStatus status = SeatStatus::Empty;
-    // Was sitting out when the blinds passed this seat; set by startNextHand(). Recorded only:
-    // the M2 engine does not yet make the player post the missed blind.
+    // Was sitting out when the blinds passed this seat; set by startNextHand() and kept until
+    // the player is dealt in again. A hint only (M9): the app shows that the player may owe a
+    // blind; nothing is posted automatically (the user posts it with PostDead or PostBlind).
     bool missedBlind = false;
 
     friend bool operator==(const Seat&, const Seat&) = default;

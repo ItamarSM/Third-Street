@@ -79,6 +79,11 @@ std::string describe(const Event& event) {
             [](const AddOn& e) {
                 return seatLabel(e.seat) + " adds on " + std::to_string(e.amount);
             },
+            [](const PostDead& e) { return seatLabel(e.seat) + " posts dead " + std::to_string(e.amount); },
+            [](const SitOut& e) { return seatLabel(e.seat) + " sits out"; },
+            [](const SitIn& e) {
+                return seatLabel(e.seat) + (e.waitForBigBlind ? " comes back, waiting for the big blind" : " comes back");
+            },
         },
         event);
 }
@@ -87,7 +92,8 @@ bool isTableEvent(const Event& event) {
     return std::holds_alternative<SitDown>(event) || std::holds_alternative<StandUp>(event) ||
            std::holds_alternative<SetButton>(event) || std::holds_alternative<SetBlinds>(event) ||
            std::holds_alternative<MoveSeat>(event) || std::holds_alternative<Rebuy>(event) ||
-           std::holds_alternative<AddOn>(event);
+           std::holds_alternative<AddOn>(event) || std::holds_alternative<SitOut>(event) ||
+           std::holds_alternative<SitIn>(event);
 }
 
 }  // namespace poker

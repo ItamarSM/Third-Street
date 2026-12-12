@@ -128,6 +128,11 @@ std::string eventLabel(const HandState& before, const Event& event) {
             },
             [&](const Rebuy& e) { return verb(e.seat, "rebuy ", "rebuys ") + formatChips(e.amount); },
             [&](const AddOn& e) { return verb(e.seat, "add on ", "adds on ") + formatChips(e.amount); },
+            [&](const PostDead& e) { return verb(e.seat, "post dead ", "posts dead ") + formatChips(e.amount); },
+            [&](const SitOut& e) { return verb(e.seat, "sit out", "sits out"); },
+            [&](const SitIn& e) {
+                return verb(e.seat, "come back", "comes back") + std::string(e.waitForBigBlind ? ", waiting for the big blind" : "");
+            },
         },
         event);
 }
@@ -138,6 +143,7 @@ std::string seatActionLabel(const HandState& before, const Event& event) {
             [&](const PostBlind& e) { return "Posted " + formatChips(e.amount); },
             [&](const Ante& e) { return "Ante " + formatChips(e.amount); },
             [&](const Straddle& e) { return "Straddled " + formatChips(e.amount); },
+            [&](const PostDead& e) { return "Dead " + formatChips(e.amount); },
             [&](const Fold&) { return std::string("Folded"); },
             [&](const Check&) { return std::string("Checked"); },
             [&](const Call& e) {

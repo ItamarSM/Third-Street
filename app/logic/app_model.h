@@ -45,6 +45,8 @@ struct SeatView {
     bool button = false;
     bool selected = false;
     bool sittingOut = false;
+    // "May owe a blind" (the missed-blind hint, M9), "Sits out next hand", "Back next hand".
+    std::string hint;
     std::vector<CardView> cards;  // hero's cards or cards shown
 };
 

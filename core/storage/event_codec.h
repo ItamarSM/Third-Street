@@ -26,6 +26,9 @@ namespace poker::storage {
 //   MoveSeat    from           to              -             -           -
 //   Rebuy       seat           -               amount        -           -
 //   AddOn       seat           -               amount        -           -
+//   PostDead    seat           -               amount        -           -
+//   SitOut      seat only
+//   SitIn       seat           -               -             -           "wait" or NULL
 struct EventRow {
     std::string type;
     std::optional<std::int64_t> seat;

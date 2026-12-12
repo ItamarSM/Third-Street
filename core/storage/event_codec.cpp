@@ -136,6 +136,11 @@ EventRow encodeEvent(const Event& event) {
             [](const MoveSeat& e) { return EventRow{"MoveSeat", e.from, e.to, {}, {}, {}}; },
             [](const Rebuy& e) { return seatAmount("Rebuy", e.seat, e.amount); },
             [](const AddOn& e) { return seatAmount("AddOn", e.seat, e.amount); },
+            [](const PostDead& e) { return seatAmount("PostDead", e.seat, e.amount); },
+            [](const SitOut& e) { return seatOnly("SitOut", e.seat); },
+            [](const SitIn& e) {
+                return EventRow{"SitIn", e.seat, {}, {}, {}, e.waitForBigBlind ? std::optional<std::string>("wait") : std::nullopt};
+            },
         },
         event);
 }
@@ -178,6 +183,12 @@ Event decodeEvent(const EventRow& row) {
     }
     if (t == "Rebuy") return Rebuy{seat(row), amount(row)};
     if (t == "AddOn") return AddOn{seat(row), amount(row)};
+    if (t == "PostDead") return PostDead{seat(row), amount(row)};
+    if (t == "SitOut") return SitOut{seat(row)};
+    if (t == "SitIn") {
+        if (row.text && *row.text != "wait") bad(row, "SitIn text must be 'wait' or empty");
+        return SitIn{seat(row), row.text.has_value()};
+    }
     bad(row, "unknown type '" + t + "'");
 }
 

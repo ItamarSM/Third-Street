@@ -102,6 +102,9 @@ const std::vector<EventKind>& eventKinds() {
         {"move", "Move seat", {{"seat", "From seat"}, {"seat2", "To seat"}}},
         {"rebuy", "Rebuy", {kSeat, kAmount}},
         {"addon", "Add-on", {kSeat, kAmount}},
+        {"dead", "Post dead", {kSeat, kAmount}},
+        {"sitout", "Sit out", {kSeat}},
+        {"back", "Back in", {kSeat, {"wait", "Type \"wait\" to wait for the big blind"}}},
     };
     return kinds;
 }
@@ -111,6 +114,7 @@ const EventKind* findKind(std::string_view id) {
     if (key == "dealer") key = "button";
     if (key == "all-in") key = "allin";
     if (key == "add-on") key = "addon";
+    if (key == "sit-out") key = "sitout";
     for (const EventKind& k : eventKinds()) {
         if (k.id == key) return &k;
     }
@@ -166,6 +170,13 @@ Draft draftFor(const Event& event) {
             [](const AddOn& e) {
                 return Draft{{"kind", "addon"}, {"seat", seatText(e.seat)}, {"amount", std::to_string(e.amount)}};
             },
+            [](const PostDead& e) {
+                return Draft{{"kind", "dead"}, {"seat", seatText(e.seat)}, {"amount", std::to_string(e.amount)}};
+            },
+            [](const SitOut& e) { return Draft{{"kind", "sitout"}, {"seat", seatText(e.seat)}}; },
+            [](const SitIn& e) {
+                return Draft{{"kind", "back"}, {"seat", seatText(e.seat)}, {"wait", e.waitForBigBlind ? "wait" : ""}};
+            },
         },
         event);
 }
@@ -181,6 +192,16 @@ ParsedEvent eventFromDraft(const Draft& draft) {
     else if (id == "call") event = Call{r.seat("seat", "Seat")};
     else if (id == "allin") event = AllIn{r.seat("seat", "Seat")};
     else if (id == "stand") event = StandUp{r.seat("seat", "Seat")};
+    else if (id == "sitout") event = SitOut{r.seat("seat", "Seat")};
+    else if (id == "back") {
+        const int seat = r.seat("seat", "Seat");
+        const std::string wait = lower(r.text("wait"));
+        if (!wait.empty() && wait != "wait") r.fail("Type \"wait\" to wait for the big blind, or nothing.");
+        event = SitIn{seat, wait == "wait"};
+    } else if (id == "dead") {
+        const int seat = r.seat("seat", "Seat");
+        event = PostDead{seat, r.amount("The amount")};
+    }
     else if (id == "button") event = SetButton{r.seat("seat", "The button seat")};
     else if (id == "bet") {
         const int seat = r.seat("seat", "Seat");

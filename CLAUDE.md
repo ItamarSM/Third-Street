@@ -4,7 +4,7 @@ A Texas Hold'em advisor. The user enters table setup and every action as it happ
 
 ## Status
 
-Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice), M6b (range estimation), M7a (desktop UI: main screen), M7b (desktop UI: editing and table tools), M6c (players yet to act), M8a (player records, stats, priors, advice using stats) and M8b (automatic and manual notes, session profit) are done. The M11 heads-up pilot (preflop solver; its approximate table drives advice heads-up at 10 bb or less) is done. M9 (missed blinds) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
+Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice), M6b (range estimation), M7a (desktop UI: main screen), M7b (desktop UI: editing and table tools), M6c (players yet to act), M8a (player records, stats, priors, advice using stats) and M8b (automatic and manual notes, session profit) are done. The M11 heads-up pilot (preflop solver; its approximate table drives advice heads-up at 10 bb or less) and M9 (sitting out, coming back, dead posts; missed blinds as a hint) are done. Next: the Study review screen (plan pending). Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
 
 ## How to start
 
@@ -55,7 +55,7 @@ docs/
 - **Pure, deterministic core.** `advise(HandState, OpponentStats) -> Advice` has no hidden state. Random number generators are passed in and seeded, so any result can be reproduced.
 - **No UI code in `core/`.** The UI reads state and sends events only.
 - **Strategy by players in the hand,** not seats at the table. When that count changes, switch strategy tables.
-- **Table events are allowed at any time:** SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy, AddOn. Stack changes apply at the next hand.
+- **Table events are allowed at any time:** SitDown, StandUp, SetButton, SetBlinds, MoveSeat, Rebuy, AddOn, SitOut, SitIn. Stack and status changes apply at the next hand once the first blind is posted. Missed blinds are a hint; dead blinds are posted by hand (PostDead).
 - **Editing any past action** replays the hand, reports the first illegal later event, reverses and reapplies that hand's opponent stats, and marks old advice outdated.
 - **Automatic notes.** Showdowns and revealed hands generate player notes that nudge stats slightly: each note is one weighted data point in the shrinkage formula, weights fade with time, and each stat has a cap. Notes can be deleted, which removes the nudge. Free-text user notes never enter the math; only quick tags do, as bounded adjustments.
 - **Card entry is two steps:** rank, then suit. Only suits that still have that card are enabled. Keyboard entry must work (for example `a` then `h`).

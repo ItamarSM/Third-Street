@@ -38,6 +38,10 @@ struct SeatState {
     bool leaving = false;     // stood up: the seat is empty next hand
     Chips pendingChips = 0;   // rebuys and add-ons
     int pendingMoveTo = -1;   // MoveSeat target
+    std::optional<SeatStatus> pendingStatus;  // SitOut / SitIn after the hand started
+
+    // From the table: the blinds passed this seat while it sat out (a hint only, M9).
+    bool missedBlind = false;
 
     friend bool operator==(const SeatState&, const SeatState&) = default;
 };

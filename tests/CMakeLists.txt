@@ -31,6 +31,7 @@ add_executable(poker_tests
     test_version.cpp
     state/test_golden_betting.cpp
     state/test_golden_table.cpp
+    state/test_golden_sitout.cpp
     state/test_state_properties.cpp
     storage/test_storage.cpp
     strategy/test_strategy.cpp
