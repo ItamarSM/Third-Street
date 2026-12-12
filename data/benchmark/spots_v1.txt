@@ -1,0 +1,132 @@
+# Accuracy benchmark, version 1 (docs/accuracy_plan.md, part 6). Run: tools/accuracy_bench.
+#
+# Only spots whose reference answer exists or can be checked. Each spot names its source; the
+# sources say how strong their answers are. To extend: add a source, then spots (or a generator)
+# that name it. Spot ids must stay unique; never change an existing spot's answer without a
+# note, so results stay comparable.
+#
+# Agreement: the app's advised group (fold / checkcall / betraise) is one the answer accepts.
+
+format poker-benchmark 1
+
+source pushfold_hr HoldemResources.net heads-up push/fold Nash equilibrium, no ante (data/reference/hu_push_fold_holdemresources.txt, cited there). Strong for the big blind facing an all-in: call or fold is the whole decision. For the small blind it is the push/fold game, a simplified game where only all-in or fold is allowed; here an open-raise counts as betraise and a limp as checkcall.
+source dominance A weakly dominant action: whatever the opponents hold, no other action does better. Checked by tests/app/test_benchmark.cpp (the hero's hand is the unique nuts on the board, or a check is free and the answer only excludes folding).
+source equity_bound Calling an all-in when only one opponent is left. Against its own class hero has exactly half (a mirror matchup, equal by suit symmetry), which is already more than the equity needed; against every other class hero's exact class-average all-in equity (data/equity/hu_class_equity.txt) is at least 10 points above the equity needed, a margin larger than the gap between a class average and any single combo matchup. Checked by tests/app/test_benchmark.cpp.
+
+# --- Heads-up push/fold (generated; classes within 0.5 bb of a published threshold are left out) ---
+
+generate pushfold-call pushfold_hr hu-bb-vs-shove margin 0.5 stacks 3 5 8 10 12 15
+generate pushfold-push pushfold_hr hu-sb-push-fold margin 0.5 stacks 3 4 5 6 8
+
+# --- Weak dominance: the unique nuts on the river (hero J♠ T♠ on A♠ K♠ Q♠: a royal flush) ---
+
+spot nuts-river-checked-to-hero-hu
+category dominance
+source dominance
+table 2 1 2 1 1 200 200
+events post 1 1; post 2 2; hero Js Ts; call 1; check 2; board As Ks Qs; check 2; check 1; board 2d; check 2; check 1; board 3c; check 2
+answer betraise
+note Last to act with the nuts: a bet cannot do worse than a check.
+end
+
+spot nuts-river-facing-bet-hu
+category dominance
+source dominance
+table 2 1 2 1 1 200 200
+events post 1 1; post 2 2; hero Js Ts; call 1; check 2; board As Ks Qs; check 2; check 1; board 2d; check 2; check 1; board 3c; bet 2 4
+answer checkcall betraise
+note Folding the nuts is never right.
+end
+
+spot nuts-river-facing-allin-hu
+category dominance
+source dominance
+table 2 1 2 1 1 200 200
+events post 1 1; post 2 2; hero Js Ts; call 1; check 2; board As Ks Qs; check 2; check 1; board 2d; check 2; check 1; board 3c; allin 2
+answer checkcall
+end
+
+spot nuts-river-checked-to-hero-6max-3way
+category dominance
+source dominance
+table 6 1 2 6 6 200 200 200 200 200 200
+events post 1 1; post 2 2; hero Js Ts; fold 3; fold 4; call 5; call 6; fold 1; check 2; board As Ks Qs; check 2; check 5; check 6; board 2d; check 2; check 5; check 6; board 3c; check 2; check 5
+answer betraise
+note Three players; hero on the button is last to act.
+end
+
+spot nuts-river-facing-bet-6max-3way
+category dominance
+source dominance
+table 6 1 2 6 6 200 200 200 200 200 200
+events post 1 1; post 2 2; hero Js Ts; fold 3; fold 4; call 5; call 6; fold 1; check 2; board As Ks Qs; check 2; check 5; check 6; board 2d; check 2; check 5; check 6; board 3c; bet 2 6; call 5
+answer checkcall betraise
+end
+
+spot nuts-river-checked-to-hero-9max-4way
+category dominance
+source dominance
+table 9 1 2 9 9 200 200 200 200 200 200 200 200 200
+events post 1 1; post 2 2; hero Js Ts; fold 3; fold 4; call 5; fold 6; call 7; fold 8; call 9; fold 1; check 2; board As Ks Qs; check 2; check 5; check 7; check 9; board 2d; check 2; check 5; check 7; check 9; board 3c; check 2; check 5; check 7
+answer betraise
+end
+
+# --- Weak dominance: a free check (folding can only lose) ---
+
+spot free-check-bb-limped-hu
+category dominance
+source dominance
+table 2 1 2 1 2 200 200
+events post 1 1; post 2 2; hero 7c 2d; call 1
+answer checkcall betraise
+end
+
+spot free-check-bb-limped-6max
+category dominance
+source dominance
+table 6 1 2 6 2 200 200 200 200 200 200
+events post 1 1; post 2 2; hero 7c 2d; call 3; fold 4; fold 5; fold 6; call 1
+answer checkcall betraise
+end
+
+spot free-check-flop-hu
+category dominance
+source dominance
+table 2 1 2 1 1 200 200
+events post 1 1; post 2 2; hero 7c 2d; call 1; check 2; board 9h 8h 3c; check 2
+answer checkcall betraise
+end
+
+spot free-check-flop-9max-3way
+category dominance
+source dominance
+table 9 1 2 9 9 200 200 200 200 200 200 200 200 200
+events post 1 1; post 2 2; hero 7c 2d; fold 3; fold 4; fold 5; fold 6; fold 7; call 8; call 9; fold 1; check 2; board Kh Td 4s; check 2; check 8
+answer checkcall betraise
+end
+
+# --- Equity bound: A♥ A♦ facing a 100 big blind all-in, one opponent left ---
+
+spot aces-vs-shove-hu-100bb
+category equity-bound
+source equity_bound
+table 2 1 2 1 2 200 200
+events post 1 1; post 2 2; allin 1; hero Ah Ad
+answer checkcall
+end
+
+spot aces-vs-button-shove-6max-100bb
+category equity-bound
+source equity_bound
+table 6 1 2 6 2 200 200 200 200 200 200
+events post 1 1; post 2 2; fold 3; fold 4; fold 5; allin 6; fold 1; hero Ah Ad
+answer checkcall
+end
+
+spot aces-vs-utg-shove-9max-100bb
+category equity-bound
+source equity_bound
+table 9 1 2 9 2 200 200 200 200 200 200 200 200 200
+events post 1 1; post 2 2; allin 3; fold 4; fold 5; fold 6; fold 7; fold 8; fold 9; fold 1; hero Ah Ad
+answer checkcall
+end

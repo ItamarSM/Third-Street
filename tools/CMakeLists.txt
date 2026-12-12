@@ -7,3 +7,7 @@ target_link_libraries(hand_order PRIVATE poker::core Threads::Threads)
 # Heads-up preflop solver pilot (M11); the library is in tools/preflop.
 add_executable(hu_preflop preflop/hu_preflop.cpp)
 target_link_libraries(hu_preflop PRIVATE poker_preflop)
+
+# Accuracy benchmark (docs/accuracy_plan.md, part 6).
+add_executable(accuracy_bench accuracy_bench.cpp)
+target_link_libraries(accuracy_bench PRIVATE poker::app_logic)

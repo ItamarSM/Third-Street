@@ -11,17 +11,9 @@
 #include <vector>
 
 #include "cfr.h"
+#include "core/strategy/push_fold_chart.h"
 
 namespace poker::preflop {
-
-// For each class, the stacks (big blinds, before posting) at which the published chart pushes
-// or calls: closed intervals [low, high]; "20+" is [0, infinity).
-struct PushFoldReference {
-    std::string source;  // the citation lines from the file header
-    std::array<std::vector<std::pair<double, double>>, kClasses> push, call;
-};
-PushFoldReference parsePushFoldReference(std::string_view text);  // throws std::runtime_error
-bool inChart(const std::vector<std::pair<double, double>>& intervals, double stack);
 
 struct PushFoldSolve {
     double stack = 0.0;

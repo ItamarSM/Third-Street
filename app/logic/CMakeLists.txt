@@ -10,6 +10,7 @@ add_library(poker_app_logic STATIC
     hand_session.cpp
     input.cpp
     player_book.cpp
+    benchmark.cpp
     review.cpp
     review_settings.cpp
 )

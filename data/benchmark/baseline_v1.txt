@@ -1,0 +1,12 @@
+# Accuracy benchmark baseline: per category, spots and spots in agreement, as measured by
+# tools/accuracy_bench on benchmark/spots_v1.txt. tests/app/test_benchmark.cpp fails if agreement drops below these.
+format poker-benchmark-baseline 1
+category hu-bb-vs-shove 962 834 834
+category hu-sb-push-fold 824 760 760
+category dominance 10 10 10
+category equity-bound 3 3 3
+# The quick subset the tests run (small categories in full, every 7th spot of larger ones):
+quick hu-bb-vs-shove 138 122 122
+quick hu-sb-push-fold 118 110 110
+quick dominance 10 10 10
+quick equity-bound 3 3 3

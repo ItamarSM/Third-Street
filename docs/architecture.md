@@ -216,6 +216,10 @@ C++ fits this app: the heavy work is Monte Carlo equity and hand evaluation, and
 
 The screen (M10b) keeps its state in `AppModel` (`openReview`, `pressReview`, `fillReview`) and shows the open hand's table by replaying its events up to the selected decision, with the same seat cards as the live table. Building the list replays every saved hand: measured at 38 ms for 1,000 hands from a database file (Release, Apple M6), so no cached summary is kept. Opening a hand without logged advice recomputes each decision on the UI thread (about 20 to 200 ms each, as live advice).
 
+## Accuracy benchmark
+
+`app/logic/benchmark.h` reads a spot file (`data/benchmark/spots_v1.txt`): each spot is a table, the events before hero's decision (in the palette's command syntax), hero's cards, a reference answer (a set of correct action groups or a mix) and the cited source of that answer; generators expand spots from a reference file such as the heads-up push/fold chart. `runBenchmark` sends every spot through `computeAdvice` with a seed fixed per spot id, so results are reproducible, and counts agreement (the advised group is one the reference accepts, with the review's 10% rule for mixes) by category and by group. `tools/accuracy_bench` prints the report and writes the baseline that `tests/app/test_benchmark.cpp` holds the advice to. The push/fold chart parser lives in `core/strategy/push_fold_chart.h`, shared with the M11 solver tool.
+
 ## Screen flow
 
 1. **Pick the table:** stakes, number of players, starting stacks.

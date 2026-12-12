@@ -87,25 +87,34 @@ TEST_CASE("verdicts: same group, the mix, and the size", "[review]") {
     Advice raise;
     raise.action = AdviceAction::Raise;
     raise.amount = 15;
-    CHECK(judge(raise, ActionGroup::BetRaise, 15, "raised to $15", s).text == "Matched the advice (raise to $15).");
+    CHECK(judge(raise, ActionGroup::BetRaise, 15, "raised to $15", s, 0).text == "Matched the advice (raise to $15).");
     // An all-in or a different size is still the same group; more than a third off is flagged.
-    const Judgement big = judge(raise, ActionGroup::BetRaise, 21, "raised to $21", s);
+    const Judgement big = judge(raise, ActionGroup::BetRaise, 21, "raised to $21", s, 0);
     CHECK(big.verdict == Verdict::Matched);
     CHECK(big.sizeDiffers);
     CHECK(big.text == "Matched the advice (raise to $15); your size differs: $21 against $15.");
-    CHECK_FALSE(judge(raise, ActionGroup::BetRaise, 19, "raised to $19", s).sizeDiffers);  // 4/15 is within a third
-    CHECK(judge(raise, ActionGroup::Fold, 0, "folded", s).text == "Differed: the advice was raise to $15; you folded.");
+    CHECK_FALSE(judge(raise, ActionGroup::BetRaise, 19, "raised to $19", s, 0).sizeDiffers);  // 4/15 is within a third
+    CHECK(judge(raise, ActionGroup::Fold, 0, "folded", s, 0).text == "Differed: the advice was raise to $15; you folded.");
 
     // A mix: calling 30% of the time counts as matching; folding 5% does not.
     Advice mixed = raise;
     mixed.mix = {{AdviceAction::Raise, 15, 0.65}, {AdviceAction::Call, 4, 0.30}, {AdviceAction::Fold, 0, 0.05}};
-    const Judgement call = judge(mixed, ActionGroup::CheckCall, 4, "called $4", s);
+    const Judgement call = judge(mixed, ActionGroup::CheckCall, 4, "called $4", s, 0);
     CHECK(call.verdict == Verdict::Matched);
     CHECK(call.text == "Matched: check or call is in the advice's mix (30%).");
-    CHECK(judge(mixed, ActionGroup::Fold, 0, "folded", s).verdict == Verdict::Differed);
+    CHECK(judge(mixed, ActionGroup::Fold, 0, "folded", s, 0).verdict == Verdict::Differed);
+    // An all-in advised facing an all-in only calls: calling matches (a bug found by the
+    // accuracy benchmark: it was counted as a raise).
+    Advice callAllIn;
+    callAllIn.action = AdviceAction::AllIn;
+    callAllIn.amount = 200;
+    CHECK(groupOf(AdviceAction::AllIn, 200, 200) == ActionGroup::CheckCall);
+    CHECK(groupOf(AdviceAction::AllIn, 200, 20) == ActionGroup::BetRaise);
+    CHECK(judge(callAllIn, ActionGroup::CheckCall, 198, "called $198", s, 200).verdict == Verdict::Matched);
+    CHECK(judge(callAllIn, ActionGroup::CheckCall, 18, "called $18", s, 20).verdict == Verdict::Differed);
     // Exactly at the threshold counts.
     mixed.mix = {{AdviceAction::Raise, 15, 0.9}, {AdviceAction::Fold, 0, 0.1}};
-    CHECK(judge(mixed, ActionGroup::Fold, 0, "folded", s).verdict == Verdict::Matched);
+    CHECK(judge(mixed, ActionGroup::Fold, 0, "folded", s, 0).verdict == Verdict::Matched);
 }
 
 TEST_CASE("the advice on screen is logged when hero acts, and follows edits", "[review][advicelog]") {

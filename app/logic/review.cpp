@@ -74,10 +74,15 @@ ActionGroup groupOf(AdviceAction action) noexcept {
     }
 }
 
+ActionGroup groupOf(AdviceAction action, Chips amount, Chips currentBet) noexcept {
+    if (action == AdviceAction::AllIn && amount <= currentBet) return ActionGroup::CheckCall;
+    return groupOf(action);
+}
+
 Judgement judge(const Advice& advice, ActionGroup yours, Chips amount, const std::string& yourText,
-                const ReviewSettings& settings) {
+                const ReviewSettings& settings, Chips currentBet) {
     Judgement j;
-    const ActionGroup advised = groupOf(advice.action);
+    const ActionGroup advised = groupOf(advice.action, advice.amount, currentBet);
     const std::string advisedText = lowerFirst(adviceHeadline(advice));
     // The advised size for a matching bet or raise: the advice's own, or its mix's.
     std::optional<Chips> advisedSize;
@@ -87,7 +92,7 @@ Judgement judge(const Advice& advice, ActionGroup yours, Chips amount, const std
         if (yours == ActionGroup::BetRaise) advisedSize = advice.amount;
     } else {
         for (const MixOption& m : advice.mix) {
-            if (groupOf(m.action) != yours) continue;
+            if (groupOf(m.action, m.amount, currentBet) != yours) continue;
             mixShare += m.frequency;
             if (yours == ActionGroup::BetRaise && !advisedSize) advisedSize = m.amount;
         }
@@ -155,7 +160,7 @@ std::vector<HandListing> StudyReview::hands(std::optional<storage::Id> session, 
                         ++l.logged;
                         DecisionReview d;
                         describeYours(s, full.events[i], d);
-                        if (judge(it->second->advice, d.yours, d.yourAmount, d.yourText, settings_).verdict == Verdict::Differed) {
+                        if (judge(it->second->advice, d.yours, d.yourAmount, d.yourText, settings_, s.currentBet).verdict == Verdict::Differed) {
                             ++differed;
                         }
                     }
@@ -222,7 +227,7 @@ HandReview StudyReview::hand(storage::Id handId, bool recomputeOutdated) const {
                 ++r.recomputed;
             }
             if (d.advice) {
-                d.judgement = judge(*d.advice, d.yours, d.yourAmount, d.yourText, settings_);
+                d.judgement = judge(*d.advice, d.yours, d.yourAmount, d.yourText, settings_, s.currentBet);
             } else {
                 d.judgement.text = "No advice for this spot.";
             }

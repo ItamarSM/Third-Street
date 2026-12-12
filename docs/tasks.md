@@ -146,6 +146,17 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 - **Checks:** push/fold result matches within a stated tolerance (met for calls; pushes 92.3% of classes against a 95% bar, reported); measured run times recorded in `docs/architecture.md`; the approximate label shows in advice and cannot become `solver`.
 - [x] Use the heads-up table for advice only with exactly two players dealt in and an effective stack of 10 bb or less (decision of December 2026, from the report); tests cover the depth boundary and the label. No 6-max or postflop model for now (on the Later list).
 
+## Accuracy track (docs/accuracy_plan.md), one step at a time
+
+### Part 6: accuracy benchmark, version 1
+
+- [x] A spot file format (`data/benchmark/spots_v1.txt`, documented in `app/logic/benchmark.h`): every spot has a category, a cited source and a reference answer (a set of correct action groups, or a mix); spots are written with the palette's command syntax, and generators expand spots from a reference file. Adding a source and spots extends it.
+- [x] Version 1 uses only references that exist or can be checked: the HoldemResources heads-up push/fold chart (big blind facing an all-in at 3 to 15 bb, small blind at 3 to 8 bb, classes within 0.5 bb of a published threshold left out), weak dominance (the unique nuts, or a free check: verified by enumeration in the tests) and an equity bound (verified with the exact class equities). 1,799 spots.
+- [x] `tools/accuracy_bench` reports agreement by category and by stack; `--write-baseline` writes `data/benchmark/baseline_v1.txt`, and a test fails if the quick subset's agreement drops.
+- [x] Today's agreement: 89.3% overall; big blind facing an all-in 86.7%, small blind push/fold 92.2%, dominance 100%, equity bound 100%. Details and causes: `docs/reports/accuracy_2026-12-12.md`.
+- [x] A bug it found, fixed with a test: an advised all-in that only calls was counted as a raise (by the benchmark and by the Study review verdict).
+- **Next step** (waits for approval): part 1, the chart import format.
+
 ## Later
 
 Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), revisiting the raise thresholds (ace-king facing a raise and a call is often a re-raise; this needs real strategy data), quick tags such as tilting (a bounded adjustment), amounts in cents (so $0.25/$0.50 can be entered), a starting stack for each player at table setup, 6-max push/fold at short stacks (checkable against published charts), a model for betting after the flop, importing preflop charts from a text file the user supplies into our table format, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.

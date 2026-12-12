@@ -85,6 +85,12 @@ The speed tests (hand evaluator and equity queries) are hidden from `ctest`. Run
 
 It takes about 3 hours on a 12-core machine (both runs). Neighbouring hands that cannot be separated at the sample cap are listed as tied in the file header.
 
+The accuracy benchmark (`docs/accuracy_plan.md`, part 6) runs the app's advice on every spot of `data/benchmark/spots_v1.txt` and reports agreement by category (about 20 s):
+
+```sh
+./build/tools/accuracy_bench data [--list-disagreements] [--write-baseline data/benchmark/baseline_v1.txt]
+```
+
 The heads-up preflop pilot (M11) has its own tool; the commands and measured results are in `docs/reports/m11_heads_up_pilot.md`:
 
 ```sh

@@ -35,6 +35,9 @@ enum class AdviceOrigin : std::uint8_t { Logged, Outdated, Recomputed };
 enum class Verdict : std::uint8_t { Matched, Differed, NoAdvice };
 
 ActionGroup groupOf(AdviceAction action) noexcept;
+// The group of an advised action in a spot whose current bet is `currentBet`: an all-in that does
+// not go above the current bet only calls (for example the advice facing an all-in).
+ActionGroup groupOf(AdviceAction action, Chips amount, Chips currentBet) noexcept;
 
 struct Judgement {
     Verdict verdict = Verdict::NoAdvice;
@@ -43,9 +46,10 @@ struct Judgement {
 };
 
 // `yours` and `amount` describe hero's action (amount: the raise-to total for BetRaise, the
-// chips called for CheckCall, 0 otherwise); `yourText` is how it reads ("called $4").
+// chips called for CheckCall, 0 otherwise); `yourText` is how it reads ("called $4");
+// `currentBet` is the spot's current bet, so an advised all-in that only calls counts as a call.
 Judgement judge(const Advice& advice, ActionGroup yours, Chips amount, const std::string& yourText,
-                const ReviewSettings& settings);
+                const ReviewSettings& settings, Chips currentBet);
 
 // The indexes of hero's decisions: voluntary actions by hero while hero was to act, up to the
 // first illegal event.
