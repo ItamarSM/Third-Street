@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -28,6 +29,8 @@ class HandController : public QObject {
     // Set when the last session ended in the middle of a hand: handNumber, eventCount, startedAt.
     Q_PROPERTY(QVariantMap resumeOffer READ resumeOffer NOTIFY resumeOfferChanged)
     Q_PROPERTY(QVariantMap screen READ screen NOTIFY screenChanged)
+    // Kinds of step for the edit dialog: id and label.
+    Q_PROPERTY(QVariantList eventKinds READ eventKinds CONSTANT)
 
 public:
     explicit HandController(QObject* parent = nullptr);
@@ -40,6 +43,7 @@ public:
     QStringList dataErrors() const { return dataErrors_; }
     QVariantMap resumeOffer() const { return resumeOffer_; }
     QVariantMap screen() const { return screen_; }
+    QVariantList eventKinds() const;
 
     // Opens the database and loads the data files. Called once by the screen.
     Q_INVOKABLE void start();
@@ -63,6 +67,18 @@ public:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void selectSeat(int seat);
     Q_INVOKABLE void setLive(bool live);
+
+    // Timeline editing, table tools and the command palette.
+    Q_INVOKABLE void selectStep(int index);
+    Q_INVOKABLE void editStep(int index);      // -1: the selected step
+    Q_INVOKABLE void insertBefore(int index);  // -1: the selected step
+    Q_INVOKABLE void deleteStep(int index);    // -1: the selected step
+    Q_INVOKABLE void openTool(const QString& kind);  // "button", "blinds", "sit", "stand", "rebuy"
+    Q_INVOKABLE void openPalette();
+    Q_INVOKABLE void setDraftField(const QString& key, const QString& value);
+    Q_INVOKABLE void setCommand(const QString& text);
+    Q_INVOKABLE void applyEdit();
+    Q_INVOKABLE void closeEditor();
 
 signals:
     void databasePathChanged();

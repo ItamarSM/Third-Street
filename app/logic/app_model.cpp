@@ -20,9 +20,20 @@ AppModel::AppModel(storage::Database database, std::shared_ptr<const AdviceData>
         inboxReady_.notify_all();
         if (resultReady_) resultReady_();
     });
+    previewRunner_ = std::make_unique<AdviceRunner>(data_, [this](AdviceResult result) {
+        {
+            std::lock_guard lock(inboxMutex_);
+            previewInbox_.push_back(std::move(result));
+        }
+        inboxReady_.notify_all();
+        if (resultReady_) resultReady_();
+    });
 }
 
-AppModel::~AppModel() { runner_.reset(); }
+AppModel::~AppModel() {
+    runner_.reset();
+    previewRunner_.reset();
+}
 
 template <class F>
 auto AppModel::change(F&& f) {
@@ -39,6 +50,13 @@ void AppModel::afterChange() {
     input_.setSuggestedRaise(std::nullopt);
     const HandState& s = session_.state();
     selectedSeat_ = s.toAct ? *s.toAct : s.config.heroSeat;
+    // Keep the step selection valid; after an edit that broke a later step, select that step.
+    const auto& conflict = session_.replay().conflict;
+    if (conflict && conflict->eventIndex) {
+        selectedStep_ = static_cast<int>(*conflict->eventIndex);
+    } else if (selectedStep_ >= static_cast<int>(session_.events().size())) {
+        selectedStep_ = -1;
+    }
     const bool heroTurn = session_.hasHand() && !session_.replay().conflict && s.toAct &&
                           *s.toAct == s.config.heroSeat && s.heroCards.has_value();
     if (heroTurn) {
@@ -59,7 +77,58 @@ std::optional<std::string> AppModel::startTable(const TableState& table, std::in
     return change([&] { return session_.startTable(table, now, session_.mode()); });
 }
 
-bool AppModel::press(const KeyPress& key) { return change([&] { return input_.press(key); }); }
+bool AppModel::press(const KeyPress& key) {
+    using K = KeyPress::Kind;
+    if (editor_.open) {
+        if (key.kind == K::Enter) {
+            applyEdit();
+            return true;
+        }
+        if (key.kind == K::Escape) {
+            closeEditor();
+            return true;
+        }
+        return false;  // the dialog's fields take the other keys
+    }
+    if (key.kind == K::Palette) {
+        openPalette();
+        return true;
+    }
+    const bool inputBusy = input_.raising() || input_.pendingRank() || !input_.pendingCards().empty();
+    if (key.kind == K::Escape && selectedStep_ >= 0 && !inputBusy) {
+        selectedStep_ = -1;
+        return true;
+    }
+    if (change([&] { return input_.press(key); })) return true;
+
+    // Keys the hand entry did not use: timeline steps.
+    const int count = session_.hasHand() ? static_cast<int>(session_.events().size()) : 0;
+    if (count == 0) return false;
+    switch (key.kind) {
+        case K::Left:
+            selectStep(selectedStep_ < 0 ? count - 1 : std::max(0, selectedStep_ - 1));
+            return true;
+        case K::Right:
+            if (selectedStep_ < 0) return false;
+            selectStep(std::min(count - 1, selectedStep_ + 1));
+            return true;
+        case K::Delete:
+            if (selectedStep_ < 0) return false;
+            openEditor(EditOp::Erase);
+            return true;
+        case K::Text:
+            if (key.ch == 'e' || key.ch == 'E') {
+                openEditor(EditOp::Replace);
+                return true;
+            }
+            if (key.ch == 'i' || key.ch == 'I') {
+                openEditor(selectedStep_ >= 0 ? EditOp::Insert : EditOp::Append);
+                return true;
+            }
+            return false;
+        default: return false;
+    }
+}
 bool AppModel::pickRank(Rank rank) { return change([&] { return input_.pickRank(rank); }); }
 bool AppModel::pickSuit(Suit suit) { return change([&] { return input_.pickSuit(suit); }); }
 bool AppModel::fold() { return change([&] { return input_.fold(); }); }
@@ -84,17 +153,24 @@ void AppModel::selectSeat(int seat) {
 
 bool AppModel::deliverResults() {
     std::vector<AdviceResult> results;
+    std::vector<AdviceResult> previews;
     {
         std::lock_guard lock(inboxMutex_);
         results.swap(inbox_);
+        previews.swap(previewInbox_);
     }
     bool changed = false;
+    for (AdviceResult& r : previews) {
+        if (!editor_.open || r.generation != editor_.generation) continue;
+        editor_.advice = std::move(r);
+        changed = true;
+    }
     for (AdviceResult& r : results) {
         if (r.generation != generation_) continue;  // an older spot: the hand has moved on
         shown_ = std::move(r);
         changed = true;
     }
-    if (changed && shown_->advice) {
+    if (changed && shown_ && shown_->generation == generation_ && shown_->advice) {
         const Advice& a = *shown_->advice;
         const bool sized = a.action == AdviceAction::Bet || a.action == AdviceAction::Raise || a.action == AdviceAction::AllIn;
         input_.setSuggestedRaise(sized ? std::optional<Chips>(a.amount) : std::nullopt);
@@ -138,6 +214,66 @@ std::string payoutText(const HandState& s) {
         out += playerName(s, p.seat) + (p.seat == s.config.heroSeat ? " win " : " wins ") + formatChips(p.amount);
     }
     return out;
+}
+
+struct SeatAction {
+    std::string text;
+    Street street = Street::Preflop;
+};
+
+// Timeline labels for every event, and each seat's latest action, by stepping through the hand.
+struct Steps {
+    std::vector<TimelineItem> items;
+    std::array<SeatAction, kMaxSeats> lastAction{};
+};
+
+Steps stepThrough(const TableState& table, const ReplayResult& r) {
+    Steps out;
+    std::map<std::size_t, const Adjustment*> adjusted;
+    for (const Adjustment& a : r.adjustments) adjusted[a.eventIndex] = &a;
+    HandState step = startHand(table, r.state.overrides);
+    for (std::size_t i = 0; i < r.events.size(); ++i) {
+        const Event& event = r.events[i];
+        TimelineItem item;
+        item.text = eventLabel(step, event);
+        if (const auto it = adjusted.find(i); it != adjusted.end()) {
+            item.adjusted = true;
+            item.originalText = eventLabel(step, it->second->original);
+        }
+        if (i < r.applied) {
+            const std::string seatText = seatActionLabel(step, event);
+            const Street street = step.street;
+            applyEvent(step, event);
+            if (const auto seat = seatOf(event); seat && !seatText.empty()) {
+                out.lastAction[static_cast<std::size_t>(*seat)] = {seatText, street};
+            }
+        } else {
+            item.conflict = r.conflict && r.conflict->eventIndex == i;
+            item.notApplied = true;
+        }
+        out.items.push_back(std::move(item));
+    }
+    return out;
+}
+
+Chips potOf(const HandState& s) { return s.complete ? s.finalPot : s.pot(); }
+
+bool isHeroTurn(const ReplayResult& r) {
+    const HandState& s = r.state;
+    return !r.conflict && s.toAct && *s.toAct == s.config.heroSeat && s.heroCards.has_value();
+}
+
+// Why there is no advice for this hand state.
+std::string noAdviceReason(const ReplayResult& r, bool heroSkipped) {
+    const HandState& s = r.state;
+    const int hero = s.config.heroSeat;
+    if (r.conflict) return "Fix the highlighted step to get advice.";
+    if (s.complete) return "Hand complete.";
+    if (!s.seat(hero).dealtIn) return "You are not dealt in this hand.";
+    if (s.seat(hero).folded) return "You folded.";
+    if (!s.heroCards) return heroSkipped ? "Enter your cards (press H) to get advice." : "Enter your cards to get advice.";
+    if (isHeroTurn(r)) return "Advice for your turn.";
+    return "Advice appears when it is your turn.";
 }
 
 std::string prompt(const Expectation& e, const HandState& s, const InputController& input) {
@@ -198,33 +334,13 @@ ScreenView AppModel::view() const {
     v.streetText = s.complete ? "Hand complete" : streetName(s.street);
     v.potText = s.complete ? "Pot " + formatChips(s.finalPot) : "Pot " + formatChips(s.pot());
 
-    // Timeline and each seat's latest action, by stepping through the events.
-    struct SeatAction {
-        std::string text;
-        Street street;
-    };
-    std::array<SeatAction, kMaxSeats> lastAction{};
-    std::map<std::size_t, const Adjustment*> adjusted;
-    for (const Adjustment& a : r.adjustments) adjusted[a.eventIndex] = &a;
-    HandState step = startHand(session_.table(), s.overrides);
-    for (std::size_t i = 0; i < r.events.size(); ++i) {
-        const Event& event = r.events[i];
-        TimelineItem item;
-        item.text = eventLabel(step, event);
-        if (const auto it = adjusted.find(i); it != adjusted.end()) {
-            item.adjusted = true;
-            item.originalText = eventLabel(step, it->second->original);
-        }
-        if (i < r.applied) {
-            const std::string seatText = seatActionLabel(step, event);
-            const Street street = step.street;
-            applyEvent(step, event);
-            if (const auto seat = seatOf(event); seat && !seatText.empty()) lastAction[static_cast<std::size_t>(*seat)] = {seatText, street};
-        } else {
-            item.conflict = r.conflict && r.conflict->eventIndex == i;
-            item.notApplied = true;
-        }
-        v.timeline.push_back(std::move(item));
+    // Timeline and each seat's latest action.
+    Steps steps = stepThrough(session_.table(), r);
+    const auto& lastAction = steps.lastAction;
+    v.timeline = std::move(steps.items);
+    if (selectedStep_ >= 0 && selectedStep_ < static_cast<int>(v.timeline.size())) {
+        v.timeline[static_cast<std::size_t>(selectedStep_)].selected = true;
+        v.selectedStep = selectedStep_;
     }
     v.timelineTitle = "Hand " + std::to_string(session_.handNumber()) + " timeline";
 
@@ -361,20 +477,243 @@ ScreenView AppModel::view() const {
             adv.stale = true;
             adv.recommended.clear();  // the old advice may be for another spot
         }
-    } else if (r.conflict) {
-        adv.message = "Fix the highlighted step to get advice.";
-    } else if (s.complete) {
-        adv.message = "Hand complete.";
-    } else if (!s.seat(hero).dealtIn) {
-        adv.message = "You are not dealt in this hand.";
-    } else if (s.seat(hero).folded) {
-        adv.message = "You folded.";
-    } else if (!s.heroCards) {
-        adv.message = input_.heroCardsSkipped() ? "Enter your cards (press H) to get advice." : "Enter your cards to get advice.";
     } else {
-        adv.message = "Advice appears when it is your turn.";
+        adv.message = noAdviceReason(r, input_.heroCardsSkipped());
+    }
+
+    // Edit dialog, table tool or command palette.
+    if (editor_.open) {
+        EditorView& ed = v.editor;
+        const auto& events = session_.events();
+        const std::size_t n = events.size();
+        ed.open = true;
+        ed.palette = editor_.palette;
+        ed.command = editor_.command;
+        const std::string step = "step " + std::to_string(editor_.index + 1);
+        switch (editor_.op) {
+            case EditOp::Replace: ed.op = "replace"; ed.title = "Edit " + step; ed.applyText = "Apply"; break;
+            case EditOp::Insert: ed.op = "insert"; ed.title = "Insert a step before " + step; ed.applyText = "Insert"; break;
+            case EditOp::Erase: ed.op = "erase"; ed.title = "Delete " + step; ed.applyText = "Delete"; break;
+            case EditOp::Append: ed.op = "append"; ed.applyText = "Add"; break;
+        }
+        const auto kindIt = editor_.draft.find("kind");
+        ed.kind = kindIt == editor_.draft.end() ? "" : kindIt->second;
+        const EventKind* kind = findKind(ed.kind);
+        if (editor_.op == EditOp::Append) ed.title = editor_.palette ? "Command" : kind ? kind->label : "Add a step";
+        if (kind && editor_.op != EditOp::Erase && !editor_.palette) {
+            for (const FieldSpec& f : kind->fields) {
+                const auto it = editor_.draft.find(f.key);
+                ed.fields.push_back({f.key, f.label, it == editor_.draft.end() ? "" : it->second});
+            }
+        }
+        ed.error = editor_.error;
+        ed.canApply = editor_.canApply;
+        ed.statsText = "Player stats: none recorded yet, so this change moves no stats.";
+        ed.adviceBefore = adv.state == AdviceView::State::Ready ? adv.headline
+                          : adv.state == AdviceView::State::Computing ? "Computing…"
+                                                                      : adv.message;
+        if (editor_.op == EditOp::Replace || editor_.op == EditOp::Erase) {
+            if (editor_.index < v.timeline.size()) ed.oldText = v.timeline[editor_.index].text;
+        }
+        if (editor_.result) {
+            const ReplayResult& after = editor_.result->result;
+            const Steps afterSteps = stepThrough(session_.table(), after);
+            const std::size_t at = editor_.op == EditOp::Append ? n : editor_.index;
+            if (editor_.op == EditOp::Erase) {
+                ed.newText = "Removed";
+            } else if (at < afterSteps.items.size()) {
+                ed.newText = afterSteps.items[at].text;
+            }
+            const Chips before = potOf(s);
+            const Chips later = potOf(after.state);
+            ed.potText = before == later ? "Pot stays " + formatChips(before)
+                                         : "Pot " + formatChips(before) + " → " + formatChips(later);
+            for (const Adjustment& a : after.adjustments) {
+                if (a.eventIndex < editor_.result->firstChanged || a.eventIndex >= afterSteps.items.size()) continue;
+                const TimelineItem& item = afterSteps.items[a.eventIndex];
+                ed.fixes.push_back("Step " + std::to_string(a.eventIndex + 1) + ": \u201c" + item.originalText +
+                                   "\u201d becomes \u201c" + item.text + "\u201d.");
+            }
+            if (r.conflict && !after.conflict) ed.fixes.push_back("The illegal step is fixed.");
+            if (after.conflict && after.conflict->eventIndex) {
+                const std::size_t c = *after.conflict->eventIndex;
+                const std::string label = c < afterSteps.items.size() ? afterSteps.items[c].text : "";
+                ed.conflictText = "\u201c" + label + "\u201d (step " + std::to_string(c + 1) + " after the change) becomes illegal: " +
+                                  conflictReason(*after.conflict, after.events) + ". It stays in the timeline, highlighted, for you to fix.";
+            }
+            if (editor_.adviceRequested) {
+                if (!editor_.advice) {
+                    ed.adviceAfter = "Computing…";
+                    ed.adviceComputing = true;
+                } else if (!editor_.advice->error.empty()) {
+                    ed.adviceAfter = "Advice failed: " + editor_.advice->error;
+                } else {
+                    ed.adviceAfter = editor_.advice->advice ? adviceHeadline(*editor_.advice->advice) : "No advice for this spot.";
+                }
+            } else {
+                ed.adviceAfter = noAdviceReason(after, input_.heroCardsSkipped());
+            }
+            if (editor_.event && isTableEvent(*editor_.event) && s.started && !s.complete) {
+                const Event& ev = *editor_.event;
+                if (std::holds_alternative<Rebuy>(ev) || std::holds_alternative<AddOn>(ev) ||
+                    std::holds_alternative<SitDown>(ev) || std::holds_alternative<MoveSeat>(ev)) {
+                    ed.note = "This hand is in progress: the change takes effect at the next hand.";
+                } else if (std::holds_alternative<StandUp>(ev)) {
+                    ed.note = "Mid-hand, their cards fold now and their chips in the pot stay there. The seat is empty from the next hand.";
+                }
+            }
+        }
     }
     return v;
+}
+
+void AppModel::selectStep(int index) {
+    const int count = session_.hasHand() ? static_cast<int>(session_.events().size()) : 0;
+    selectedStep_ = index >= 0 && index < count ? index : -1;
+}
+
+void AppModel::openEditor(EditOp op, std::optional<std::size_t> index, const std::string& kind) {
+    if (!session_.hasHand()) return;
+    const auto& events = session_.events();
+    const HandState& s = session_.state();
+    Editor ed;
+    ed.open = true;
+    ed.op = op;
+    if (op != EditOp::Append) {
+        if (events.empty()) return;
+        std::size_t i = index ? *index : selectedStep_ >= 0 ? static_cast<std::size_t>(selectedStep_) : events.size() - 1;
+        if (i >= events.size()) return;
+        ed.index = i;
+        ed.draft = draftFor(events[i]);
+        selectedStep_ = static_cast<int>(i);
+    } else {
+        ed.index = events.size();
+        ed.draft = {{"kind", kind.empty() ? "fold" : kind}};
+        const int seat = selectedSeat_ >= 0 ? selectedSeat_ : s.config.heroSeat;
+        ed.draft["seat"] = std::to_string(seat + 1);
+        const std::string id = ed.draft["kind"];
+        const Chips bb = s.config.stakes.bigBlind;
+        if (id == "button") ed.draft["seat"] = std::to_string(s.button + 1);
+        if (id == "blinds") {
+            ed.draft["seat"] = s.smallBlindSeat < 0 ? "0" : std::to_string(s.smallBlindSeat + 1);
+            ed.draft["seat2"] = std::to_string(s.bigBlindSeat + 1);
+        }
+        if (id == "rebuy" || id == "addon" || id == "sit") ed.draft["amount"] = std::to_string(100 * bb);
+    }
+    if (!kind.empty() && op != EditOp::Append) ed.draft["kind"] = kind;
+    editor_ = std::move(ed);
+    refreshPreview();
+}
+
+void AppModel::openPalette() {
+    if (!session_.hasHand()) return;
+    Editor ed;
+    ed.open = true;
+    ed.palette = true;
+    ed.op = EditOp::Append;
+    ed.index = session_.events().size();
+    editor_ = std::move(ed);
+    refreshPreview();
+}
+
+void AppModel::setDraftField(const std::string& key, const std::string& value) {
+    if (!editor_.open || editor_.palette || editor_.op == EditOp::Erase) return;
+    editor_.draft[key] = value;
+    refreshPreview();
+}
+
+void AppModel::setCommand(const std::string& text) {
+    if (!editor_.open || !editor_.palette) return;
+    editor_.command = text;
+    refreshPreview();
+}
+
+void AppModel::closeEditor() {
+    editor_ = Editor{};
+}
+
+void AppModel::refreshPreview() {
+    Editor& ed = editor_;
+    ed.event.reset();
+    ed.result.reset();
+    ed.error.clear();
+    ed.canApply = false;
+    ed.adviceRequested = false;
+    ed.advice.reset();
+    ed.generation = ++previewGeneration_;
+    const auto& events = session_.events();
+    const TableState& table = session_.table();
+
+    if (ed.op != EditOp::Erase) {
+        ParsedEvent parsed = ed.palette ? parseCommand(ed.command) : eventFromDraft(ed.draft);
+        if (ed.palette && parsed.event) ed.draft = draftFor(*parsed.event);
+        if (!parsed.event) {
+            ed.error = parsed.error;
+            return;
+        }
+        ed.event = parsed.event;
+    }
+    try {
+        switch (ed.op) {
+            case EditOp::Replace: ed.result = poker::replaceEvent(table, events, ed.index, *ed.event); break;
+            case EditOp::Insert: ed.result = poker::insertEvent(table, events, ed.index, *ed.event); break;
+            case EditOp::Erase: ed.result = poker::eraseEvent(table, events, ed.index); break;
+            case EditOp::Append: ed.result = poker::appendEvent(table, events, *ed.event); break;
+        }
+    } catch (const std::exception& e) {
+        ed.error = sentenceCase(e.what());
+        return;
+    }
+    const auto& conflict = ed.result->result.conflict;
+    const std::size_t edited = ed.op == EditOp::Append ? events.size() : ed.index;
+    // Corrections to the button or blinds may break the posts already entered; the user then fixes
+    // those, so they are allowed. Any other step that is illegal where it is put is refused.
+    const bool correction = ed.event && (std::holds_alternative<SetButton>(*ed.event) || std::holds_alternative<SetBlinds>(*ed.event));
+    if (conflict && !conflict->eventIndex) {
+        ed.error = "The table setup would not be valid: " + conflict->reason + ".";
+        return;
+    }
+    if (conflict && ed.op != EditOp::Erase && *conflict->eventIndex == edited && !correction) {
+        ed.error = "Not legal here: " + conflictReason(*conflict, ed.result->result.events) + ".";
+        return;
+    }
+    ed.canApply = true;
+    const ReplayResult& after = ed.result->result;
+    if (isHeroTurn(after)) {
+        ed.adviceRequested = true;
+        previewRunner_->submit({ed.generation, table, after.events, adviceSeed(session_.handId(), after.events.size())});
+    }
+}
+
+std::optional<std::string> AppModel::applyEdit() {
+    if (!editor_.open) return "Nothing to apply.";
+    if (!editor_.canApply || !editor_.result) return editor_.error.empty() ? "Nothing to apply." : editor_.error;
+    // Recompute against the current events (they cannot change while the dialog is open, but a
+    // stale preview must never be stored).
+    refreshPreview();
+    if (!editor_.canApply) return editor_.error;
+    const EditResult result = *editor_.result;
+    const EditOp op = editor_.op;
+    const std::size_t index = editor_.index;
+    closeEditor();
+    change([&] {
+        session_.commit(result);
+        return 0;
+    });
+    if (!session_.replay().conflict) {
+        selectStep(op == EditOp::Erase || op == EditOp::Append ? -1 : static_cast<int>(index));
+    }
+    return std::nullopt;
+}
+
+bool AppModel::waitForPreviewAdvice(std::chrono::milliseconds timeout) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (true) {
+        deliverResults();
+        if (!editor_.open || !editor_.adviceRequested || editor_.advice) return true;
+        std::unique_lock lock(inboxMutex_);
+        if (!inboxReady_.wait_until(lock, deadline, [&] { return !previewInbox_.empty(); })) return false;
+    }
 }
 
 }  // namespace poker::app

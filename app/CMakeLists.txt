@@ -16,7 +16,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 # The screens and the QML bridge, as a static QML module shared by the app and the QML tests.
 qt_add_library(poker_app_ui STATIC)
 set(POKER_QML_COMPONENTS
-    ActionEntry AdviceCard CardFace CardPicker MainScreen NotesPanel Panel PokerButton
+    ActionEntry AdviceCard CardFace CardPicker CommandPalette EditDialog EditPreview MainScreen NotesPanel Panel PokerButton
     ResumeDialog SeatCard SetupDialog TableTools TableView Theme Timeline TopBar UiText)
 set(POKER_QML_FILES Main.qml)
 foreach(component IN LISTS POKER_QML_COMPONENTS)

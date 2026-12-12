@@ -28,6 +28,11 @@ struct UnfinishedHand {
     friend bool operator==(const UnfinishedHand&, const UnfinishedHand&) = default;
 };
 
+// The reason of a replay conflict without the engine's own description of the event in front
+// ("seat 6 folds: it is seat 4's turn" becomes "it is seat 4's turn"); the screen names the
+// event itself.
+std::string conflictReason(const Conflict& conflict, const std::vector<Event>& events);
+
 class HandSession {
 public:
     explicit HandSession(storage::Database database);
@@ -62,9 +67,14 @@ public:
     std::optional<std::string> postRequired();
     // Removes the newest event; false if there is none.
     bool undo();
-    // Replaces an earlier event. Later events that no longer fit are reported by replay().conflict
-    // and kept, so the user can fix them.
+    // Edits. Later events that no longer fit are reported by replay().conflict and kept, so the
+    // user can fix them.
     void replace(std::size_t index, const Event& event);
+    void insert(std::size_t index, const Event& event);
+    void erase(std::size_t index);
+    // Stores an edit computed with edit.h against the current events (the edit dialog previews
+    // one, then commits it).
+    void commit(const EditResult& edit) { store(edit); }
 
 private:
     void store(const EditResult& edit);

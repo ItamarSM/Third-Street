@@ -68,7 +68,7 @@ Expectation InputController::expectation() const {
     const HandState& s = r.state;
     if (r.conflict) {
         e.kind = Expect::Conflict;
-        e.problem = r.conflict->reason;
+        e.problem = conflictReason(*r.conflict, r.events);
         return e;
     }
     if (!s.requiredPosts().empty()) {
@@ -184,6 +184,8 @@ bool InputController::press(const KeyPress& key) {
             selectChip(((from + step) % n + n) % n);
             return true;
         }
+        case KeyPress::Kind::Delete:
+        case KeyPress::Kind::Palette: return false;  // timeline and palette keys: AppModel
         case KeyPress::Kind::Text: break;
     }
 

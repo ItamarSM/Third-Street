@@ -49,6 +49,8 @@ QT_QPA_PLATFORM=offscreen ./build/app/PokerAdvisor.app/Contents/MacOS/PokerAdvis
     --database :memory: --demo --screenshot docs/screenshots/main.png
 ```
 
+Add `--demo-open edit`, `--demo-open conflict` or `--demo-open tool` to render the edit dialog, a deletion that breaks a later step, or the Rebuy table tool (the images in `docs/screenshots/`).
+
 The QML smoke tests (`tests/qml/`) run offscreen as part of `ctest`. The keyboard map is in `docs/ui.md`.
 
 The app bundles the Inter font (SIL Open Font License 1.1; `app/fonts/OFL.txt`, source and checksums in `app/fonts/SOURCE.txt`).

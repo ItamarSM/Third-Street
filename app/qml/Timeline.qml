@@ -1,11 +1,15 @@
 import QtQuick
 
-// Every event of the hand as a chip. Events the engine changed to fit are marked "fixed"; the
-// first illegal event is outlined in red and marked. Undo last removes the newest event.
+// Every event of the hand as a chip. Select a step (click, or Left and Right) to edit, insert
+// before or delete it; each opens the edit dialog with a preview. Events the engine changed to
+// fit are marked "fixed"; the first illegal event is outlined in red. Undo last removes the
+// newest event.
 Panel {
     id: panel
     property var screen
+    property var controller
     signal undo()
+    signal acted()
     spacing: 8
 
     Item {
@@ -20,7 +24,7 @@ Panel {
         UiText {
             id: hint
             anchors.right: parent.right
-            text: "Undo with Ctrl+Z. Advice recomputes after every change."
+            text: "Select a step to change it. Advice recomputes after every change."
             color: Theme.textMuted
             font.pixelSize: Theme.small
         }
@@ -34,12 +38,21 @@ Panel {
             model: panel.screen.timeline
             Rectangle {
                 required property var modelData
+                required property int index
+                objectName: "step" + index
                 implicitWidth: chipText.implicitWidth + 20
                 implicitHeight: chipText.implicitHeight + 12
                 radius: 6
                 color: Theme.well
-                border.width: modelData.conflict ? 2 : 1
-                border.color: modelData.conflict ? Theme.danger : Theme.border
+                // The selected step is blue and thicker, so it is not shown by colour alone.
+                border.width: modelData.conflict || modelData.selected ? 2 : 1
+                border.color: modelData.selected ? Theme.select : modelData.conflict ? Theme.danger : Theme.border
+                Accessible.role: Accessible.Button
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: { panel.controller.selectStep(index); panel.acted() }
+                    onDoubleClicked: { panel.controller.editStep(index); panel.acted() }
+                }
                 opacity: modelData.notApplied && !modelData.conflict ? 0.6 : 1
                 Accessible.name: chipText.text
                 UiText {
@@ -47,7 +60,7 @@ Panel {
                     anchors.centerIn: parent
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.small
-                    color: Theme.textSoft
+                    color: modelData.selected ? Theme.text : Theme.textSoft
                     text: modelData.text + (modelData.adjusted ? "  (fixed: was “" + modelData.originalText + "”)" : "")
                           + (modelData.conflict ? "  (illegal: fix this)" : "")
                 }
@@ -74,10 +87,23 @@ Panel {
             onClicked: panel.undo()
         }
         PokerButton {
-            text: "Edit selected step"
+            objectName: "editButton"
+            text: "Edit selected step  E"
             fontSize: Theme.small
-            enabled: false
-            Accessible.description: "Not available yet"
+            enabled: panel.screen.selectedStep >= 0
+            onClicked: { panel.controller.editStep(-1); panel.acted() }
+        }
+        PokerButton {
+            text: "Insert before  I"
+            fontSize: Theme.small
+            enabled: panel.screen.selectedStep >= 0
+            onClicked: { panel.controller.insertBefore(-1); panel.acted() }
+        }
+        PokerButton {
+            text: "Delete step  Del"
+            fontSize: Theme.small
+            enabled: panel.screen.selectedStep >= 0
+            onClicked: { panel.controller.deleteStep(-1); panel.acted() }
         }
     }
 }

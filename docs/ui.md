@@ -17,8 +17,8 @@ One screen holds the whole hand. Two columns under a top bar.
 **Left column**
 
 1. **Table.** Oval table with one card per seat: name, stack, position tag, last action. Position tags by number of players dealt in, clockwise from the button: 2: BTN, BB (heads-up the button is also the small blind); 3: BTN, SB, BB; 4: + UTG; 5: + UTG, CO; 6: + UTG, HJ, CO; 7: + UTG, LJ, HJ, CO; 8: + UTG, UTG+1, LJ, HJ, CO; 9: + UTG, UTG+1, UTG+2, LJ, HJ, CO. The first seat after the big blind is always UTG. Hero's seat is outlined in green and shows hero's two cards. The seat to act is marked. The dealer button sits next to the button seat. The pot and five board slots are in the centre; used slots fill as cards are entered. Folded seats are greyed.
-2. **Table tools.** Set dealer, Set blinds, Seat player, Stand up, Rebuy. All work at any moment, including mid-hand.
-3. **Hand timeline.** Every event of the current hand as a chip. Select any chip and press Edit selected step to change, insert or delete it. Undo last removes the newest event. After any edit the advice, the pot and the opponent stats recompute, and the first illegal later event (if any) is highlighted for the user to fix. Events the engine fixed automatically (a call that became a check, a bet that became a raise, a bet larger than the stack that became all-in) are marked on their chips so the user can see what changed.
+2. **Table tools.** Set dealer, Set blinds, Seat player, Stand up, Rebuy, and Commands (`Ctrl+K`). All work at any moment, including mid-hand. Each opens the edit dialog for that table event, filled in from the table (the selected seat, the current button or blinds, 100 big blinds for a rebuy or a new player), with the same preview before it is added. Mid-hand, stack and seat changes take effect at the next hand, and the dialog says so. Set dealer and Set blinds correct the current hand; if the blinds already posted no longer fit, the change is still allowed and the step to fix is highlighted.
+3. **Hand timeline.** Every event of the current hand as a chip. Select a chip (click it, or `Left` and `Right`) and press Edit selected step (`E`, or double-click), Insert before (`I`) or Delete step (`Delete`); each opens the edit dialog. Undo last removes the newest event. After any edit the advice, the pot and the opponent stats recompute, and the first illegal later event (if any) is highlighted for the user to fix. Events the engine fixed automatically (a call that became a check, a bet that became a raise, a bet larger than the stack that became all-in) are marked on their chips so the user can see what changed.
 4. **Notes and stats for the selected player.** Core stats with the number of hands seen (VPIP, PFR, 3-bet), automatic notes, and a field for manual notes. Each automatic note says what the app saw (for example "raised big on the river, all-in, showed no value hand: counted as a bluff") and has a Delete button that also removes its small stat nudge.
 
 **Right column**
@@ -33,6 +33,7 @@ One screen holds the whole hand. Two columns under a top bar.
 - **Action shortcuts:** `F` fold, `C` call or check, `R` raise, `Enter` confirm, `Ctrl+Z` undo. The full key map is under "Keyboard" below. `N` (add a note to the selected seat) arrives with the opponent model.
 - **Seat selection:** click a seat to select it. The notes panel follows the selected seat. The seat to act is selected automatically after each action.
 - **Table events** (set dealer, blinds, sit down, stand up, rebuy) are available from the table tools and from a command palette (`Ctrl+K`).
+- **Command palette** (`Ctrl+K`, also `Cmd+K` on macOS): type a step as a short command and see the same preview as the edit dialog; `Enter` adds it. Seats are numbered from 1; the last field takes the rest of the line. Table: `button 3`, `blinds 2 3` (`0` for a dead small blind), `sit 7 200 Dana`, `stand 4`, `rebuy 4 100`, `addon 4 50`, `move 2 8`. Hand: `fold 4`, `check 4`, `call 4`, `bet 4 10`, `raise 4 20`, `allin 4`, `post 2 1`, `ante 3 1`, `straddle 4 4`, `hero Ah Kd`, `board Qs 9d 4c`, `show 4 Jh Jd`, `award 1 4 6` (pot 1 is the main pot).
 - **Standing up mid-hand** asks nothing: the seat's cards fold and its committed chips stay in the pot.
 - **Advice refreshes after every event,** and the previous advice stays visible with a "stale" mark while the new one computes.
 - **Hero's cards are asked for first,** right after the blinds are posted (they are posted automatically when a hand starts). `Esc` skips them; there is no advice until they are entered (`H` brings the entry back), and they stay editable through the timeline.
@@ -61,19 +62,26 @@ Every key goes to the screen unless a text field has focus. Clicking a button do
 | A pot to award (cards could not decide it) | `1`–`9` | Adds or removes that seat as a winner; `Backspace` removes the last |
 | | `Enter` | Awards the pot |
 | Hand complete | `Enter` | Starts the next hand (the button moves on) |
+| Raise entry closed | `Left`, `Right` | Select the previous or next timeline step (`Left` with nothing selected picks the newest) |
+| A step is selected | `E` | Edit it (with nothing selected, `E` edits the newest step) |
+| | `I` | Insert a step before it (with nothing selected, `I` adds a step at the end) |
+| | `Delete` | Delete it, after the preview |
+| | `Esc` | Clear the selection |
+| Edit dialog or palette open | `Tab`, `Enter`, `Esc` | Move between fields; apply; cancel |
+| Any time | `Ctrl+K` (also `Cmd+K` on macOS) | Command palette |
 | Any time | `Ctrl+Z` (also `Cmd+Z` on macOS) | Undo the last event |
 | | `Tab`, `Shift+Tab` | Move between buttons and fields; `Space` presses the focused button |
 | New table screen | `Enter` | Starts the table (every field has a default); `Tab` moves between fields |
 | Resume prompt | `Enter`, `Esc` | Resume the hand, or set up a new table |
 
-Planned: `Ctrl+K` command palette for table events (M7b) and `N` for notes (M8).
+Planned: `N` for notes (M8).
 
 ## Other screens to design next
 
 1. **Table setup:** stakes, ante, straddle, seat count, starting stacks, hero seat, button. A first version exists (players, blinds, ante, one starting stack for all, hero's seat, button seat, names); straddle and per-seat stacks come later.
 2. **Session summary:** profit chart over time, bb/100, hands played, profit per hour, buy-ins and cash-out, mismatch warning.
 3. **Study review:** hands list; for each, the advice given against what the user did, and where they differed.
-4. **Edit step dialog:** shows the old and new event and the effect on the pot, the advice and the stats before applying.
+4. **Edit step dialog** (built): the kind of step and its fields (seat, amount, cards, ...), then a preview before anything is applied: the step now and after the change, the pot before and after, the advice now and after (computed in the background), the stats (none are recorded until the opponent model exists, and the dialog says so), the steps the engine will fix automatically, and the first later step that becomes illegal, outlined in red. A change that is illegal where it is put is refused with the reason. Your cards are edited here too. `Enter` applies, `Esc` cancels, `Tab` moves between fields. Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
 5. **Settings:** advice detail level, show mix frequencies, quiet mode (action only), keyboard shortcuts.
 
 ## Visual direction

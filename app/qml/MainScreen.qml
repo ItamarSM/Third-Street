@@ -73,11 +73,15 @@ Rectangle {
                         }
                         TableTools {
                             anchors.horizontalCenter: parent.horizontalCenter
+                            controller: ctl
+                            enabledTools: root.screen.hasHand
                         }
                         Timeline {
                             width: parent.width
                             screen: root.screen
+                            controller: ctl
                             onUndo: { ctl.undo(); root.refocus() }
+                            onActed: if (!root.screen.editor.open) root.refocus()
                         }
                         NotesPanel {
                             width: parent.width
@@ -116,6 +120,23 @@ Rectangle {
                 }
             }
         }
+    }
+
+    EditDialog {
+        id: editDialog
+        objectName: "editDialog"
+        anchors.fill: parent
+        visible: root.screen.editor.open && !root.screen.editor.palette
+        controller: ctl
+        onClosed: root.refocus()
+    }
+
+    CommandPalette {
+        objectName: "commandPalette"
+        anchors.fill: parent
+        visible: root.screen.editor.open && root.screen.editor.palette
+        controller: ctl
+        onClosed: root.refocus()
     }
 
     SetupDialog {

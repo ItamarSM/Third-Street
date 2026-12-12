@@ -77,10 +77,10 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 
 ## M7b: Desktop UI, editing and table tools
 
-- [ ] Timeline: select a step; Edit selected step dialog showing the old and new event and the effect on the pot and the advice; insert and delete; the first illegal later event highlighted for fixing; hero's cards editable from the timeline.
-- [ ] Table tools (set dealer, set blinds, seat player, stand up, rebuy) and the `Ctrl+K` command palette.
+- [x] Timeline: select a step (click, or Left/Right); Edit selected step dialog showing the old and new event and the effect on the pot, the advice and the stats before applying; insert and delete; the first illegal later event and the automatic fixes shown in the preview, and the illegal event highlighted for fixing after applying; hero's cards editable from the timeline.
+- [x] Table tools (set dealer, set blinds, seat player, stand up, rebuy) and the `Ctrl+K` command palette, both with the same preview.
 - [x] Live mode switch enabled; it works like Study, with Study as the starting mode, and the mode is saved with the session.
-- **Checks:** editing an earlier action from the UI updates the advice; every table tool works mid-hand; switching to Live and back is saved with the session.
+- **Checks:** editing an earlier action from the UI updates the advice (Catch2 on the logic; Qt Quick Test edits a raise by keyboard and checks the screen); every table tool works mid-hand (Catch2: rebuy, stand up, seat player, set blinds, set dealer); switching to Live and back is saved with the session. Screenshots: `docs/screenshots/edit_dialog.png`, `edit_dialog_conflict.png`, `table_tool.png`.
 
 ## M6c: Players yet to act
 

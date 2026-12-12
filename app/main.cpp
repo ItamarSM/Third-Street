@@ -31,6 +31,7 @@ QString argument(const QStringList& args, const QString& name) {
 
 // --demo enters the hand from the design mockup (sample names and stacks) by keyboard, so the
 // screen can be compared with docs/ui-mockup/Main.dc.html. Use it with --database :memory:.
+// --demo-open edit|tool then opens the edit dialog or a table tool (see main()).
 void runDemo(HandController* controller) {
     controller->startTable({{"players", 6}, {"smallBlind", 1}, {"bigBlind", 2}, {"stack", 250}, {"heroSeat", 1},
                             {"button", 1}, {"names", QStringList{"You", "Lee", "Ori", "Mika", "Dana", "Sam"}}});
@@ -71,7 +72,23 @@ int main(int argc, char* argv[]) {
     const QStringList args = app.arguments();
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
     auto* controller = window ? window->findChild<HandController*>() : nullptr;
-    if (args.contains("--demo") && controller) runDemo(controller);
+    if (args.contains("--demo") && controller) {
+        runDemo(controller);
+        // --demo-open edit: the edit dialog on Mika's raise, changed to 20.
+        // --demo-open conflict: deleting Mika's raise, which makes a later step illegal.
+        // --demo-open tool: the Rebuy table tool for Sam.
+        const QString open = argument(args, "--demo-open");
+        if (open == "edit") {
+            controller->editStep(3);
+            controller->setDraftField("amount", "20");
+        } else if (open == "conflict") {
+            controller->deleteStep(3);  // without Mika's raise, Dana's fold is out of turn
+        } else if (open == "tool") {
+            controller->selectSeat(5);
+            controller->openTool("rebuy");
+            controller->setDraftField("amount", "100");
+        }
+    }
 
     const QString shotPath = argument(args, "--screenshot");
     if (!shotPath.isEmpty() && window && controller) {
@@ -79,8 +96,10 @@ int main(int argc, char* argv[]) {
         auto* timer = new QTimer(&app);
         auto* waited = new int(0);
         QObject::connect(timer, &QTimer::timeout, &app, [=] {
-            const QString state = controller->screen().value("advice").toMap().value("state").toString();
-            if ((state == "computing" && *waited < 150) || *waited < 5) {
+            const QVariantMap screen = controller->screen();
+            const bool computing = screen.value("advice").toMap().value("state").toString() == "computing" ||
+                                   screen.value("editor").toMap().value("adviceComputing").toBool();
+            if ((computing && *waited < 150) || *waited < 5) {
                 ++*waited;
                 return;
             }

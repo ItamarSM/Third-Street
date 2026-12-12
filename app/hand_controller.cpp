@@ -60,6 +60,7 @@ QVariantMap toVariant(const ScreenView& v) {
     QVariantList timeline;
     for (const TimelineItem& t : v.timeline) {
         timeline.append(QVariantMap{{"text", q(t.text)},
+                                    {"selected", t.selected},
                                     {"adjusted", t.adjusted},
                                     {"originalText", q(t.originalText)},
                                     {"conflict", t.conflict},
@@ -111,7 +112,34 @@ QVariantMap toVariant(const ScreenView& v) {
                              {"pendingRank", v.picker.pendingRank},
                              {"suitEnabled", suits},
                              {"pending", cards(v.picker.pending)}};
+    const EditorView& e = v.editor;
+    QVariantList fields;
+    for (const FieldView& f : e.fields) fields.append(QVariantMap{{"key", q(f.key)}, {"label", q(f.label)}, {"value", q(f.value)}});
+    QStringList fixes;
+    for (const auto& f : e.fixes) fixes.append(q(f));
+    const QVariantMap editor{{"open", e.open},
+                             {"palette", e.palette},
+                             {"op", q(e.op)},
+                             {"title", q(e.title)},
+                             {"kind", q(e.kind)},
+                             {"fields", fields},
+                             {"command", q(e.command)},
+                             {"error", q(e.error)},
+                             {"oldText", q(e.oldText)},
+                             {"newText", q(e.newText)},
+                             {"potText", q(e.potText)},
+                             {"adviceBefore", q(e.adviceBefore)},
+                             {"adviceAfter", q(e.adviceAfter)},
+                             {"adviceComputing", e.adviceComputing},
+                             {"statsText", q(e.statsText)},
+                             {"note", q(e.note)},
+                             {"fixes", fixes},
+                             {"conflictText", q(e.conflictText)},
+                             {"canApply", e.canApply},
+                             {"applyText", q(e.applyText)}};
     return QVariantMap{{"hasHand", v.hasHand},
+                       {"editor", editor},
+                       {"selectedStep", v.selectedStep},
                        {"live", v.live},
                        {"expect", expectName(v.expect)},
                        {"tableText", q(v.tableText)},
@@ -243,10 +271,12 @@ bool HandController::handleKey(int key, const QString& text, int modifiers) {
     KeyPress press;
     const bool command = (modifiers & (Qt::ControlModifier | Qt::MetaModifier)) != 0;
     if (command) {
-        if (key != Qt::Key_Z) return false;
-        press.kind = KeyPress::Kind::Undo;
+        if (key == Qt::Key_Z) press.kind = KeyPress::Kind::Undo;
+        else if (key == Qt::Key_K) press.kind = KeyPress::Kind::Palette;
+        else return false;
     } else {
         switch (key) {
+            case Qt::Key_Delete: press.kind = KeyPress::Kind::Delete; break;
             case Qt::Key_Return:
             case Qt::Key_Enter: press.kind = KeyPress::Kind::Enter; break;
             case Qt::Key_Escape: press.kind = KeyPress::Kind::Escape; break;
@@ -280,4 +310,31 @@ void HandController::confirm() { run([&] { model_->confirm(); }); }
 void HandController::escape() { run([&] { model_->escape(); }); }
 void HandController::undo() { run([&] { model_->undo(); }); }
 void HandController::selectSeat(int seat) { run([&] { model_->selectSeat(seat); }); }
+QVariantList HandController::eventKinds() const {
+    QVariantList out;
+    for (const EventKind& k : poker::app::eventKinds()) out.append(QVariantMap{{"id", q(k.id)}, {"label", q(k.label)}});
+    return out;
+}
+
+namespace {
+std::optional<std::size_t> indexOrSelected(int index) {
+    return index >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(index)) : std::nullopt;
+}
+}  // namespace
+
+void HandController::selectStep(int index) { run([&] { model_->selectStep(index); }); }
+void HandController::editStep(int index) { run([&] { model_->openEditor(EditOp::Replace, indexOrSelected(index)); }); }
+void HandController::insertBefore(int index) { run([&] { model_->openEditor(EditOp::Insert, indexOrSelected(index)); }); }
+void HandController::deleteStep(int index) { run([&] { model_->openEditor(EditOp::Erase, indexOrSelected(index)); }); }
+void HandController::openTool(const QString& kind) {
+    run([&] { model_->openEditor(EditOp::Append, std::nullopt, kind.toStdString()); });
+}
+void HandController::openPalette() { run([&] { model_->openPalette(); }); }
+void HandController::setDraftField(const QString& key, const QString& value) {
+    run([&] { model_->setDraftField(key.toStdString(), value.toStdString()); });
+}
+void HandController::setCommand(const QString& text) { run([&] { model_->setCommand(text.toStdString()); }); }
+void HandController::applyEdit() { run([&] { model_->applyEdit(); }); }
+void HandController::closeEditor() { run([&] { model_->closeEditor(); }); }
+
 void HandController::setLive(bool live) { run([&] { model_->setMode(live ? storage::Mode::Live : storage::Mode::Study); }); }

@@ -37,7 +37,18 @@ Item {
                 else keyClick(ch)
             }
         }
+        // Types into a text field, spaces included.
+        function typeText(t) { for (const ch of t) keyClick(ch === " " ? Qt.Key_Space : ch) }
         function text(name) { return findChild(screen, name).text }
+        // Clicks a button once it is shown, enabled and laid out (a click computed from a layout
+        // that has not settled yet can miss).
+        function click(name) {
+            const item = findChild(screen, name)
+            tryVerify(() => item.visible && item.enabled)
+            if (isPolishScheduled(item)) waitForItemPolished(item)
+            wait(20)
+            mouseClick(item)
+        }
         function state() { return screen.controller.screen }
         function timeline() { return state().timeline.map(t => t.text) }
 
@@ -100,10 +111,82 @@ Item {
         function test_clicks_keep_the_keyboard_working() {
             startTable()
             type("ah kd")
-            mouseClick(findChild(screen, "foldButton"))  // Seat 4 folds by mouse
+            click("foldButton")  // Seat 4 folds by mouse
             compare(timeline()[timeline().length - 1], "Seat 4 folds")
             type("c")  // the keyboard still works after the click
             compare(timeline()[timeline().length - 1], "Seat 5 calls $2")
+        }
+
+        function test_edit_a_step_with_the_keyboard() {
+            startTable()
+            type("ah kd r6\n f c")
+            keyClick(Qt.Key_Left); keyClick(Qt.Key_Left); keyClick(Qt.Key_Left)
+            compare(state().selectedStep, 3)
+            type("e")
+            const dialog = findChild(screen, "editDialog")
+            tryVerify(() => dialog.visible)
+            compare(findChild(screen, "editTitle").text, "Edit step 4")
+            tryVerify(() => findChild(screen, "field_seat").activeFocus)
+            keyClick(Qt.Key_Tab)  // to the amount; its text is selected, so typing replaces it
+            tryVerify(() => findChild(screen, "field_amount").activeFocus)
+            type("20")
+            compare(findChild(findChild(screen, "editDialog"), "previewNew").value, "Seat 4 raises to $20")
+            compare(findChild(findChild(screen, "editDialog"), "previewPot").value, "Pot $15 → $43")
+            compare(timeline()[3], "Seat 4 raises to $6")  // nothing applied yet
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !dialog.visible)
+            compare(timeline()[3], "Seat 4 raises to $20")
+            compare(findChild(screen, "callButton").text, "Call $20  C")
+            type("c")  // the keyboard is back on the screen: hero calls
+            compare(timeline()[timeline().length - 1], "You call $20")
+        }
+
+        function test_delete_shows_the_illegal_later_step() {
+            startTable()
+            type("ah kd r6\n f c")
+            keyClick(Qt.Key_Left); keyClick(Qt.Key_Left); keyClick(Qt.Key_Left)
+            keyClick(Qt.Key_Delete)
+            tryVerify(() => findChild(screen, "editDialog").visible)
+            compare(findChild(screen, "editTitle").text, "Delete step 4")
+            verify(findChild(findChild(screen, "editDialog"), "previewConflict").visible)
+            tryVerify(() => findChild(screen, "applyButton").activeFocus)
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !findChild(screen, "editDialog").visible)
+            verify(state().timeline[3].conflict)  // highlighted for fixing
+            compare(state().selectedStep, 3)
+            compare(state().timeline.length, 5)
+            keyClick(Qt.Key_Z, Qt.ControlModifier)  // undo removes the newest step
+            compare(state().timeline.length, 4)
+        }
+
+        function test_table_tools_and_command_palette() {
+            startTable()
+            type("ah kd")
+            click("tool_rebuy")
+            tryVerify(() => findChild(screen, "editDialog").visible)
+            compare(findChild(screen, "editTitle").text, "Rebuy")
+            compare(findChild(findChild(screen, "editDialog"), "previewNew").value, "Seat 4 rebuys $200")  // the seat to act, 100 big blinds
+            tryVerify(() => findChild(screen, "field_seat").activeFocus)
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !findChild(screen, "editDialog").visible)
+            compare(timeline()[timeline().length - 1], "Seat 4 rebuys $200")
+
+            keyClick(Qt.Key_K, Qt.ControlModifier)
+            const palette = findChild(screen, "commandPalette")
+            tryVerify(() => palette.visible)
+            tryVerify(() => findChild(screen, "paletteInput").activeFocus)
+            typeText("stand 5")
+            compare(findChild(palette, "previewNew").value, "Seat 5 stands up")
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !palette.visible)
+            compare(timeline()[timeline().length - 1], "Seat 5 stands up")
+
+            keyClick(Qt.Key_K, Qt.ControlModifier)
+            tryVerify(() => palette.visible)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !palette.visible)
+            type("f")  // keys reach the screen again: seat 4 folds
+            compare(timeline()[timeline().length - 1], "Seat 4 folds")
         }
 
         function test_empty_states_show_no_numbers() {
@@ -111,11 +194,11 @@ Item {
             compare(findChild(screen, "sessionProfit").text, "No profit data yet")
             verify(findChild(screen, "notesEmpty").visible)
             verify(!state().live)  // Study is the starting mode
-            mouseClick(findChild(screen, "liveMode"))
+            click("liveMode")
             verify(state().live)
             type("ah kd")  // Live works the same way
             compare(state().seats[0].cards.length, 2)
-            mouseClick(findChild(screen, "studyMode"))
+            click("studyMode")
             verify(!state().live)
         }
     }

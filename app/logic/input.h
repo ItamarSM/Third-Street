@@ -49,7 +49,7 @@ struct SizeChip {
 std::vector<SizeChip> sizeChips(const HandState& state);
 
 struct KeyPress {
-    enum class Kind : std::uint8_t { Text, Enter, Escape, Backspace, Left, Right, Undo };
+    enum class Kind : std::uint8_t { Text, Enter, Escape, Backspace, Left, Right, Undo, Delete, Palette };
     Kind kind = Kind::Text;
     char ch = 0;  // for Text
 };

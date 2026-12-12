@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "app/logic/advice_runner.h"
+#include "app/logic/event_text.h"
 #include "app/logic/hand_session.h"
 #include "app/logic/input.h"
 
@@ -51,6 +52,7 @@ struct TimelineItem {
     std::string originalText;   // what was entered, when adjusted
     bool conflict = false;      // the first illegal event
     bool notApplied = false;    // after a conflict: not applied
+    bool selected = false;      // the step selected for editing
 };
 
 struct AdviceView {
@@ -106,6 +108,39 @@ struct PickerView {
     std::vector<CardView> pending;
 };
 
+enum class EditOp : std::uint8_t { Replace, Insert, Erase, Append };
+
+struct FieldView {
+    std::string key;
+    std::string label;
+    std::string value;
+};
+
+// The edit dialog, the table tools and the command palette: what the change is and what it does
+// to the hand, shown before it is applied.
+struct EditorView {
+    bool open = false;
+    bool palette = false;  // the Ctrl+K command palette (typed command) instead of the form
+    std::string op;        // "replace", "insert", "erase" or "append"
+    std::string title;     // "Edit step 4", "Rebuy", ...
+    std::string kind;      // event kind id (event_text.h)
+    std::vector<FieldView> fields;
+    std::string command;   // palette text
+    std::string error;     // the fields do not make a legal change, and why
+    std::string oldText;   // the step as it is
+    std::string newText;   // the step after the change
+    std::string potText;   // "Pot $15 → $43"
+    std::string adviceBefore;
+    std::string adviceAfter;
+    bool adviceComputing = false;
+    std::string statsText;
+    std::string note;      // for example "Takes effect at the next hand."
+    std::vector<std::string> fixes;  // events the engine will change to fit
+    std::string conflictText;        // the first later event that becomes illegal
+    bool canApply = false;
+    std::string applyText;  // "Apply", "Insert", "Delete", "Add"
+};
+
 struct ScreenView {
     bool hasHand = false;
     bool live = false;  // Live mode (Study otherwise)
@@ -123,6 +158,8 @@ struct ScreenView {
     std::string message;  // the last refused input, or empty
     int selectedSeat = -1;
     std::string notesTitle;  // "Mika · UTG · notes and stats"
+    int selectedStep = -1;
+    EditorView editor;
 };
 
 class AppModel {
@@ -152,8 +189,26 @@ public:
     bool escape();
     bool undo();
     void selectSeat(int seat);
-    // Changes an earlier event; the hand replays and advice recomputes (edit dialog, M7b).
+    // Changes an earlier event at once, without the dialog; the hand replays and advice
+    // recomputes.
     void replaceEvent(std::size_t index, const Event& event);
+
+    // Timeline steps: -1 clears the selection.
+    void selectStep(int index);
+    int selectedStep() const { return selectedStep_; }
+
+    // The edit dialog. Replace, Insert (before) and Erase act on `index`, or on the selected step
+    // (else the newest); Append adds a step at the end (table tools). `kind` presets the kind.
+    void openEditor(EditOp op, std::optional<std::size_t> index = std::nullopt, const std::string& kind = {});
+    void openPalette();
+    void setDraftField(const std::string& key, const std::string& value);  // "kind" changes the kind
+    void setCommand(const std::string& text);                               // palette
+    // Applies the previewed change; returns why it cannot be applied, or nullopt.
+    std::optional<std::string> applyEdit();
+    void closeEditor();
+    bool editorOpen() const { return editor_.open; }
+    // Tests: waits until the preview's advice is computed (or none is needed).
+    bool waitForPreviewAdvice(std::chrono::milliseconds timeout);
 
     // Takes finished advice from the worker; true when what the screen shows changed.
     bool deliverResults();
@@ -176,6 +231,23 @@ private:
     template <class F>
     auto change(F&& f);
     void afterChange();
+    void refreshPreview();
+
+    struct Editor {
+        bool open = false;
+        bool palette = false;
+        EditOp op = EditOp::Append;
+        std::size_t index = 0;
+        Draft draft;
+        std::string command;
+        std::optional<Event> event;
+        std::optional<EditResult> result;
+        std::string error;
+        bool canApply = false;
+        std::uint64_t generation = 0;
+        bool adviceRequested = false;
+        std::optional<AdviceResult> advice;
+    };
 
     HandSession session_;
     InputController input_;
@@ -186,11 +258,16 @@ private:
     std::uint64_t requested_ = 0;  // generation of the last job submitted (0: none)
     std::optional<AdviceResult> shown_;
     int selectedSeat_ = -1;
+    int selectedStep_ = -1;
+    Editor editor_;
+    std::uint64_t previewGeneration_ = 0;
 
     std::mutex inboxMutex_;
     std::condition_variable inboxReady_;
     std::vector<AdviceResult> inbox_;
-    std::unique_ptr<AdviceRunner> runner_;  // last: stopped first, before the inbox goes away
+    std::vector<AdviceResult> previewInbox_;
+    std::unique_ptr<AdviceRunner> runner_;  // last: stopped first, before the inboxes go away
+    std::unique_ptr<AdviceRunner> previewRunner_;  // advice after a previewed edit
 };
 
 }  // namespace poker::app

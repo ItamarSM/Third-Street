@@ -7,6 +7,12 @@
 
 namespace poker::app {
 
+std::string conflictReason(const Conflict& conflict, const std::vector<Event>& events) {
+    if (!conflict.eventIndex || *conflict.eventIndex >= events.size()) return conflict.reason;
+    const std::string prefix = describe(events[*conflict.eventIndex]) + ": ";
+    return conflict.reason.rfind(prefix, 0) == 0 ? conflict.reason.substr(prefix.size()) : conflict.reason;
+}
+
 HandSession::HandSession(storage::Database database) : db_(std::move(database)) {}
 
 std::optional<UnfinishedHand> HandSession::findUnfinishedHand() const {
@@ -76,7 +82,7 @@ std::optional<std::string> HandSession::append(const Event& event) {
     const EditResult edit = appendEvent(table_, events_, event);
     const auto& conflict = edit.result.conflict;
     if (conflict && (!conflict->eventIndex || *conflict->eventIndex >= events_.size())) {
-        return conflict->reason;
+        return conflictReason(*conflict, edit.result.events);
     }
     store(edit);
     return std::nullopt;
@@ -98,5 +104,7 @@ bool HandSession::undo() {
 }
 
 void HandSession::replace(std::size_t index, const Event& event) { store(replaceEvent(table_, events_, index, event)); }
+void HandSession::insert(std::size_t index, const Event& event) { store(insertEvent(table_, events_, index, event)); }
+void HandSession::erase(std::size_t index) { store(eraseEvent(table_, events_, index)); }
 
 }  // namespace poker::app

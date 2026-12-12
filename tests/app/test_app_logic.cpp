@@ -261,7 +261,7 @@ TEST_CASE("showdown: shown cards decide the pot, mucked hands need an award", "[
     // Mucked hands still had a claim, so the shown cards alone cannot decide the pot.
     REQUIRE(m.input().expectation().kind == Expect::AwardPot);
     type(m, "1 {enter}");  // hero's A-K high loses to the shown jacks: refused
-    CHECK_THAT(m.view().message, ContainsSubstring("the shown cards beat seat 1"));
+    CHECK_THAT(m.view().message, ContainsSubstring("The shown cards beat seat 1"));
     type(m, "{bs} 4 {enter}");
     CHECK(m.session().state().complete);
 

@@ -5,6 +5,7 @@ find_package(Threads REQUIRED)
 add_library(poker_app_logic STATIC
     advice_runner.cpp
     app_model.cpp
+    event_text.cpp
     format.cpp
     hand_session.cpp
     input.cpp
