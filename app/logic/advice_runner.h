@@ -28,6 +28,9 @@
 namespace poker::app {
 
 // The data files advice reads, loaded once and then only read (shared by threads).
+// Largest effective stack, in big blinds, at which the heads-up approximate table is used.
+constexpr double kHeadsUpApproximateMaxBB = 10.0;
+
 struct AdviceData {
     std::unique_ptr<StrategyTable> strategy;
     std::optional<PreflopOrder> order;

@@ -394,6 +394,43 @@ std::optional<std::string> bucketFor(const StrategyTableInfo& info, double stack
     return std::nullopt;
 }
 
+namespace {
+
+class HeadsUpCombined final : public StrategyTable {
+public:
+    HeadsUpCombined(std::unique_ptr<StrategyTable> main, std::unique_ptr<StrategyTable> headsUp, double maxStackBB)
+        : main_(std::move(main)), headsUp_(std::move(headsUp)), maxStackBB_(maxStackBB) {}
+
+    const StrategyTableInfo& info() const override { return main_ ? main_->info() : headsUp_->info(); }
+
+    std::vector<SpotKey> spots() const override {
+        std::vector<SpotKey> out = main_ ? main_->spots() : std::vector<SpotKey>{};
+        if (headsUp_) {
+            for (const SpotKey& k : headsUp_->spots()) out.push_back(k);
+        }
+        return out;
+    }
+
+    std::optional<StrategyLookup> lookup(const SpotQuery& q) const override {
+        if (headsUp_ && q.players == 2 && q.effectiveStackBB <= maxStackBB_ + 1e-9) {
+            if (auto r = headsUp_->lookup(q)) return r;
+        }
+        return main_ ? main_->lookup(q) : std::nullopt;
+    }
+
+private:
+    std::unique_ptr<StrategyTable> main_, headsUp_;
+    double maxStackBB_;
+};
+
+}  // namespace
+
+std::unique_ptr<StrategyTable> combineHeadsUp(std::unique_ptr<StrategyTable> main, std::unique_ptr<StrategyTable> headsUp,
+                                              double maxStackBB) {
+    if (!headsUp) return main;
+    return std::make_unique<HeadsUpCombined>(std::move(main), std::move(headsUp), maxStackBB);
+}
+
 std::unique_ptr<StrategyTable> parseTextStrategyTable(std::string_view text, const std::string& sourceName) {
     return Parser(text, sourceName).run();
 }

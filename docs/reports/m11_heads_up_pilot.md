@@ -33,7 +33,7 @@ December 2026. Release build on an Apple M6 (12 cores), macOS. Every number belo
   - the push/fold comparison;
   - the table writer.
 - **`data/equity/hu_class_equity.txt`:** all-in equity of each of the 169 classes against each other, computed exactly. Each class pair is averaged over every combo pair that shares no card, and each combo pair is enumerated over all 1,712,304 boards. Together with the combo-pair counts this makes every value in the tree exact, card removal included.
-- **`data/strategy/hu_preflop_approximate.strategy`:** format 2, `source approximate`, 8 buckets, 429 KB. It is not used for advice, as decided.
+- **`data/strategy/hu_preflop_approximate.strategy`:** format 2, `source approximate`, 8 buckets, 429 KB. After this report it was approved for advice only heads-up at an effective stack of 10 bb or less.
 - **`data/reference/hu_push_fold_holdemresources.txt`:**
   - **Source:** the HoldemResources.net "HeadsUp Push/Fold Nash Equilibrium" charts, No Ante tab, https://www.holdemresources.net/h/poker-theory/hune/usage.html, fetched 2026-12-12.
   - **How it was transcribed:** by a script from the page's HTML, checked against the page's own two examples.

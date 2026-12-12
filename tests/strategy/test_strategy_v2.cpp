@@ -4,6 +4,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <fstream>
+#include <sstream>
+
 #include "../state/golden.h"
 #include "app/logic/app_model.h"
 #include "core/advice/advice.h"
@@ -182,4 +185,89 @@ TEST_CASE("the app labels advice from an approximate table", "[strategy][v2][app
     REQUIRE(v.state == app::AdviceView::State::Ready);
     CHECK(v.placeholderNote == "Approximate chart: solved without betting after the flop, not full solver output.");
     CHECK_THAT(v.reason, Catch::Matchers::StartsWith("Approximate chart (simplified game: no betting after the flop): raise to 5"));
+}
+
+namespace {
+
+// The app's advice data, loaded the way the app loads it (placeholder chart + heads-up table).
+std::shared_ptr<const app::AdviceData> shippedData() {
+    static const auto loaded = app::loadAdviceData([](const std::string& path) -> std::optional<std::string> {
+        std::ifstream in(std::string(POKER_DATA_DIR) + "/" + path, std::ios::binary);
+        if (!in) return std::nullopt;
+        std::ostringstream text;
+        text << in.rdbuf();
+        return text.str();
+    });
+    return loaded;
+}
+
+// Advice for hero on the button, first to act, with every seat starting with `stack` chips at 1/2.
+Advice buttonAdvice(std::vector<Chips> stacks, const char* cards = "AhAd") {
+    const auto c = parseCards(cards);
+    REQUIRE(c);
+    const TableState t = makeTable(std::move(stacks), 0, kOneTwo, 0);
+    std::vector<Event> events;
+    if (t.config.seatCount == 2) {
+        events = {PostBlind{0, 1}, PostBlind{1, 2}};
+    } else {
+        events = {PostBlind{1, 1}, PostBlind{2, 2}};
+        for (int s = 3; s < t.config.seatCount; ++s) events.push_back(Fold{s});
+    }
+    events.push_back(DealHero{(*c)[0], (*c)[1]});
+    AdviceInput in;
+    in.table = t;
+    in.events = events;
+    in.strategy = shippedData()->strategy.get();
+    in.equityOptions.samples = 2'000;
+    Rng rng(1);
+    const auto a = advise(in, rng);
+    REQUIRE(a.has_value());
+    return *a;
+}
+
+}  // namespace
+
+TEST_CASE("the heads-up approximate table drives advice only heads-up at 10 bb or less", "[strategy][v2][advice]") {
+    REQUIRE(shippedData()->errors.empty());
+    CHECK(app::kHeadsUpApproximateMaxBB == 10.0);
+    const std::string label = "Approximate chart (simplified game: no betting after the flop): ";
+
+    // Heads-up at exactly 10 big blinds (20 chips at 1/2) and below: the approximate table.
+    for (const Chips stack : {Chips{20}, Chips{12}, Chips{6}}) {
+        INFO(stack << " chips");
+        const Advice a = buttonAdvice({stack, stack});
+        CHECK(a.strategySource == StrategySource::Approximate);
+        CHECK(a.strategyTable == "hu_preflop_approximate");
+        CHECK_THAT(a.reason, Catch::Matchers::StartsWith(label));
+        CHECK(a.confidence == Confidence::Medium);
+        CHECK_FALSE(a.placeholder);
+    }
+    // The effective stack counts: a short opponent makes a deep hero's spot qualify.
+    CHECK(buttonAdvice({200, 20}).strategySource == StrategySource::Approximate);
+
+    // Just above 10 big blinds: not the approximate table (the placeholder chart has no such spot,
+    // so the advice is from equity, as before).
+    const Advice above = buttonAdvice({21, 21});
+    CHECK(above.strategySource != StrategySource::Approximate);
+    CHECK_THAT(above.reason, !Catch::Matchers::StartsWith("Approximate"));
+    // Deep heads-up: the placeholder chart, as before.
+    CHECK(buttonAdvice({200, 200}).strategySource == StrategySource::Placeholder);
+    // Three players dealt in at 10 big blinds: never the heads-up table.
+    const Advice threeWay = buttonAdvice({20, 20, 20});
+    CHECK(threeWay.strategySource != StrategySource::Approximate);
+}
+
+TEST_CASE("a combined table falls back to the main table", "[strategy][v2]") {
+    auto main = parse("format poker-strategy 1\nname main_solver\nversion 1\nsource solver\nbuckets 0+\n"
+                      "spot 2 BB 0+ BTN:limp\n* check:1\n");
+    auto combined = combineHeadsUp(std::move(main), parseTextStrategyTable(kApproximate, "a.strategy"), 150.0);
+    // The heads-up table has no 'BTN:limp' spot in 0-75: the main table answers.
+    const auto r = combined->lookup({2, Position::BB, 50.0, "BTN:limp", hand("AhAd"), {{"BTN", Kind::Limp, 0, 0.0}}});
+    REQUIRE(r);
+    CHECK(r->source == StrategySource::Solver);
+    const auto h = combined->lookup({2, Position::BB, 100.0, "BTN:open", hand("AhAd"), {raise("BTN", 1, 2.5)}});
+    REQUIRE(h);
+    CHECK(h->source == StrategySource::Approximate);
+    // Nothing to combine: the main table itself.
+    CHECK(combineHeadsUp(nullptr, nullptr, 10.0) == nullptr);
 }

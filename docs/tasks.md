@@ -119,12 +119,12 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 
 - [x] Add a third strategy source value, `approximate`, for tables from a simplified game (this solver plays no betting after the flop). The UI and the advice reason label it clearly; a test checks that an approximate table can never be reported as `solver`.
 - [x] Table format version 2: bet sizes in the history key (`BTN:open:2.5bb`), a raise mapped to the nearest size on a log scale; version 1 tables still load.
-- [x] Heads-up preflop solver (CFR+) over the 169 hand classes with a fixed size set (`data/strategy/hu_preflop_tree.txt`), exact class equities (`data/equity/hu_class_equity.txt`), writing `data/strategy/hu_preflop_approximate.strategy` with `source approximate`. Play after the flop is replaced by equity at the flop. The table is not used for advice yet (decision pending on the report).
+- [x] Heads-up preflop solver (CFR+) over the 169 hand classes with a fixed size set (`data/strategy/hu_preflop_tree.txt`), exact class equities (`data/equity/hu_class_equity.txt`), writing `data/strategy/hu_preflop_approximate.strategy` with `source approximate`. Play after the flop is replaced by equity at the flop.
 - [x] Check it against a known result: heads-up push/fold, against the published HoldemResources chart (`data/reference/hu_push_fold_holdemresources.txt`). Result: calls match for 169 of 169 classes; pushes for 156 of 169, below the 95% bar set in the plan; every difference is a near-indifferent hand (at most 0.013 bb).
 - [x] Measure and record run time, memory and disk.
 - [x] Note how much error the equity-at-the-flop shortcut introduces, and how that was measured (exposure and a sensitivity probe, per stack depth).
 - **Checks:** push/fold result matches within a stated tolerance (met for calls; pushes 92.3% of classes against a 95% bar, reported); measured run times recorded in `docs/architecture.md`; the approximate label shows in advice and cannot become `solver`.
-- **Decision (December 2026):** the heads-up table drives advice only with exactly two players dealt in and an effective stack of 10 bb or less; no 6-max or postflop model for now (on the Later list).
+- [x] Use the heads-up table for advice only with exactly two players dealt in and an effective stack of 10 bb or less (decision of December 2026, from the report); tests cover the depth boundary and the label. No 6-max or postflop model for now (on the Later list).
 
 ## Later
 

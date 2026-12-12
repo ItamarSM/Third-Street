@@ -220,13 +220,17 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                     if (model.strategy) {
                         // The spot must cover every hand still in the range, or the table is not used.
                         std::array<double, kComboCount> f{};
+                        std::optional<StrategySource> answeredBy;  // the table that answered (a combined table has two)
                         bool covered = true;
                         for (int c = 0; c < kComboCount && covered; ++c) {
                             if (est.range.weight(c) == 0.0) continue;
                             const auto r = model.strategy->lookup(
                                 {s.playersDealt, position, stackBB, history, {comboHigh(c), comboLow(c)}, steps});
                             if (!r) covered = false;
-                            else f[static_cast<std::size_t>(c)] = frequencyOf(*r, seen->kind, allIn);
+                            else {
+                                f[static_cast<std::size_t>(c)] = frequencyOf(*r, seen->kind, allIn);
+                                answeredBy = r->source;
+                            }
                         }
                         if (covered) {
                             usedTable = true;
@@ -234,7 +238,7 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                                    seen->kind == Kind::Raise ? raiseName(raises) : seen->kind == Kind::Call ? "call" : "check",
                                    [&](int c) { return f[static_cast<std::size_t>(c)]; });
                             est.table = true;
-                            est.source = model.strategy->info().source;
+                            est.source = answeredBy.value_or(model.strategy->info().source);
                             est.placeholder = est.placeholder || *est.source == StrategySource::Placeholder;
                         }
                     }
@@ -366,6 +370,7 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
                 const std::string history = preflopHistory(table, events);
                 const std::vector<HistoryStep> steps = preflopSteps(table, events);
                 std::array<double, kComboCount> stay{};
+                std::optional<StrategySource> answeredBy;
                 bool covered = true;
                 for (int c = 0; c < kComboCount && covered; ++c) {
                     const auto r = model.strategy->lookup({end.playersDealt, *st.position, stackBB, history, {comboHigh(c), comboLow(c)}, steps});
@@ -373,6 +378,7 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
                         covered = false;
                         break;
                     }
+                    answeredBy = r->source;
                     double fold = 0.0;
                     for (const ActionFrequency& a : r->actions) fold += a.action == StrategyAction::Fold ? a.frequency : 0.0;
                     stay[static_cast<std::size_t>(c)] = std::clamp(1.0 - fold, 0.0, 1.0);
@@ -380,7 +386,7 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
                 if (covered) {
                     p.stay = stay;
                     p.basis = RangeBasis::Table;
-                    p.placeholder = model.strategy->info().source == StrategySource::Placeholder;
+                    p.placeholder = answeredBy.value_or(model.strategy->info().source) == StrategySource::Placeholder;
                     usedTable = true;
                 }
             }

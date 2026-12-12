@@ -44,6 +44,7 @@ qt_add_resources(poker_app_ui "poker_data"
     BASE ${PROJECT_SOURCE_DIR}/data
     FILES
         ${PROJECT_SOURCE_DIR}/data/strategy/preflop_placeholder.strategy
+        ${PROJECT_SOURCE_DIR}/data/strategy/hu_preflop_approximate.strategy
         ${PROJECT_SOURCE_DIR}/data/ranges/preflop_order.txt
         ${PROJECT_SOURCE_DIR}/data/ranges/preflop_widths_placeholder.txt
         ${PROJECT_SOURCE_DIR}/data/ranges/postflop_actions_placeholder.txt

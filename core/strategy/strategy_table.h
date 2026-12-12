@@ -94,6 +94,13 @@ public:
     virtual std::optional<StrategyLookup> lookup(const SpotQuery& query) const = 0;
 };
 
+// A table that answers spots with exactly two players dealt in and an effective stack of at most
+// `maxStackBB` from `headsUp`, and every other spot (and any heads-up spot `headsUp` does not
+// have) from `main`. Either may be null. info() is main's (headsUp's when main is null); each
+// lookup carries the source, name and version of the table that answered it.
+std::unique_ptr<StrategyTable> combineHeadsUp(std::unique_ptr<StrategyTable> main, std::unique_ptr<StrategyTable> headsUp,
+                                              double maxStackBB);
+
 // The bucket label for a stack in big blinds, or nullopt if no bucket covers it.
 std::optional<std::string> bucketFor(const StrategyTableInfo& info, double effectiveStackBB);
 

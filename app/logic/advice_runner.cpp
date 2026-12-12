@@ -23,8 +23,14 @@ std::shared_ptr<const AdviceData> loadAdviceData(
             data->errors.push_back(e.what());
         }
     };
+    // The heads-up approximate table (M11) answers only heads-up spots up to kHeadsUpApproximateMaxBB;
+    // the placeholder chart answers everything else (decision of December 2026, from the pilot report).
+    std::unique_ptr<StrategyTable> placeholder, headsUp;
     load("strategy/preflop_placeholder.strategy",
-         [&](const std::string& t, const std::string& n) { data->strategy = parseTextStrategyTable(t, n); });
+         [&](const std::string& t, const std::string& n) { placeholder = parseTextStrategyTable(t, n); });
+    load("strategy/hu_preflop_approximate.strategy",
+         [&](const std::string& t, const std::string& n) { headsUp = parseTextStrategyTable(t, n); });
+    data->strategy = combineHeadsUp(std::move(placeholder), std::move(headsUp), kHeadsUpApproximateMaxBB);
     load("ranges/preflop_order.txt", [&](const std::string& t, const std::string& n) { data->order = PreflopOrder::parse(t, n); });
     load("ranges/preflop_widths_placeholder.txt",
          [&](const std::string& t, const std::string& n) { data->widths = PreflopWidths::parse(t, n); });
