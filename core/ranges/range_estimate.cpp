@@ -215,6 +215,7 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                     const Position position = *s.seat(seen->seat).position;
                     const double stackBB = static_cast<double>(s.startingEffectiveStack(seen->seat)) / bigBlind;
                     const std::string history = preflopHistory(table, events, i);
+                    const std::vector<HistoryStep> steps = preflopSteps(table, events, i);
                     bool usedTable = false;
                     if (model.strategy) {
                         // The spot must cover every hand still in the range, or the table is not used.
@@ -223,7 +224,7 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
                         for (int c = 0; c < kComboCount && covered; ++c) {
                             if (est.range.weight(c) == 0.0) continue;
                             const auto r = model.strategy->lookup(
-                                {s.playersDealt, position, stackBB, history, {comboHigh(c), comboLow(c)}});
+                                {s.playersDealt, position, stackBB, history, {comboHigh(c), comboLow(c)}, steps});
                             if (!r) covered = false;
                             else f[static_cast<std::size_t>(c)] = frequencyOf(*r, seen->kind, allIn);
                         }
@@ -363,10 +364,11 @@ std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<co
                 const double stackBB = static_cast<double>(end.startingEffectiveStack(seat)) /
                                        static_cast<double>(table.config.stakes.bigBlind);
                 const std::string history = preflopHistory(table, events);
+                const std::vector<HistoryStep> steps = preflopSteps(table, events);
                 std::array<double, kComboCount> stay{};
                 bool covered = true;
                 for (int c = 0; c < kComboCount && covered; ++c) {
-                    const auto r = model.strategy->lookup({end.playersDealt, *st.position, stackBB, history, {comboHigh(c), comboLow(c)}});
+                    const auto r = model.strategy->lookup({end.playersDealt, *st.position, stackBB, history, {comboHigh(c), comboLow(c)}, steps});
                     if (!r) {
                         covered = false;
                         break;

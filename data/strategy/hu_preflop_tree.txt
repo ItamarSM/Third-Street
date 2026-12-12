@@ -1,0 +1,21 @@
+# Heads-up preflop game tree for tools/hu_preflop (M11). Edit freely.
+#
+# These are abstraction choices (which sizes the solver may use), not poker statistics. Blinds are
+# 0.5 and 1 big blind, no antes; both players start with the same stack, counted before posting.
+
+# Stack depths to solve, in big blinds, and the strategy-table bucket each one covers (same
+# order; buckets must start at 0 and follow each other without gaps).
+stacks  6   10      15        20        30    50    100    200
+buckets 0-8 8-12.5 12.5-17.5 17.5-25   25-40 40-75 75-150 150+
+
+# The small blind's first raise (raise-to, big blinds).
+open 2.5
+# The big blind's raise after a limp.
+limp_raise 4
+# Later raises as multiples of the raise faced: the 3-bet, then the 4-bet. After the last one,
+# only fold, call and all-in remain.
+reraise 3 2.2
+# A raise that would leave less than this share of the stack behind becomes all-in instead.
+allin_below 0.333
+
+# All-in is always allowed while the opponent is not all-in.

@@ -3,3 +3,7 @@ find_package(Threads REQUIRED)
 
 add_executable(hand_order hand_order.cpp)
 target_link_libraries(hand_order PRIVATE poker::core Threads::Threads)
+
+# Heads-up preflop solver pilot (M11); the library is in tools/preflop.
+add_executable(hu_preflop preflop/hu_preflop.cpp)
+target_link_libraries(hu_preflop PRIVATE poker_preflop)

@@ -669,6 +669,9 @@ ScreenView AppModel::view() const {
         adv.reason = a.reason;
         adv.tendency = a.tendency.value_or("");
         if (a.placeholder) adv.placeholderNote = "Placeholder data: not solver output.";
+        if (a.strategySource == StrategySource::Approximate) {
+            adv.placeholderNote = "Approximate chart: solved without betting after the flop, not full solver output.";
+        }
         if (a.equity) {
             adv.hasEquity = true;
             adv.equity = *a.equity;

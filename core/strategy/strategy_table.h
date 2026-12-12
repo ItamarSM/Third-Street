@@ -11,14 +11,18 @@
 
 #include "core/cards/card.h"
 #include "core/state/position.h"
+#include "core/strategy/history.h"
 
 namespace poker {
 
 // Where a table's numbers come from. Taken from the table file's header and carried on every
-// lookup, so the advice and the UI can label placeholder strategy clearly.
-enum class StrategySource : std::uint8_t { Placeholder, Solver };
+// lookup, so the advice and the UI can label placeholder and approximate strategy clearly.
+//   Placeholder  hand-written, not computed
+//   Solver       an equilibrium of the full game (none yet)
+//   Approximate  an equilibrium of a simplified game (M11: no betting after the flop)
+enum class StrategySource : std::uint8_t { Placeholder, Solver, Approximate };
 
-std::string_view toString(StrategySource source) noexcept;  // "placeholder", "solver"
+std::string_view toString(StrategySource source) noexcept;  // "placeholder", "solver", "approximate"
 
 enum class StrategyAction : std::uint8_t { Fold, Check, Call, Raise, AllIn };
 
@@ -51,6 +55,7 @@ struct SpotKey {
 };
 
 struct StrategyTableInfo {
+    int format = 1;  // the text format version: 1 (history without sizes) or 2 (with sizes)
     std::string name;
     int version = 0;  // the table data's version; AdviceLog records it
     StrategySource source = StrategySource::Placeholder;
@@ -61,8 +66,9 @@ struct SpotQuery {
     int players;  // HandState::playersDealt
     Position position;
     double effectiveStackBB;
-    std::string history;
+    std::string history;  // preflopHistory(): format 1 tables match on this
     std::array<Card, 2> hero;
+    std::vector<HistoryStep> steps;  // preflopSteps(): format 2 tables match on these
 };
 
 struct StrategyLookup {
@@ -70,7 +76,7 @@ struct StrategyLookup {
     StrategySource source;  // always the table's source
     std::string tableName;
     int tableVersion;
-    SpotKey spot;
+    SpotKey spot;  // the spot used; for a format 2 table, the history after size mapping
     std::string handClass;
 };
 
@@ -100,21 +106,35 @@ public:
 // Reads a table file, choosing the reader from the file's format line.
 std::unique_ptr<StrategyTable> loadStrategyTable(const std::string& path);
 
-// Text format, version 1 ("poker-strategy"). `sourceName` is used in error messages.
+// Text format ("poker-strategy"), versions 1 and 2. `sourceName` is used in error messages.
 //
 //   # PLACEHOLDER: ...              first line, required when the source is placeholder
 //   format poker-strategy 1
 //   name preflop_placeholder        a name containing "placeholder" must have source placeholder
 //   version 1
-//   source placeholder              placeholder | solver
+//   source placeholder              placeholder | solver | approximate
 //   buckets 0-30 30-60 60-150 150+  big blinds of effective stack, [low, high)
-//   spot 6 UTG 60-150 -             players, position, bucket label, history key
+//   spot 6 UTG 60-150 -             players, position, bucket label, history key (the rest of
+//                                   the line; it may contain spaces)
 //   AA raise:2.5bb:1                hand class, then action[:size]:frequency items
 //   A5s raise:8bb:0.5 fold:0.5
 //   * fold:1                        every class not listed in this spot
 //
 // Lines starting with '#' and blank lines are ignored. Actions: fold, check, call, allin
 // (no size) and raise (size required, in big blinds, written like "2.5bb").
+//
+// A name containing "approximate" must have source approximate, and the other way round, so an
+// approximate table can never be read as solver output.
+//
+// Version 2 differs only in the history key, which carries sizes: each item is
+// "<position>:limp", "<position>:call", "<position>:allin" (an all-in that raises) or
+// "<position>:<open|3bet|4bet|5bet>:<size>bb" (the raise-to total), e.g.
+//   spot 2 BB 8-12.5 BTN:open:2.5bb
+//   spot 2 BTN 8-12.5 BTN:open:2.5bb BB:3bet:7.5bb
+// A lookup matches the query's steps item by item: limps and calls must match exactly; a raise
+// or all-in in the query goes to the raise or all-in in the table, from the same position,
+// whose size is nearest on a log scale (an all-in in the table counts as a raise to the
+// query's effective stack). The query's history string is not used.
 std::unique_ptr<StrategyTable> parseTextStrategyTable(std::string_view text,
                                                       const std::string& sourceName);
 

@@ -34,10 +34,12 @@ add_executable(poker_tests
     state/test_state_properties.cpp
     storage/test_storage.cpp
     strategy/test_strategy.cpp
+    strategy/test_strategy_v2.cpp
     tools/test_hand_order_ties.cpp
+    tools/test_hu_preflop.cpp
 )
 # poker::sqlite3 lets tests write raw SQL to set up broken or foreign database files.
-target_link_libraries(poker_tests PRIVATE poker::app_logic poker::sqlite3 Catch2::Catch2WithMain)
+target_link_libraries(poker_tests PRIVATE poker::app_logic poker_preflop poker::sqlite3 Catch2::Catch2WithMain)
 
 # Tests read the shipped data files (strategy tables) from the source tree.
 target_compile_definitions(poker_tests PRIVATE POKER_DATA_DIR="${PROJECT_SOURCE_DIR}/data")

@@ -18,50 +18,70 @@ std::string raiseLabel(int raises) {
 
 }  // namespace
 
-std::string preflopHistory(const TableState& table, std::span<const Event> events) {
-    return preflopHistory(table, events, events.size());
+std::vector<HistoryStep> preflopSteps(const TableState& table, std::span<const Event> events) {
+    return preflopSteps(table, events, events.size());
 }
 
-std::string preflopHistory(const TableState& table, std::span<const Event> events, std::size_t upTo) {
+std::vector<HistoryStep> preflopSteps(const TableState& table, std::span<const Event> events, std::size_t upTo) {
+    std::vector<HistoryStep> steps;
     const ReplayResult full = replay(table, events);
     if (full.conflict && !full.conflict->eventIndex) {
-        return "-";  // the table itself is invalid
+        return steps;  // the table itself is invalid
     }
     HandState s = startHand(table, full.state.overrides);
-    std::string key;
+    const double bigBlind = s.config.stakes.bigBlind > 0 ? static_cast<double>(s.config.stakes.bigBlind) : 1.0;
     int raises = 0;
     for (const Event& event : events.first(std::min(upTo, events.size()))) {
         if (std::holds_alternative<Board>(event)) {
             break;
         }
-        std::string action;
+        std::optional<HistoryStep> step;
         int seat = -1;
+        const auto passive = [&] { return HistoryStep{{}, raises == 0 ? HistoryStep::Kind::Limp : HistoryStep::Kind::Call, 0, 0.0}; };
         if (const auto* e = std::get_if<Call>(&event)) {
             seat = e->seat;
-            action = raises == 0 ? "limp" : "call";
+            step = passive();
         } else if (const auto* e = std::get_if<Bet>(&event)) {
             seat = e->seat;
-            action = raiseLabel(++raises);
+            step = HistoryStep{{}, HistoryStep::Kind::Raise, ++raises, static_cast<double>(e->to) / bigBlind};
         } else if (const auto* e = std::get_if<Raise>(&event)) {
             seat = e->seat;
-            action = raiseLabel(++raises);
+            step = HistoryStep{{}, HistoryStep::Kind::Raise, ++raises, static_cast<double>(e->to) / bigBlind};
         } else if (const auto* e = std::get_if<AllIn>(&event)) {
             seat = e->seat;
             if (seat >= 0 && seat < s.config.seatCount) {
                 const SeatState& me = s.seat(seat);
-                const bool raisesTheBet = me.streetCommitted + me.stack > s.currentBet;
-                action = raisesTheBet ? raiseLabel(++raises) : (raises == 0 ? "limp" : "call");
+                const Chips to = me.streetCommitted + me.stack;
+                step = to > s.currentBet ? HistoryStep{{}, HistoryStep::Kind::AllIn, ++raises, static_cast<double>(to) / bigBlind}
+                                         : passive();
             }
         }
         if (applyEvent(s, event)) {
             break;  // illegal from here on
         }
-        if (!action.empty()) {
+        if (step) {
             const auto& position = full.state.seat(seat).position;
-            if (!key.empty()) {
-                key += ' ';
-            }
-            key += (position ? std::string(toString(*position)) : seatLabel(seat)) + ":" + action;
+            step->position = position ? std::string(toString(*position)) : seatLabel(seat);
+            steps.push_back(*step);
+        }
+    }
+    return steps;
+}
+
+std::string preflopHistory(const TableState& table, std::span<const Event> events) {
+    return preflopHistory(table, events, events.size());
+}
+
+std::string preflopHistory(const TableState& table, std::span<const Event> events, std::size_t upTo) {
+    std::string key;
+    for (const HistoryStep& step : preflopSteps(table, events, upTo)) {
+        if (!key.empty()) key += ' ';
+        key += step.position + ":";
+        switch (step.kind) {
+            case HistoryStep::Kind::Limp: key += "limp"; break;
+            case HistoryStep::Kind::Call: key += "call"; break;
+            case HistoryStep::Kind::Raise:
+            case HistoryStep::Kind::AllIn: key += raiseLabel(step.raiseLevel); break;
         }
     }
     return key.empty() ? "-" : key;

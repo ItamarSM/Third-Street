@@ -85,6 +85,14 @@ The speed tests (hand evaluator and equity queries) are hidden from `ctest`. Run
 
 It takes about 3 hours on a 12-core machine (both runs). Neighbouring hands that cannot be separated at the sample cap are listed as tied in the file header.
 
+The heads-up preflop pilot (M11) has its own tool; the commands and measured results are in `docs/reports/m11_heads_up_pilot.md`:
+
+```sh
+./build/tools/hu_preflop equity data/equity/hu_class_equity.txt          # about 3 minutes
+./build/tools/hu_preflop pushfold data/equity/hu_class_equity.txt data/reference/hu_push_fold_holdemresources.txt
+./build/tools/hu_preflop solve data/equity/hu_class_equity.txt data/strategy/hu_preflop_tree.txt data/strategy/hu_preflop_approximate.strategy
+```
+
 ## Formatting
 
 C++ code follows `.clang-format`: `clang-format -i <files>`.

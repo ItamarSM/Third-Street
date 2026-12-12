@@ -4,7 +4,7 @@ A Texas Hold'em advisor. The user enters table setup and every action as it happ
 
 ## Status
 
-Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice), M6b (range estimation), M7a (desktop UI: main screen), M7b (desktop UI: editing and table tools), M6c (players yet to act), M8a (player records, stats, priors, advice using stats) and M8b (automatic and manual notes, session profit) are done. M9 (missed blinds) is next. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
+Phase 1: desktop MVP (Windows, macOS, Linux). Phones come last. See the roadmap in `docs/architecture.md`. M0 (project skeleton) and M1 (cards and hand evaluator) are done. M2 (game state engine), M3 (storage), M4 (equity), M5 (placeholder strategy tables), M6 (advice), M6b (range estimation), M7a (desktop UI: main screen), M7b (desktop UI: editing and table tools), M6c (players yet to act), M8a (player records, stats, priors, advice using stats) and M8b (automatic and manual notes, session profit) are done. The M11 heads-up pilot (preflop solver, approximate table not yet used for advice) is done and awaits a decision; M9 (missed blinds) is the next milestone. Build commands are in `README.md`; progress is tracked in `docs/tasks.md`.
 
 ## How to start
 
@@ -43,7 +43,7 @@ core/
   util/        small shared helpers (locale-independent decimal parsing)
 app/           Qt 6 UI (QML screens, HandController bridge)
   logic/       Qt-free app logic: hand session, keyboard input, background advice, screen text
-tools/         offline tools (strategy table generation, importers)
+tools/         offline tools (strategy table generation, the heads-up preflop solver, importers)
 data/          shipped data files (strategy tables; placeholders are named *_placeholder.*)
 tests/         unit, golden-hand and property tests
 docs/
@@ -83,4 +83,4 @@ The app has one mode, which always shows advice; reviewing saved hands is a sepa
 - Keep changes small and focused. Update the docs in the same change when behavior changes.
 - Ask before changing the event model, the `Advice` object or the storage schema, since other modules depend on them.
 - Do not invent poker statistics. Put sourced numbers in a data file with a note on where they came from.
-- Open items: source for per-stake population priors; solver tool and licence for the strategy tables.
+- Open items: source for per-stake population priors; a postflop solver (and licence) for the tables after the flop.

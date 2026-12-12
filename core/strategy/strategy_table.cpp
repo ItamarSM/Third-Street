@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -14,15 +15,37 @@ namespace poker {
 
 namespace {
 
-constexpr int kTextFormatVersion = 1;
+constexpr int kOldestFormat = 1;
+constexpr int kNewestFormat = 2;
 constexpr double kFrequencyTolerance = 1e-6;
 
 using Entry = std::vector<ActionFrequency>;
 
+// One item of a format 2 history key.
+struct Token {
+    std::string position;
+    HistoryStep::Kind kind;
+    double toBB = 0.0;  // Raise only
+};
+
 struct Spot {
     std::map<std::string, Entry> hands;
     std::optional<Entry> otherwise;  // the "*" line
+    std::vector<Token> tokens;       // format 2 only
 };
+
+bool aggressive(HistoryStep::Kind k) { return k == HistoryStep::Kind::Raise || k == HistoryStep::Kind::AllIn; }
+
+// How far a table item is from a query step: 0 for an exact passive match, the log-size
+// distance for raises, and infinity when they cannot match.
+double distance(const Token& t, const HistoryStep& q, double effectiveStackBB) {
+    constexpr double kNever = std::numeric_limits<double>::infinity();
+    if (t.position != q.position) return kNever;
+    if (!aggressive(t.kind) || !aggressive(q.kind)) return t.kind == q.kind ? 0.0 : kNever;
+    const double tableSize = t.kind == HistoryStep::Kind::AllIn ? effectiveStackBB : t.toBB;
+    if (tableSize <= 0.0 || q.toBB <= 0.0) return t.kind == q.kind ? 0.0 : kNever;
+    return std::abs(std::log(q.toBB / tableSize));
+}
 
 class TextStrategyTable final : public StrategyTable {
 public:
@@ -40,9 +63,14 @@ public:
     std::optional<StrategyLookup> lookup(const SpotQuery& q) const override {
         const auto bucket = bucketFor(info_, q.effectiveStackBB);
         if (!bucket) return std::nullopt;
-        const SpotKey key{q.players, q.position, *bucket, q.history};
-        const auto spot = spots_.find(key);
+        auto spot = spots_.end();
+        if (info_.format == 1) {
+            spot = spots_.find(SpotKey{q.players, q.position, *bucket, q.history});
+        } else {
+            spot = nearestSpot(q, *bucket);
+        }
         if (spot == spots_.end()) return std::nullopt;
+        const SpotKey& key = spot->first;
         const std::string cls = handClass(q.hero[0], q.hero[1]);
         const auto hand = spot->second.hands.find(cls);
         const Entry* entry = hand != spot->second.hands.end() ? &hand->second
@@ -50,6 +78,28 @@ public:
                                                         : nullptr;
         if (!entry) return std::nullopt;
         return StrategyLookup{*entry, info_.source, info_.name, info_.version, key, cls};
+    }
+
+private:
+    // Format 2: the spot whose history matches the query's steps, item by item, with each raise
+    // mapped to the nearest size the table has after the items before it.
+    std::map<SpotKey, Spot>::const_iterator nearestSpot(const SpotQuery& q, const std::string& bucket) const {
+        std::vector<std::map<SpotKey, Spot>::const_iterator> candidates;
+        for (auto it = spots_.lower_bound(SpotKey{q.players, q.position, bucket, ""});
+             it != spots_.end() && it->first.players == q.players && it->first.position == q.position &&
+             it->first.bucket == bucket;
+             ++it) {
+            if (it->second.tokens.size() == q.steps.size()) candidates.push_back(it);
+        }
+        for (std::size_t k = 0; k < q.steps.size() && !candidates.empty(); ++k) {
+            double best = std::numeric_limits<double>::infinity();
+            for (const auto& c : candidates) best = std::min(best, distance(c->second.tokens[k], q.steps[k], q.effectiveStackBB));
+            if (!std::isfinite(best)) return spots_.end();
+            std::erase_if(candidates, [&](const auto& c) {
+                return distance(c->second.tokens[k], q.steps[k], q.effectiveStackBB) > best + 1e-12;
+            });
+        }
+        return candidates.empty() ? spots_.end() : candidates.front();
     }
 };
 
@@ -93,11 +143,12 @@ private:
             }
             const auto v = parseInt(words[2]);
             if (!v) fail(lineNo_, "the format version must be a whole number");
-            if (*v != kTextFormatVersion) {
-                fail(lineNo_, "the table uses format version " + std::to_string(*v) +
-                                  "; this app reads version " + std::to_string(kTextFormatVersion));
+            if (*v < kOldestFormat || *v > kNewestFormat) {
+                fail(lineNo_, "the table uses format version " + std::to_string(*v) + "; this app reads versions " +
+                                  std::to_string(kOldestFormat) + " to " + std::to_string(kNewestFormat));
             }
             format_ = *v;
+            table_->info_.format = *v;
             return;
         }
         if (head == "name") return setOnce(nameSet_, words, [&] { table_->info_.name = std::string(words[1]); });
@@ -112,7 +163,8 @@ private:
             return setOnce(sourceSet_, words, [&] {
                 if (words[1] == "placeholder") table_->info_.source = StrategySource::Placeholder;
                 else if (words[1] == "solver") table_->info_.source = StrategySource::Solver;
-                else fail(lineNo_, "source must be 'placeholder' or 'solver'");
+                else if (words[1] == "approximate") table_->info_.source = StrategySource::Approximate;
+                else fail(lineNo_, "source must be 'placeholder', 'solver' or 'approximate'");
             });
         }
         if (head == "buckets") return parseBuckets(words);
@@ -172,6 +224,11 @@ private:
             info.name.find("placeholder") != std::string::npos) {
             fail(line, "a table named '" + info.name + "' must have source placeholder");
         }
+        const bool approximateName = info.name.find("approximate") != std::string::npos;
+        if (approximateName != (info.source == StrategySource::Approximate)) {
+            fail(line, approximateName ? "a table named '" + info.name + "' must have source approximate"
+                                       : "a table with source approximate must have 'approximate' in its name");
+        }
     }
 
     void finishSpot() {
@@ -186,7 +243,7 @@ private:
             inSpots_ = true;
         }
         finishSpot();
-        if (words.size() != 5) fail(lineNo_, "a spot is: spot <players> <position> <bucket> <history>");
+        if (words.size() < 5) fail(lineNo_, "a spot is: spot <players> <position> <bucket> <history>");
         const auto players = parseInt(words[1]);
         if (!players || *players < 2 || *players > 9) fail(lineNo_, "players must be 2 to 9");
         const auto position = parsePosition(words[2]);
@@ -199,11 +256,43 @@ private:
         if (std::none_of(buckets.begin(), buckets.end(), [&](const StackBucket& b) { return b.label == words[3]; })) {
             fail(lineNo_, "unknown bucket '" + std::string(words[3]) + "'");
         }
-        const SpotKey key{*players, *position, std::string(words[3]), std::string(words[4])};
-        const auto [it, inserted] = table_->spots_.emplace(key, Spot{});
+        std::string history(words[4]);
+        for (std::size_t i = 5; i < words.size(); ++i) history += " " + std::string(words[i]);
+        Spot spot;
+        if (*format_ >= 2) spot.tokens = parseTokens(words);
+        const SpotKey key{*players, *position, std::string(words[3]), history};
+        const auto [it, inserted] = table_->spots_.emplace(key, std::move(spot));
         if (!inserted) fail(lineNo_, "this spot is already in the table");
         current_ = &it->second;
         spotLine_ = lineNo_;
+    }
+
+    // A format 2 history key: "-", or items like "BTN:open:2.5bb", "BB:call", "BTN:allin".
+    std::vector<Token> parseTokens(const std::vector<std::string_view>& words) {
+        std::vector<Token> tokens;
+        if (words.size() == 5 && words[4] == "-") return tokens;
+        for (std::size_t i = 4; i < words.size(); ++i) {
+            const std::string item(words[i]);
+            const auto parts = splitOn(words[i], ':');
+            if (parts.size() < 2 || !parsePosition(parts[0])) fail(lineNo_, "history item '" + item + "' must start with a position");
+            Token t{std::string(parts[0]), HistoryStep::Kind::Limp, 0.0};
+            const std::string_view action = parts[1];
+            if (action == "limp" || action == "call" || action == "allin") {
+                if (parts.size() != 2) fail(lineNo_, "history item '" + item + "' takes no size");
+                t.kind = action == "limp" ? HistoryStep::Kind::Limp : action == "call" ? HistoryStep::Kind::Call : HistoryStep::Kind::AllIn;
+            } else if (action == "open" || action == "3bet" || action == "4bet" || action == "5bet") {
+                const std::string_view size = parts.size() == 3 ? parts[2] : std::string_view{};
+                const auto bb = size.size() > 2 && size.substr(size.size() - 2) == "bb" ? parseDecimal(size.substr(0, size.size() - 2))
+                                                                                         : std::nullopt;
+                if (!bb || *bb <= 0.0) fail(lineNo_, "history item '" + item + "' needs a size like " + std::string(action) + ":2.5bb");
+                t.kind = HistoryStep::Kind::Raise;
+                t.toBB = *bb;
+            } else {
+                fail(lineNo_, "unknown action in history item '" + item + "'");
+            }
+            tokens.push_back(t);
+        }
+        return tokens;
     }
 
     Entry parseActions(const std::vector<std::string_view>& words) {
@@ -277,7 +366,12 @@ private:
 }  // namespace
 
 std::string_view toString(StrategySource source) noexcept {
-    return source == StrategySource::Solver ? "solver" : "placeholder";
+    switch (source) {
+        case StrategySource::Placeholder: return "placeholder";
+        case StrategySource::Solver: return "solver";
+        case StrategySource::Approximate: return "approximate";
+    }
+    return "?";
 }
 
 std::string_view toString(StrategyAction action) noexcept {

@@ -21,6 +21,9 @@ option(POKER_BUILD_TOOLS "Build the offline tools in tools/" ON)
 add_subdirectory(core)
 # The app's Qt-free logic; always built so its tests run even without Qt.
 add_subdirectory(app/logic)
+# The preflop solver library (M11); its tool is in tools/, its tests in tests/.
+find_package(Threads REQUIRED)
+add_subdirectory(tools/preflop)
 
 if(POKER_BUILD_TESTS)
     enable_testing()

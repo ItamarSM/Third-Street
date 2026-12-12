@@ -68,7 +68,7 @@ struct AdviceView {
     std::vector<std::string> confidenceNotes;
     std::string reason;
     std::string tendency;
-    std::string placeholderNote;  // set when placeholder data fed the advice
+    std::string placeholderNote;  // set when placeholder data or an approximate table fed the advice
     std::string recommended;  // "fold", "checkcall" or "raise": the action-entry button to highlight
     bool hasEquity = false;
     double equity = 0.0;

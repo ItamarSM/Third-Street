@@ -201,10 +201,10 @@ TEST_CASE("stack buckets at their boundaries", "[strategy]") {
 }
 
 TEST_CASE("a table with the wrong format version fails with a clear error", "[strategy]") {
-    CHECK_THROWS_WITH(parse("format poker-strategy 2\nname x\n"),
-                      Equals("test.strategy:1: the table uses format version 2; this app reads version 1"));
+    CHECK_THROWS_WITH(parse("format poker-strategy 3\nname x\n"),
+                      Equals("test.strategy:1: the table uses format version 3; this app reads versions 1 to 2"));
     CHECK_THROWS_WITH(parse("# PLACEHOLDER\n\nformat poker-strategy 7\n"),
-                      Equals("test.strategy:3: the table uses format version 7; this app reads version 1"));
+                      Equals("test.strategy:3: the table uses format version 7; this app reads versions 1 to 2"));
     CHECK_THROWS_WITH(parse("format other-thing 1\n"),
                       Equals("test.strategy:1: this is not a poker-strategy text table"));
     CHECK_THROWS_WITH(parse("name x\nformat poker-strategy 1\n"),

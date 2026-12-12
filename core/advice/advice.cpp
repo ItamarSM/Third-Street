@@ -150,7 +150,9 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
     a.amount = chosen->amount;
     a.potFraction = potFraction(spot, a.action, a.amount);
 
-    const std::string label = r.source == StrategySource::Placeholder ? "Placeholder chart" : "Strategy table";
+    const std::string label = r.source == StrategySource::Placeholder   ? "Placeholder chart"
+                              : r.source == StrategySource::Approximate ? "Approximate chart (simplified game: no betting after the flop)"
+                                                                        : "Strategy table";
     std::string reason = label + ": " + describeAction(spot, a.action, a.amount) + " with " + r.handClass +
                          " from " + std::string(toString(r.spot.position));
     if (a.mix.size() == 1) {
@@ -160,11 +162,16 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
         reason += randomPick ? "; picked at random from the mix)" : "; the most frequent option)";
     }
     a.reason = reason + ".";
-    if (r.source == StrategySource::Solver) {
-        a.confidence = Confidence::High;
-    } else {
-        a.confidence = Confidence::Low;
-        a.confidenceNotes.push_back("placeholder strategy table, not solver data");
+    switch (r.source) {
+        case StrategySource::Solver: a.confidence = Confidence::High; break;
+        case StrategySource::Approximate:
+            a.confidence = Confidence::Medium;
+            a.confidenceNotes.push_back("approximate strategy table: solved without betting after the flop");
+            break;
+        case StrategySource::Placeholder:
+            a.confidence = Confidence::Low;
+            a.confidenceNotes.push_back("placeholder strategy table, not solver data");
+            break;
     }
     return a;
 }
@@ -421,7 +428,8 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
         const double stackBB = static_cast<double>(s.startingEffectiveStack(hero)) /
                                static_cast<double>(spot.bigBlind);
         lookup = input.strategy->lookup({s.playersDealt, *s.seat(hero).position, stackBB,
-                                         preflopHistory(input.table, input.events), *s.heroCards});
+                                         preflopHistory(input.table, input.events), *s.heroCards,
+                                         preflopSteps(input.table, input.events)});
     }
     // Two runs (call or check, and the planned bet or raise) share the time budget of one.
     const bool twoRuns = !lookup && planned.has_value();
