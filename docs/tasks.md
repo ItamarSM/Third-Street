@@ -115,6 +115,20 @@ Approved in a smaller form (December 2026): the user controls missed blinds; the
 - [x] Palette commands `sitout 4`, `back 4`, `back 4 wait`, `dead 4 1`, and table tools Sit out, Back in, Post dead.
 - **Checks:** golden hands for sitting out and back before the blinds, after the blinds, waiting for the big blind, and a dead post; the replay and undo/redo property tests generate the new events; every event type saves and loads, including a legal hand with the new events; the palette commands and seat hints in the app tests.
 
+## M10a: Advice log and Study review logic
+
+The data and logic behind the Study review screen (approved December 2026). The screen itself is M10b.
+
+- [x] Schema version 3: an `advice_log` table (one row per decision of hero's: the advice on screen when hero acted, with its source label, table name and version, app version and time). A backup copy is made before upgrading; a migration test checks that hands, events, notes and players survive.
+- [x] The app writes a row when hero acts on advice that is on screen for that spot (no row when no advice was shown). Edits keep the log in step: undoing or erasing hero's action deletes its row; changing hero's own action keeps it; editing an earlier step marks later rows outdated (and moves them when steps are inserted or erased).
+- [x] Review logic (`app/logic/review.h`, Qt-free): the hands list (newest first, with the number of decisions that differed when every decision was logged; a filter for hands that differed) and, per hand, each decision with the advice beside what hero did. Decisions without a row (hands saved before v3) are recomputed with the same seed and labelled "Recomputed now, not what was shown"; outdated rows say so and can be recomputed.
+- [x] Verdicts: matched when hero's action is in the advised group (fold; check or call; bet or raise) or that group is in the advice's mix at least 10% of the time; a matching bet or raise more than a third off the advised size is flagged. Both numbers are in `data/review/review_settings.txt` (display choices, not poker statistics).
+- **Checks:** storage round trip and edit adjustments of the log; the v2 to v3 migration with backup; logging when hero acts and not otherwise; the log following edits in the app; recomputed advice equal to the app's own for that spot and labelled; verdict rules at their thresholds; the hands list order, counts and filter.
+
+## M10b: Study review screen
+
+- [ ] The screen (planned; waits for approval).
+
 ## M11: Preflop solver pilot
 
 Real strategy data from our own preflop solver (decision of December 2026; an open-source postflop solver such as TexasSolver stays on the list for after-the-flop tables later). Heads-up only first. Report: `docs/reports/m11_heads_up_pilot.md`.
@@ -130,4 +144,4 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 
 ## Later
 
-Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), the Study review screen for saved hands, an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), revisiting the raise thresholds (ace-king facing a raise and a call is often a re-raise; this needs real strategy data), quick tags such as tilting (a bounded adjustment), amounts in cents (so $0.25/$0.50 can be entered), a starting stack for each player at table setup, 6-max push/fold at short stacks (checkable against published charts), a model for betting after the flop, importing preflop charts from a text file the user supplies into our table format, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
+Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), revisiting the raise thresholds (ace-king facing a raise and a call is often a re-raise; this needs real strategy data), quick tags such as tilting (a bounded adjustment), amounts in cents (so $0.25/$0.50 can be entered), a starting stack for each player at table setup, 6-max push/fold at short stacks (checkable against published charts), a model for betting after the flop, importing preflop charts from a text file the user supplies into our table format, tournament mode, phone builds. See the roadmap in `docs/architecture.md`.

@@ -10,6 +10,7 @@
 #include "app/logic/format.h"
 #include "core/opponent/notes.h"
 #include "core/state/rules.h"
+#include "core/version.h"
 
 namespace poker::app {
 
@@ -43,9 +44,63 @@ AppModel::~AppModel() {
 
 template <class F>
 auto AppModel::change(F&& f) {
+    // What the hand looked like before, for the advice log (M10a).
+    deliverResults();
+    const bool had = session_.hasHand();
+    const storage::Id handBefore = had ? session_.handId() : 0;
+    const std::vector<Event> before = had ? session_.events() : std::vector<Event>{};
+    const bool heroToAct = had && session_.state().toAct && *session_.state().toAct == session_.state().config.heroSeat;
+    const std::optional<Advice> advice =
+        shown_ && shown_->generation == generation_ && shown_->advice ? shown_->advice : std::nullopt;
     auto result = f();
+    if (had && session_.hasHand() && session_.handId() == handBefore) {
+        updateAdviceLog(before, heroToAct, advice);
+    }
     afterChange();
     return result;
+}
+
+namespace {
+
+// A voluntary action by `seat` (what a decision of hero's ends with).
+bool actionBy(const Event& e, int seat) {
+    const bool voluntary = std::holds_alternative<Fold>(e) || std::holds_alternative<Check>(e) ||
+                           std::holds_alternative<Call>(e) || std::holds_alternative<Bet>(e) ||
+                           std::holds_alternative<Raise>(e) || std::holds_alternative<AllIn>(e);
+    return voluntary && seatOf(e) == seat;
+}
+
+}  // namespace
+
+void AppModel::updateAdviceLog(const std::vector<Event>& before, bool heroToAct, const std::optional<Advice>& advice) {
+    const std::vector<Event>& after = session_.events();
+    if (after == before) return;
+    storage::Database& db = session_.database();
+    const storage::Id hand = session_.handId();
+    const int hero = session_.table().config.heroSeat;
+    // Hero acted on the advice on screen: record it.
+    if (after.size() == before.size() + 1 && std::equal(before.begin(), before.end(), after.begin())) {
+        if (heroToAct && advice && actionBy(after.back(), hero)) {
+            db.logAdvice(hand, static_cast<int>(before.size()), *advice, std::string(poker::version()), clock_());
+        }
+        return;
+    }
+    // An edit: keep the rows that still fit.
+    std::size_t prefix = 0;
+    while (prefix < before.size() && prefix < after.size() && before[prefix] == after[prefix]) ++prefix;
+    std::size_t suffix = 0;
+    while (suffix < before.size() - prefix && suffix < after.size() - prefix &&
+           before[before.size() - 1 - suffix] == after[after.size() - 1 - suffix]) {
+        ++suffix;
+    }
+    storage::AdviceLogEdit e;
+    e.prefix = prefix;
+    e.changedEnd = before.size() - suffix;
+    e.shift = static_cast<std::ptrdiff_t>(after.size()) - static_cast<std::ptrdiff_t>(before.size());
+    if (e.shift == 0 && e.changedEnd == prefix + 1 && actionBy(before[prefix], hero) && actionBy(after[prefix], hero)) {
+        e.keep = prefix;  // hero's own action changed: the advice still fits that spot
+    }
+    db.adjustAdviceLog(hand, e);
 }
 
 void AppModel::afterChange() {
@@ -1106,6 +1161,27 @@ std::optional<PlayerStats> AppModel::statsForSeat(int seat) const {
     const PlayerTotals* t = book_.totals(key);
     if (!t) return std::nullopt;
     return makePlayerStats(t->name, t->hands, t->counts, *data_->priors, session_.table().config.stakes.bigBlind, noteCounts(key));
+}
+
+OpponentStats AppModel::statsForHand(const storage::LoadedHand& hand) const {
+    OpponentStats out;
+    if (!data_->priors) return out;
+    out.limits = data_->priors->limits();
+    const TableConfig& config = hand.table.config;
+    for (int seat = 0; seat < config.seatCount; ++seat) {
+        if (seat == config.heroSeat || hand.table.seats[static_cast<std::size_t>(seat)].status == SeatStatus::Empty) continue;
+        const std::string key = book_.seatKey(session_.database(), hand.sessionId, hand.table, hand.players, seat);
+        if (const PlayerTotals* t = book_.totals(key)) {
+            out.seats[static_cast<std::size_t>(seat)] =
+                makePlayerStats(t->name, t->hands, t->counts, *data_->priors, config.stakes.bigBlind, noteCounts(key));
+        }
+    }
+    return out;
+}
+
+StudyReview AppModel::review() const {
+    return StudyReview(session_.database(), data_, data_->review.value_or(ReviewSettings{}),
+                       [this](const storage::LoadedHand& h) { return statsForHand(h); });
 }
 
 OpponentStats AppModel::tableStats() const {

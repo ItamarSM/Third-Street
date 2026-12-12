@@ -1,0 +1,11 @@
+# Study review verdict settings (M10a). These are display choices for the review screen, not
+# poker statistics: they decide when your action counts as matching the advice.
+format review-settings 1
+
+# Your action matches when it is the advised action, or when it is in the advice's mix at least
+# this often (a share from 0 to 1).
+mix_match_min 0.10
+
+# For a bet or raise that matches, the size is flagged when it differs from the advised size by
+# more than this share of the advised size.
+size_tolerance 0.333

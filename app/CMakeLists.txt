@@ -49,6 +49,7 @@ qt_add_resources(poker_app_ui "poker_data"
         ${PROJECT_SOURCE_DIR}/data/ranges/preflop_widths_placeholder.txt
         ${PROJECT_SOURCE_DIR}/data/ranges/postflop_actions_placeholder.txt
         ${PROJECT_SOURCE_DIR}/data/opponent/priors_placeholder.txt
+        ${PROJECT_SOURCE_DIR}/data/review/review_settings.txt
 )
 qt_add_resources(poker_app_ui "poker_fonts"
     PREFIX /fonts

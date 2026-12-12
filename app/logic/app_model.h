@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "app/logic/advice_runner.h"
+#include "app/logic/review.h"
 #include "app/logic/event_text.h"
 #include "app/logic/hand_session.h"
 #include "app/logic/input.h"
@@ -269,6 +270,11 @@ public:
     std::uint64_t generation() const { return generation_; }
     bool adviceRequested() const { return requested_ == generation_; }
     const std::optional<AdviceResult>& shownAdvice() const { return shown_; }
+
+    // Study review (M10a): today's opponent stats for a saved hand's players, and a review over
+    // this database using them.
+    OpponentStats statsForHand(const storage::LoadedHand& hand) const;
+    StudyReview review() const;
     std::uint64_t adviceComputed() const { return runner_->computed(); }
 
     HandSession& session() { return session_; }
@@ -282,6 +288,9 @@ private:
     template <class F>
     auto change(F&& f);
     void afterChange();
+    // Keeps the advice log in step with the hand (M10a): records the advice hero acted on, and
+    // after an edit deletes, moves or marks outdated the rows that no longer fit.
+    void updateAdviceLog(const std::vector<Event>& before, bool heroToAct, const std::optional<Advice>& advice);
     void refreshPreview();
 
     struct Editor {

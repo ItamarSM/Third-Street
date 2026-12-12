@@ -10,6 +10,8 @@ add_library(poker_app_logic STATIC
     hand_session.cpp
     input.cpp
     player_book.cpp
+    review.cpp
+    review_settings.cpp
 )
 add_library(poker::app_logic ALIAS poker_app_logic)
 target_include_directories(poker_app_logic PUBLIC ${PROJECT_SOURCE_DIR})

@@ -8,6 +8,7 @@
 // beyond the latest. advise() is not interrupted mid-way; the slowest spot measured (9 players,
 // heuristic ranges) takes about 0.2 s.
 
+#include "app/logic/review_settings.h"
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
@@ -32,6 +33,7 @@ namespace poker::app {
 constexpr double kHeadsUpApproximateMaxBB = 10.0;
 
 struct AdviceData {
+    std::optional<ReviewSettings> review;  // Study review verdict settings (M10a)
     std::unique_ptr<StrategyTable> strategy;
     std::optional<PreflopOrder> order;
     std::optional<PreflopWidths> widths;
@@ -60,6 +62,9 @@ struct AdviceResult {
     std::string error;  // set if advise() threw
     double milliseconds = 0.0;
 };
+
+// Computes one job on the calling thread, exactly as the runner does.
+AdviceResult computeAdvice(const AdviceData& data, const AdviceJob& job);
 
 // Reproducible seed for a spot: the same hand and event count always give the same advice.
 std::uint64_t adviceSeed(std::int64_t handId, std::size_t eventCount);

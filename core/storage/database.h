@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "core/advice/advice.h"
 #include "core/cards/card.h"
 #include "core/state/events.h"
 #include "core/state/replay.h"
@@ -75,6 +76,32 @@ struct SessionResultRecord {
     friend bool operator==(const SessionResultRecord&, const SessionResultRecord&) = default;
 };
 
+// The advice shown for one of hero's decisions (schema version 3): `eventIndex` is the index of
+// hero's action in the hand's events, so the advice was for the events before it. A row is
+// outdated when an earlier step of the hand was edited after it was written.
+struct AdviceLogRecord {
+    Id id = 0;
+    Id handId = 0;
+    int eventIndex = 0;
+    Advice advice;  // every field round-trips except equityTrials' upper bits (stored as int64)
+    std::string appVersion;
+    std::int64_t createdAt = 0;  // Unix seconds
+    bool outdated = false;
+    friend bool operator==(const AdviceLogRecord&, const AdviceLogRecord&) = default;
+};
+
+// How a hand's events changed, for keeping its advice log in step: events [0, prefix) are
+// unchanged, the events from `changedEnd` (an index in the old list) to the end are unchanged
+// but moved by `shift`, and the ones in between were replaced. Rows in the replaced range are
+// deleted, except the row at `keep` (hero's action replaced by another action of hero's: the
+// advice still fits the spot). Rows after it are moved and marked outdated.
+struct AdviceLogEdit {
+    std::size_t prefix = 0;
+    std::size_t changedEnd = 0;
+    std::ptrdiff_t shift = 0;
+    std::optional<std::size_t> keep;
+};
+
 // Which stored player sits in each seat at the start of a hand (optional).
 using SeatPlayers = std::array<std::optional<Id>, kMaxSeats>;
 
@@ -106,8 +133,8 @@ struct LoadedHand {
 // several rows runs in one transaction. Errors throw StorageError.
 class Database {
 public:
-    // 1: first schema. 2: player_notes.dismissed.
-    static constexpr int kSchemaVersion = 2;
+    // 1: first schema. 2: player_notes.dismissed. 3: advice_log.
+    static constexpr int kSchemaVersion = 3;
 
     // Opens or creates the database at `path` (":memory:" for a private in-memory one) and
     // creates or upgrades the schema. Refuses a database whose schema is newer than this app.
@@ -170,6 +197,11 @@ public:
     void dismissNote(Id noteId);
     // Removes a hand's automatic notes that are not dismissed (before analysing it again).
     void deleteAutoNotes(Id handId);
+
+    // Advice log (schema version 3). logAdvice replaces any row for the same hand and event.
+    void logAdvice(Id handId, int eventIndex, const Advice& advice, const std::string& appVersion, std::int64_t createdAt);
+    std::vector<AdviceLogRecord> adviceLog(Id handId) const;  // by event index
+    void adjustAdviceLog(Id handId, const AdviceLogEdit& edit);
 
     // Session results.
     void saveSessionResult(const SessionResultRecord& result);

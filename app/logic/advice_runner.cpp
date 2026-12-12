@@ -31,6 +31,8 @@ std::shared_ptr<const AdviceData> loadAdviceData(
     load("strategy/hu_preflop_approximate.strategy",
          [&](const std::string& t, const std::string& n) { headsUp = parseTextStrategyTable(t, n); });
     data->strategy = combineHeadsUp(std::move(placeholder), std::move(headsUp), kHeadsUpApproximateMaxBB);
+    load("review/review_settings.txt",
+         [&](const std::string& t, const std::string& n) { data->review = ReviewSettings::parse(t, n); });
     load("ranges/preflop_order.txt", [&](const std::string& t, const std::string& n) { data->order = PreflopOrder::parse(t, n); });
     load("ranges/preflop_widths_placeholder.txt",
          [&](const std::string& t, const std::string& n) { data->widths = PreflopWidths::parse(t, n); });
@@ -39,6 +41,28 @@ std::shared_ptr<const AdviceData> loadAdviceData(
     load("ranges/postflop_actions_placeholder.txt",
          [&](const std::string& t, const std::string& n) { data->postflop = PostflopActionModel::parse(t, n); });
     return data;
+}
+
+AdviceResult computeAdvice(const AdviceData& data, const AdviceJob& job) {
+    AdviceResult result;
+    result.generation = job.generation;
+    const auto start = std::chrono::steady_clock::now();
+    try {
+        AdviceInput input;
+        input.table = job.table;
+        input.events = job.events;
+        input.strategy = data.strategy.get();
+        input.preflopOrder = data.order ? &*data.order : nullptr;
+        input.preflopWidths = data.widths ? &*data.widths : nullptr;
+        input.postflopModel = data.postflop ? &*data.postflop : nullptr;
+        input.stats = job.stats;
+        Rng rng(job.seed);
+        result.advice = advise(input, rng);
+    } catch (const std::exception& e) {
+        result.error = e.what();
+    }
+    result.milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    return result;
 }
 
 std::uint64_t adviceSeed(std::int64_t handId, std::size_t eventCount) {
@@ -84,24 +108,7 @@ void AdviceRunner::run() {
             job = std::move(*pending_);
             pending_.reset();
         }
-        AdviceResult result;
-        result.generation = job.generation;
-        const auto start = std::chrono::steady_clock::now();
-        try {
-            AdviceInput input;
-            input.table = job.table;
-            input.events = job.events;
-            input.strategy = data_->strategy.get();
-            input.preflopOrder = data_->order ? &*data_->order : nullptr;
-            input.preflopWidths = data_->widths ? &*data_->widths : nullptr;
-            input.postflopModel = data_->postflop ? &*data_->postflop : nullptr;
-            input.stats = job.stats;
-            Rng rng(job.seed);
-            result.advice = advise(input, rng);
-        } catch (const std::exception& e) {
-            result.error = e.what();
-        }
-        result.milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        AdviceResult result = computeAdvice(*data_, job);
         {
             std::lock_guard lock(mutex_);
             ++computed_;

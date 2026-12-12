@@ -99,31 +99,31 @@ TEST_CASE("the schema version is stored and kept when the file is reopened", "[s
     {
         Database db = Database::open(file.path.string());
         CHECK(db.schemaVersion() == Database::kSchemaVersion);
-        CHECK(Database::kSchemaVersion == 2);
+        CHECK(Database::kSchemaVersion == 3);
     }
     sqlite3* raw = nullptr;
     REQUIRE(sqlite3_open(file.path.string().c_str(), &raw) == SQLITE_OK);
     sqlite3_stmt* stmt = nullptr;
     REQUIRE(sqlite3_prepare_v2(raw, "PRAGMA user_version", -1, &stmt, nullptr) == SQLITE_OK);
     REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
-    CHECK(sqlite3_column_int(stmt, 0) == 2);
+    CHECK(sqlite3_column_int(stmt, 0) == 3);
     sqlite3_finalize(stmt);
     sqlite3_close(raw);
 
     Database again = Database::open(file.path.string());
-    CHECK(again.schemaVersion() == 2);
+    CHECK(again.schemaVersion() == 3);
 }
 
 TEST_CASE("a database from a newer version of the app is refused", "[storage]") {
     TempFile file;
-    rawExec(file.path, "PRAGMA user_version = 3");
+    rawExec(file.path, "PRAGMA user_version = 4");
     try {
         Database::open(file.path.string());
         FAIL("expected StorageError");
     } catch (const StorageError& e) {
         CHECK(std::string(e.what()) ==
-              "this database was made by a newer version of the app (schema 3); this version "
-              "supports schema 2 and older");
+              "this database was made by a newer version of the app (schema 4); this version "
+              "supports schema 3 and older");
     }
 }
 
@@ -409,6 +409,7 @@ int rawCount(const std::string& path, const char* sql) {
 void downgradeToVersion1(const std::filesystem::path& path) {
     rawExec(path,
             "PRAGMA foreign_keys = OFF;"
+            "DROP TABLE IF EXISTS advice_log;"
             "CREATE TABLE notes_v1 (id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,"
             " hand_id INTEGER REFERENCES hands(id) ON DELETE CASCADE, event_index INTEGER,"
             " source TEXT NOT NULL CHECK (source IN ('auto', 'user')), label TEXT NOT NULL, nudge REAL NOT NULL DEFAULT 0,"
@@ -454,7 +455,7 @@ TEST_CASE("upgrading a version 1 database backs it up and keeps every hand, even
     const int events = rawCount(path, "SELECT count(*) FROM events");
 
     Database db = Database::open(path);
-    CHECK(db.schemaVersion() == 2);
+    CHECK(db.schemaVersion() == 3);
     REQUIRE(db.backupPath());
     const std::string backup = *db.backupPath();
     CHECK(backup == path + ".schema-v1-backup");
@@ -510,4 +511,173 @@ TEST_CASE("a hand's automatic notes can be replaced, keeping the dismissed ones"
     const auto all = db.allNotes();
     REQUIRE(all.size() == 2);
     CHECK(all[0].handNumber == 1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Schema version 3: the advice log (M10a).
+
+namespace {
+
+Advice sampleAdvice() {
+    Advice a;
+    a.action = AdviceAction::Raise;
+    a.amount = 15;
+    a.potFraction = 2.0 / 3.0;
+    a.mix = {{AdviceAction::Raise, 15, 0.7}, {AdviceAction::Call, 4, 0.3}};
+    a.equity = 0.4567891234;
+    a.requiredEquity = 1.0 / 3.0;
+    a.equityExact = false;
+    a.equityTrials = 20000;
+    a.equityStandardError = 0.0035;
+    a.confidence = Confidence::Medium;
+    a.confidenceNotes = {"first note", "second, with a comma"};
+    a.reason = "Approximate chart (simplified game: no betting after the flop): raise to 15 with AKo from BTN.";
+    a.basis = AdviceBasis::StrategyTable;
+    a.strategySource = StrategySource::Approximate;
+    a.strategyTable = "hu_preflop_approximate";
+    a.strategyVersion = 1;
+    a.placeholder = false;
+    a.tendency = "Lee folds to 3-bets often";
+    return a;
+}
+
+std::vector<int> loggedIndexes(const Database& db, Id hand) {
+    std::vector<int> out;
+    for (const auto& r : db.adviceLog(hand)) out.push_back(r.eventIndex);
+    return out;
+}
+
+// Turns a current database back into a version 2 file: no advice log.
+void downgradeToVersion2(const std::filesystem::path& path) {
+    rawExec(path, "DROP TABLE advice_log; PRAGMA user_version = 2;");
+}
+
+}  // namespace
+
+TEST_CASE("advice log rows round-trip exactly", "[storage][advicelog]") {
+    Database db = Database::open(":memory:");
+    const TableState table = makeTable({100, 100, 0, 0, 0, 0, 0, 0, 0}, 0, kOneTwo);
+    const Id session = db.createSession(table.config, Mode::Study, 1);
+    const Id hand = db.saveHand(session, 1, table, std::vector<Event>{});
+    const Advice a = sampleAdvice();
+    db.logAdvice(hand, 4, a, "0.1.0", 1'700'000'000);
+    Advice plain;  // equity advice with no optional fields
+    plain.action = AdviceAction::Fold;
+    plain.reason = "Fold: 20% equity, 33% needed.";
+    db.logAdvice(hand, 2, plain, "0.1.0", 1'700'000'001);
+    const auto rows = db.adviceLog(hand);
+    REQUIRE(rows.size() == 2);
+    CHECK(rows[0].eventIndex == 2);  // by event index
+    CHECK(rows[0].advice == plain);
+    CHECK(rows[1].advice == a);
+    CHECK(rows[1].appVersion == "0.1.0");
+    CHECK(rows[1].createdAt == 1'700'000'000);
+    CHECK_FALSE(rows[1].outdated);
+    // Logging the same decision again replaces the row.
+    Advice again = a;
+    again.amount = 20;
+    db.logAdvice(hand, 4, again, "0.1.0", 1'700'000'002);
+    CHECK(db.adviceLog(hand).size() == 2);
+    CHECK(db.adviceLog(hand)[1].advice.amount == 20);
+    // Deleting the session deletes its log.
+    db.deleteSession(session);
+    CHECK(db.adviceLog(hand).empty());
+}
+
+TEST_CASE("the advice log follows edits: delete, keep, move and mark outdated", "[storage][advicelog]") {
+    Database db = Database::open(":memory:");
+    const TableState table = makeTable({100, 100, 0, 0, 0, 0, 0, 0, 0}, 0, kOneTwo);
+    const Id session = db.createSession(table.config, Mode::Study, 1);
+    const Id hand = db.saveHand(session, 1, table, std::vector<Event>{});
+    const auto reset = [&] {
+        db.adjustAdviceLog(hand, {0, 100, 0, std::nullopt});  // delete everything
+        for (const int i : {3, 5, 8}) db.logAdvice(hand, i, sampleAdvice(), "v", 1);
+    };
+    const auto outdated = [&] {
+        std::vector<bool> out;
+        for (const auto& r : db.adviceLog(hand)) out.push_back(r.outdated);
+        return out;
+    };
+
+    reset();  // undo of the last event (index 8): its row goes
+    db.adjustAdviceLog(hand, {8, 9, -1, std::nullopt});
+    CHECK(loggedIndexes(db, hand) == std::vector<int>{3, 5});
+    CHECK(outdated() == std::vector<bool>{false, false});
+
+    reset();  // an event inserted at 4: later rows move up and are outdated
+    db.adjustAdviceLog(hand, {4, 4, 1, std::nullopt});
+    CHECK(loggedIndexes(db, hand) == std::vector<int>{3, 6, 9});
+    CHECK(outdated() == std::vector<bool>{false, true, true});
+
+    reset();  // the event at 5 (hero's action) erased: its row goes, later ones move down
+    db.adjustAdviceLog(hand, {5, 6, -1, std::nullopt});
+    CHECK(loggedIndexes(db, hand) == std::vector<int>{3, 7});
+    CHECK(outdated() == std::vector<bool>{false, true});
+
+    reset();  // hero's action at 5 replaced by another action of hero's: kept as it was
+    db.adjustAdviceLog(hand, {5, 6, 0, 5});
+    CHECK(loggedIndexes(db, hand) == std::vector<int>{3, 5, 8});
+    CHECK(outdated() == std::vector<bool>{false, false, true});
+}
+
+TEST_CASE("upgrading a version 2 database backs it up and keeps hands, events, notes and players", "[storage][migration]") {
+    TempFile file;
+    const std::string path = file.path.string();
+    const TableState table = makeTable({100, 100, 100, 100, 0, 0, 0, 0, 0}, 0, kOneTwo);
+    std::vector<SessionRecord> sessions;
+    std::vector<PlayerRecord> players;
+    std::vector<LoadedHand> hands;
+    std::vector<NoteListing> notes;
+    {
+        Database db = Database::open(path);
+        const Id session = db.createSession(table.config, Mode::Study, 1'700'000'000);
+        const Id lee = db.addPlayer(session, 1, "Lee");
+        const Id ori = db.addPlayer(session, 2, "Ori");
+        SeatPlayers seats{};
+        seats[1] = lee;
+        seats[2] = ori;
+        const Id h1 = db.saveHand(session, 1, table, std::vector<Event>{PostBlind{1, 1}, PostBlind{2, 2}, Fold{3}, Fold{0}, Fold{1}}, seats);
+        const Id h2 = db.saveHand(session, 2, table, everyEventType(), seats);
+        db.addNote({0, lee, h1, 4, NoteSource::Auto, "river_bluff", 1.0, "Bet big on the river and showed nothing.", 1'700'000'100});
+        const Id dismissed = db.addNote({0, ori, h1, std::nullopt, NoteSource::Auto, "slow_play", 1.0, "Slow-played.", 1'700'000'150});
+        db.dismissNote(dismissed);
+        db.addNote({0, ori, std::nullopt, std::nullopt, NoteSource::User, "note", 0.0, "Tilts after losing a big pot.", 1'700'000'200});
+        db.saveSessionResult({session, 100, 140, 2, 3600});
+        sessions = db.sessions();
+        players = db.allPlayers();
+        hands = {db.loadHand(h1), db.loadHand(h2)};
+        notes = db.allNotes();
+    }
+    downgradeToVersion2(file.path);
+    REQUIRE(rawCount(path, "PRAGMA user_version") == 2);
+    const int events = rawCount(path, "SELECT count(*) FROM events");
+
+    Database db = Database::open(path);
+    CHECK(db.schemaVersion() == 3);
+    REQUIRE(db.backupPath());
+    CHECK(*db.backupPath() == path + ".schema-v2-backup");
+    CHECK(rawCount(*db.backupPath(), "PRAGMA user_version") == 2);
+    CHECK(rawCount(*db.backupPath(), "SELECT count(*) FROM events") == events);
+
+    CHECK(db.sessions() == sessions);
+    CHECK(db.allPlayers() == players);
+    for (const LoadedHand& before : hands) {
+        const LoadedHand after = db.loadHand(before.id);
+        CHECK(after.events == before.events);
+        CHECK(after.table == before.table);
+        CHECK(after.players == before.players);
+        CHECK(db.adviceLog(before.id).empty());
+    }
+    const auto notesAfter = db.allNotes();
+    REQUIRE(notesAfter.size() == notes.size());
+    for (std::size_t i = 0; i < notes.size(); ++i) {
+        CHECK(notesAfter[i].note == notes[i].note);
+        CHECK(notesAfter[i].handNumber == notes[i].handNumber);
+    }
+    CHECK(rawCount(path, "SELECT count(*) FROM events") == events);
+    CHECK(db.sessionResult(sessions[0].id)->cashOut == 140);
+    // The new table works on the upgraded file.
+    db.logAdvice(hands[0].id, 3, sampleAdvice(), "v", 1);
+    CHECK(db.adviceLog(hands[0].id).size() == 1);
+    std::filesystem::remove(*db.backupPath());
 }
