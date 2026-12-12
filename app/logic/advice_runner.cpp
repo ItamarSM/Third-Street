@@ -1,15 +1,63 @@
 #include "app/logic/advice_runner.h"
 
+#include <algorithm>
 #include <chrono>
+#include <fstream>
+#include <sstream>
 #include <exception>
 #include <utility>
 
 #include "core/random.h"
+#include "core/strategy/chart.h"
 
 namespace poker::app {
 
+namespace {
+
+// Your charts (docs/charts.md), in file-name order. A file with any error is refused whole.
+std::unique_ptr<ChartSet> loadCharts(const std::filesystem::path& dir, AdviceData& data) {
+    auto set = std::make_unique<ChartSet>();
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) return set;
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (entry.is_regular_file() && entry.path().extension() == ".chart") files.push_back(entry.path());
+    }
+    std::sort(files.begin(), files.end());
+    for (const auto& path : files) {
+        const std::string name = path.filename().string();
+        std::ifstream in(path, std::ios::binary);
+        if (!in) {
+            data.errors.push_back("charts/" + name + ": cannot open the file");
+            continue;
+        }
+        std::ostringstream text;
+        text << in.rdbuf();
+        const ChartLoad load = parseChart(text.str());
+        if (!load.chart) {
+            std::string message = "charts/" + name + " was not loaded (" + std::to_string(load.errors.size()) + " errors): ";
+            for (std::size_t i = 0; i < load.errors.size() && i < 3; ++i) {
+                const ChartError& e = load.errors[i];
+                message += (i ? "; " : "") + (e.line > 0 ? "line " + std::to_string(e.line) + ": " : std::string()) + e.message;
+            }
+            if (load.errors.size() > 3) message += "; run chart_check for the rest";
+            data.errors.push_back(message);
+            continue;
+        }
+        if (const auto why = set->add(*load.chart)) {
+            data.errors.push_back("charts/" + name + " was not loaded: " + *why);
+            continue;
+        }
+        data.charts.push_back(load.chart->name + " (" + load.chart->source + ")");
+    }
+    return set;
+}
+
+}  // namespace
+
 std::shared_ptr<const AdviceData> loadAdviceData(
-    const std::function<std::optional<std::string>(const std::string&)>& read) {
+    const std::function<std::optional<std::string>(const std::string&)>& read,
+    const std::optional<std::filesystem::path>& chartsDir) {
     auto data = std::make_shared<AdviceData>();
     const auto load = [&](const std::string& path, auto&& parse) {
         const auto text = read(path);
@@ -31,6 +79,11 @@ std::shared_ptr<const AdviceData> loadAdviceData(
     load("strategy/hu_preflop_approximate.strategy",
          [&](const std::string& t, const std::string& n) { headsUp = parseTextStrategyTable(t, n); });
     data->strategy = combineHeadsUp(std::move(placeholder), std::move(headsUp), kHeadsUpApproximateMaxBB);
+    // Your charts answer first, wherever they have the spot (decision of December 2026).
+    if (chartsDir) {
+        std::unique_ptr<ChartSet> charts = loadCharts(*chartsDir, *data);
+        if (!charts->empty()) data->strategy = combineFirst(std::move(charts), std::move(data->strategy));
+    }
     load("review/review_settings.txt",
          [&](const std::string& t, const std::string& n) { data->review = ReviewSettings::parse(t, n); });
     load("ranges/preflop_order.txt", [&](const std::string& t, const std::string& n) { data->order = PreflopOrder::parse(t, n); });

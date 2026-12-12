@@ -145,6 +145,9 @@ public:
             if (chart_.players == 0) error(0, "the header has no 'players'");
             if (chart_.stackBB <= 0.0) error(0, "the header has no 'stack'");
             if (chart_.situations.empty() && !sawSituation_) error(0, "the chart has no situations");
+            if (chart_.name.find("placeholder") != std::string::npos || chart_.name.find("approximate") != std::string::npos) {
+                error(0, "the name '" + chart_.name + "' is reserved: names with 'placeholder' or 'approximate' are the app's own tables");
+            }
             const bool samples = chart_.name.find("sample") != std::string::npos || chart_.name.find("placeholder") != std::string::npos;
             if (chart_.solver && samples) error(0, "a chart named '" + chart_.name + "' cannot be kind solver");
         }
@@ -422,6 +425,87 @@ RangeParse parseRangeText(std::string_view text) {
 }
 
 ChartLoad parseChart(std::string_view text) { return ChartParser(text).run(); }
+
+namespace {
+
+std::string number(double v) {
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%.17g", v);
+    return buf;
+}
+
+std::string shortNumber(double v) {
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%g", v);
+    return buf;
+}
+
+}  // namespace
+
+std::unique_ptr<StrategyTable> chartTable(const Chart& chart) {
+    std::string text = "format poker-strategy 2\nname " + chart.name + "\nversion 1\nsource " +
+                       (chart.solver ? "solver" : "imported") + "\nlabel " + chart.source + "\n";
+    const std::string bucket = shortNumber(chart.stackBB) + "+";
+    text += "buckets 0-" + shortNumber(chart.stackBB) + " " + bucket + "\n";
+    for (const ChartSituation& s : chart.situations) {
+        text += "spot " + std::to_string(chart.players) + " " + std::string(toString(s.hero)) + " " + bucket + " " + s.historyKey + "\n";
+        for (const auto& [cls, perAction] : s.hands) {
+            text += cls;
+            for (const auto& [index, f] : perAction) {
+                if (f <= 0.0) continue;
+                const ChartAction& a = s.actions[index];
+                text += " " + (a.kind == "raise" ? "raise:" + shortNumber(a.sizeBB) + "bb" : a.kind) + ":" + number(f);
+            }
+            text += "\n";
+        }
+    }
+    return parseTextStrategyTable(text, chart.name);
+}
+
+ChartSet::ChartSet() {
+    info_.name = "imported_charts";
+    info_.version = 1;
+    info_.source = StrategySource::Imported;
+    info_.label = "your charts";
+}
+
+std::optional<std::string> ChartSet::add(const Chart& chart) {
+    for (const Entry& e : charts_) {
+        if (e.chart.name == chart.name) return "a chart named '" + chart.name + "' is already loaded";
+        if (e.chart.players != chart.players || e.chart.stackBB != chart.stackBB) continue;
+        for (const ChartSituation& a : chart.situations) {
+            for (const ChartSituation& b : e.chart.situations) {
+                if (a.hero == b.hero && a.historyKey == b.historyKey) {
+                    return "line " + std::to_string(a.line) + ": this situation is already given by chart '" + e.chart.name +
+                           "' (same players and stack)";
+                }
+            }
+        }
+    }
+    charts_.push_back({chart, chartTable(chart)});
+    return std::nullopt;
+}
+
+std::vector<SpotKey> ChartSet::spots() const {
+    std::vector<SpotKey> out;
+    for (const Entry& e : charts_) {
+        for (const SpotKey& k : e.table->spots()) out.push_back(k);
+    }
+    return out;
+}
+
+std::optional<StrategyLookup> ChartSet::lookup(const SpotQuery& q) const {
+    double best = -1.0;
+    for (const Entry& e : charts_) {
+        if (e.chart.players == q.players && e.chart.stackBB <= q.effectiveStackBB + 1e-9) best = std::max(best, e.chart.stackBB);
+    }
+    if (best < 0.0) return std::nullopt;
+    for (const Entry& e : charts_) {
+        if (e.chart.players != q.players || e.chart.stackBB != best) continue;
+        if (auto r = e.table->lookup(q)) return r;
+    }
+    return std::nullopt;
+}
 
 std::string formatChartErrors(const std::string& fileName, const std::vector<ChartError>& errors) {
     std::string out;

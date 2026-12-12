@@ -165,3 +165,84 @@ TEST_CASE("the header is checked, and a sample is never solver", "[chart]") {
     CHECK_FALSE(parseChart(kHeader + "situation UTG open\nfold rest\n").chart->solver);
     CHECK(parseChart("format poker-chart 1\nname mine\nsource S\nkind solver\nplayers 2\nstack 10\nsituation BTN open\nfold rest\n").chart->solver);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Lookup and labels.
+
+namespace {
+
+std::array<Card, 2> cards(const char* text) {
+    const auto c = parseCards(text);
+    REQUIRE(c);
+    return {(*c)[0], (*c)[1]};
+}
+
+Chart chartFrom(const std::string& text) {
+    const ChartLoad load = parseChart(text);
+    INFO(formatChartErrors("chart", load.errors));
+    REQUIRE(load.chart);
+    return *load.chart;
+}
+
+std::string headsUp(const std::string& name, double stack, const std::string& body) {
+    char s[32];
+    std::snprintf(s, sizeof s, "%g", stack);
+    return "format poker-chart 1\nname " + name + "\nsource Mine " + s + "\nplayers 2\nstack " + s + "\n" + body;
+}
+
+}  // namespace
+
+TEST_CASE("a chart answers as an imported strategy table with your label", "[chart]") {
+    const auto table = chartTable(chartFrom(sampleText()));
+    CHECK(table->info().source == StrategySource::Imported);
+    CHECK(table->info().label == "Sample chart (invented for tests)");
+    const auto open = [&](const char* hand) { return table->lookup({6, Position::UTG, 100.0, "-", cards(hand), {}}); };
+    const auto aq = open("AhQd");
+    REQUIRE(aq);
+    CHECK(aq->source == StrategySource::Imported);
+    CHECK(aq->label == "Sample chart (invented for tests)");
+    CHECK(aq->actions == std::vector<ActionFrequency>{{StrategyAction::Raise, 2.5, 1.0}});
+    CHECK(open("As5s")->actions == std::vector<ActionFrequency>{{StrategyAction::Raise, 2.5, 0.5}, {StrategyAction::Fold, std::nullopt, 0.5}});
+    CHECK(open("7c2d")->actions == std::vector<ActionFrequency>{{StrategyAction::Fold, std::nullopt, 1.0}});
+    // Facing a 3bb open (nearest the chart's 2.5bb), the big blind's line.
+    const auto bb = table->lookup({6, Position::BB, 100.0, "", cards("JhJd"), {{"UTG", HistoryStep::Kind::Raise, 1, 3.0}}});
+    REQUIRE(bb);
+    CHECK(bb->spot.history == "UTG:open:2.5bb");
+    CHECK(bb->actions == std::vector<ActionFrequency>{{StrategyAction::Call, std::nullopt, 1.0}});
+    // Below the chart's stack it does not answer.
+    CHECK_FALSE(table->lookup({6, Position::UTG, 60.0, "-", cards("AhQd"), {}}));
+}
+
+TEST_CASE("an imported chart is never solver unless the file says so", "[chart]") {
+    CHECK(chartTable(chartFrom(headsUp("a", 10, "situation BTN open\nfold rest\n")))->info().source == StrategySource::Imported);
+    CHECK(chartTable(chartFrom("format poker-chart 1\nname b\nsource S\nkind solver\nplayers 2\nstack 10\nsituation BTN open\nfold rest\n"))
+              ->info()
+              .source == StrategySource::Solver);
+    // An imported table always carries a label.
+    CHECK_THROWS_WITH(parseTextStrategyTable("format poker-strategy 2\nname x\nversion 1\nsource imported\nbuckets 0+\nspot 2 BTN 0+ -\n* fold:1\n", "t"),
+                      "t:6: an imported table needs a 'label' naming its source");
+    // Names the app uses for its own tables are reserved.
+    CHECK_FALSE(parseChart(headsUp("my_placeholder", 10, "situation BTN open\nfold rest\n")).chart);
+}
+
+TEST_CASE("charts: the nearest stack at or below, and no two charts give the same situation", "[chart]") {
+    ChartSet set;
+    REQUIRE_FALSE(set.add(chartFrom(headsUp("short", 20, "situation BTN open\nallin 22+\nfold rest\n"))));
+    REQUIRE_FALSE(set.add(chartFrom(headsUp("deep", 100, "situation BTN open\nraise 2.5 22+\nfold rest\n"))));
+    REQUIRE_FALSE(set.add(chartFrom(headsUp("deep_bb", 100, "situation BB vs-open BTN 2.5\ncall 22+\nfold rest\n"))));
+    const auto action = [&](double stack, Position p, std::vector<HistoryStep> steps = {}) -> std::string {
+        const auto r = set.lookup({2, p, stack, "", cards("7h7d"), std::move(steps)});
+        return r ? std::string(toString(r->actions[0].action)) + " " + r->tableName : "none";
+    };
+    CHECK(action(10, Position::BTN) == "none");  // below the smallest chart
+    CHECK(action(20, Position::BTN) == "allin short");
+    CHECK(action(60, Position::BTN) == "allin short");
+    CHECK(action(100, Position::BTN) == "raise deep");
+    CHECK(action(250, Position::BTN) == "raise deep");
+    CHECK(action(100, Position::BB, {{"BTN", HistoryStep::Kind::Raise, 1, 2.5}}) == "call deep_bb");  // the second 100 bb chart
+    CHECK(set.add(chartFrom(headsUp("deep", 50, "situation BTN open\nfold rest\n"))) ==
+          std::optional<std::string>("a chart named 'deep' is already loaded"));
+    CHECK(set.add(chartFrom(headsUp("again", 100, "situation BTN open\nfold rest\n"))) ==
+          std::optional<std::string>("line 6: this situation is already given by chart 'deep' (same players and stack)"));
+    CHECK(set.lookup({6, Position::BTN, 100.0, "-", cards("7h7d"), {}}) == std::nullopt);  // other table sizes: nothing
+}

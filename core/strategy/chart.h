@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "core/state/position.h"
+#include "core/strategy/strategy_table.h"
 
 namespace poker {
 
@@ -79,6 +80,35 @@ struct RangeParse {
     std::string error;  // empty when it parsed
 };
 RangeParse parseRangeText(std::string_view text);
+
+// The chart as a strategy table (format 2, source imported, or solver with "kind solver"; label:
+// the chart's source). It answers at the chart's stack and deeper.
+std::unique_ptr<StrategyTable> chartTable(const Chart& chart);
+
+// The charts you supplied, together. A lookup uses the charts for the query's number of players
+// whose stack is the nearest at or below the effective stack; the first of them with the spot
+// answers. Below the smallest stack, no chart answers.
+class ChartSet final : public StrategyTable {
+public:
+    ChartSet();
+    // Adds a chart, or returns why not: a name already used, or a situation another chart for
+    // the same players and stack already gives.
+    std::optional<std::string> add(const Chart& chart);
+    bool empty() const { return charts_.empty(); }
+    std::size_t size() const { return charts_.size(); }
+
+    const StrategyTableInfo& info() const override { return info_; }
+    std::vector<SpotKey> spots() const override;
+    std::optional<StrategyLookup> lookup(const SpotQuery& query) const override;
+
+private:
+    struct Entry {
+        Chart chart;
+        std::unique_ptr<StrategyTable> table;
+    };
+    std::vector<Entry> charts_;
+    StrategyTableInfo info_;
+};
 
 // "file.chart:12: message" lines, for people.
 std::string formatChartErrors(const std::string& fileName, const std::vector<ChartError>& errors);

@@ -745,7 +745,8 @@ std::vector<std::string> splitLines(const std::string& text) {
 
 std::optional<StrategySource> strategySourceFrom(const std::optional<std::string>& s) {
     if (!s) return std::nullopt;
-    for (const StrategySource x : {StrategySource::Placeholder, StrategySource::Solver, StrategySource::Approximate}) {
+    for (const StrategySource x : {StrategySource::Placeholder, StrategySource::Solver, StrategySource::Approximate,
+                                    StrategySource::Imported}) {
         if (toString(x) == *s) return x;
     }
     throw StorageError("stored strategy source '" + *s + "' is invalid");

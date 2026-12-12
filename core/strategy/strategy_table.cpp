@@ -77,7 +77,7 @@ public:
                              : spot->second.otherwise   ? &*spot->second.otherwise
                                                         : nullptr;
         if (!entry) return std::nullopt;
-        return StrategyLookup{*entry, info_.source, info_.name, info_.version, key, cls};
+        return StrategyLookup{*entry, info_.source, info_.label, info_.name, info_.version, key, cls};
     }
 
 private:
@@ -164,10 +164,19 @@ private:
                 if (words[1] == "placeholder") table_->info_.source = StrategySource::Placeholder;
                 else if (words[1] == "solver") table_->info_.source = StrategySource::Solver;
                 else if (words[1] == "approximate") table_->info_.source = StrategySource::Approximate;
-                else fail(lineNo_, "source must be 'placeholder', 'solver' or 'approximate'");
+                else if (words[1] == "imported") table_->info_.source = StrategySource::Imported;
+                else fail(lineNo_, "source must be 'placeholder', 'solver', 'approximate' or 'imported'");
             });
         }
         if (head == "buckets") return parseBuckets(words);
+        if (head == "label") {
+            if (inSpots_) fail(lineNo_, "'label' must come before the first spot");
+            if (words.size() < 2) fail(lineNo_, "'label' needs a value");
+            std::string label(words[1]);
+            for (std::size_t i = 2; i < words.size(); ++i) label += " " + std::string(words[i]);
+            table_->info_.label = label;
+            return;
+        }
         if (head == "spot") return parseSpot(words);
         parseHand(words);
     }
@@ -223,6 +232,9 @@ private:
         if (info.source != StrategySource::Placeholder &&
             info.name.find("placeholder") != std::string::npos) {
             fail(line, "a table named '" + info.name + "' must have source placeholder");
+        }
+        if (info.source == StrategySource::Imported && info.label.empty()) {
+            fail(line, "an imported table needs a 'label' naming its source");
         }
         const bool approximateName = info.name.find("approximate") != std::string::npos;
         if (approximateName != (info.source == StrategySource::Approximate)) {
@@ -370,6 +382,7 @@ std::string_view toString(StrategySource source) noexcept {
         case StrategySource::Placeholder: return "placeholder";
         case StrategySource::Solver: return "solver";
         case StrategySource::Approximate: return "approximate";
+        case StrategySource::Imported: return "imported";
     }
     return "?";
 }
@@ -424,6 +437,36 @@ private:
 };
 
 }  // namespace
+
+namespace {
+
+class FirstCombined final : public StrategyTable {
+public:
+    FirstCombined(std::unique_ptr<StrategyTable> first, std::unique_ptr<StrategyTable> then)
+        : first_(std::move(first)), then_(std::move(then)) {}
+    const StrategyTableInfo& info() const override { return then_ ? then_->info() : first_->info(); }
+    std::vector<SpotKey> spots() const override {
+        std::vector<SpotKey> out = first_->spots();
+        if (then_) {
+            for (const SpotKey& k : then_->spots()) out.push_back(k);
+        }
+        return out;
+    }
+    std::optional<StrategyLookup> lookup(const SpotQuery& q) const override {
+        if (auto r = first_->lookup(q)) return r;
+        return then_ ? then_->lookup(q) : std::nullopt;
+    }
+
+private:
+    std::unique_ptr<StrategyTable> first_, then_;
+};
+
+}  // namespace
+
+std::unique_ptr<StrategyTable> combineFirst(std::unique_ptr<StrategyTable> first, std::unique_ptr<StrategyTable> then) {
+    if (!first) return then;
+    return std::make_unique<FirstCombined>(std::move(first), std::move(then));
+}
 
 std::unique_ptr<StrategyTable> combineHeadsUp(std::unique_ptr<StrategyTable> main, std::unique_ptr<StrategyTable> headsUp,
                                               double maxStackBB) {

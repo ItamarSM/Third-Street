@@ -9,6 +9,7 @@
 // heuristic ranges) takes about 0.2 s.
 
 #include "app/logic/review_settings.h"
+#include <filesystem>
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
@@ -40,13 +41,18 @@ struct AdviceData {
     std::optional<PostflopActionModel> postflop;
     std::optional<OpponentPriors> priors;
     std::vector<std::string> errors;  // files that failed to load, with the reason
+    std::vector<std::string> charts;  // your charts that loaded: "name (source label)"
 };
 
 // Loads the shipped data files through `read`, which returns a file's text by its path under
 // data/ (for example "ranges/preflop_order.txt"), or nullopt if it is missing. A file that is
 // missing or broken is listed in `errors` and left out; advice then works without it.
+// `chartsDir`, when given, is the folder of charts you supplied (docs/charts.md): every *.chart
+// file in it is checked and loaded; a file with errors is skipped and its errors are listed in
+// `errors`. Your charts answer first, then the heads-up approximate table, then the placeholder.
 std::shared_ptr<const AdviceData> loadAdviceData(
-    const std::function<std::optional<std::string>(const std::string&)>& read);
+    const std::function<std::optional<std::string>(const std::string&)>& read,
+    const std::optional<std::filesystem::path>& chartsDir = std::nullopt);
 
 struct AdviceJob {
     std::uint64_t generation = 0;

@@ -20,9 +20,10 @@ namespace poker {
 //   Placeholder  hand-written, not computed
 //   Solver       an equilibrium of the full game (none yet)
 //   Approximate  an equilibrium of a simplified game (M11: no betting after the flop)
-enum class StrategySource : std::uint8_t { Placeholder, Solver, Approximate };
+//   Imported     a chart you supplied (core/strategy/chart.h), labelled with your source name
+enum class StrategySource : std::uint8_t { Placeholder, Solver, Approximate, Imported };
 
-std::string_view toString(StrategySource source) noexcept;  // "placeholder", "solver", "approximate"
+std::string_view toString(StrategySource source) noexcept;  // "placeholder", "solver", "approximate", "imported"
 
 enum class StrategyAction : std::uint8_t { Fold, Check, Call, Raise, AllIn };
 
@@ -59,6 +60,7 @@ struct StrategyTableInfo {
     std::string name;
     int version = 0;  // the table data's version; AdviceLog records it
     StrategySource source = StrategySource::Placeholder;
+    std::string label;  // a source name for people ("Coach X 6-max 100bb"); required for imported tables
     std::vector<StackBucket> buckets;
 };
 
@@ -73,7 +75,8 @@ struct SpotQuery {
 
 struct StrategyLookup {
     std::vector<ActionFrequency> actions;
-    StrategySource source;  // always the table's source
+    StrategySource source;  // always the source of the table that answered
+    std::string label;      // that table's label (empty when it has none)
     std::string tableName;
     int tableVersion;
     SpotKey spot;  // the spot used; for a format 2 table, the history after size mapping
@@ -101,6 +104,9 @@ public:
 std::unique_ptr<StrategyTable> combineHeadsUp(std::unique_ptr<StrategyTable> main, std::unique_ptr<StrategyTable> headsUp,
                                               double maxStackBB);
 
+// A table that answers from `first` when it can, and otherwise from `then`. Either may be null.
+std::unique_ptr<StrategyTable> combineFirst(std::unique_ptr<StrategyTable> first, std::unique_ptr<StrategyTable> then);
+
 // The bucket label for a stack in big blinds, or nullopt if no bucket covers it.
 std::optional<std::string> bucketFor(const StrategyTableInfo& info, double effectiveStackBB);
 
@@ -119,7 +125,8 @@ std::unique_ptr<StrategyTable> loadStrategyTable(const std::string& path);
 //   format poker-strategy 1
 //   name preflop_placeholder        a name containing "placeholder" must have source placeholder
 //   version 1
-//   source placeholder              placeholder | solver | approximate
+//   source placeholder              placeholder | solver | approximate | imported
+//   label Coach X 6-max 100bb       optional; required with source imported
 //   buckets 0-30 30-60 60-150 150+  big blinds of effective stack, [low, high)
 //   spot 6 UTG 60-150 -             players, position, bucket label, history key (the rest of
 //                                   the line; it may contain spaces)

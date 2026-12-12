@@ -242,13 +242,18 @@ void HandController::setDatabasePath(const QString& path) {
 void HandController::start() {
     if (model_) return;
     QString path = databasePath_;
+    // Your charts (docs/charts.md) load only with the app's own database, so tests and demos
+    // (which pass --database) never depend on files in your charts folder.
+    std::optional<std::filesystem::path> chartsDir;
     if (path.isEmpty()) {
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         QDir().mkpath(dir);
+        QDir().mkpath(dir + "/charts");
         path = dir + "/poker_advisor.sqlite";
+        chartsDir = std::filesystem::path((dir + "/charts").toStdString());
     }
     try {
-        auto data = loadAdviceData(readResource);
+        auto data = loadAdviceData(readResource, chartsDir);
         for (const auto& e : data->errors) dataErrors_.append(q(e));
         model_ = std::make_unique<AppModel>(storage::Database::open(path.toStdString()), data, [this] {
             // Worker thread: hand the result to the UI thread.

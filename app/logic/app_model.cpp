@@ -751,6 +751,8 @@ void AppModel::fillReview(ReviewView& v) const {
                 dv.label = d.originText;
             } else if (d.advice && d.advice->strategySource == StrategySource::Approximate) {
                 dv.label = "Approximate chart: solved without betting after the flop, not full solver output.";
+            } else if (d.advice && d.advice->strategySource == StrategySource::Imported) {
+                dv.label = "Imported chart, not checked by the app.";
             } else if (d.advice && d.advice->placeholder) {
                 dv.label = "Placeholder data: not solver output.";
             }
@@ -953,9 +955,13 @@ ScreenView AppModel::view() const {
         adv.reason = a.reason;
         adv.tendency = a.tendency.value_or("");
         if (a.placeholder) adv.placeholderNote = "Placeholder data: not solver output.";
+        // A table that is not placeholder says what it is; placeholder ranges behind the equity
+        // shown are still named.
+        const std::string rangesNote = a.placeholder ? " The equity shown uses placeholder opponent ranges." : "";
         if (a.strategySource == StrategySource::Approximate) {
-            adv.placeholderNote = "Approximate chart: solved without betting after the flop, not full solver output.";
+            adv.placeholderNote = "Approximate chart: solved without betting after the flop, not full solver output." + rangesNote;
         }
+        if (a.strategySource == StrategySource::Imported) adv.placeholderNote = "Imported chart, not checked by the app." + rangesNote;
         if (a.equity) {
             adv.hasEquity = true;
             adv.equity = *a.equity;

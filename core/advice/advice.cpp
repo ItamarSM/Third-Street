@@ -152,7 +152,9 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
 
     const std::string label = r.source == StrategySource::Placeholder   ? "Placeholder chart"
                               : r.source == StrategySource::Approximate ? "Approximate chart (simplified game: no betting after the flop)"
-                                                                        : "Strategy table";
+                              : r.source == StrategySource::Imported    ? "Imported chart (" + r.label + ")"
+                              : r.label.empty()                         ? "Strategy table"
+                                                                        : "Strategy table (" + r.label + ")";
     std::string reason = label + ": " + describeAction(spot, a.action, a.amount) + " with " + r.handClass +
                          " from " + std::string(toString(r.spot.position));
     if (a.mix.size() == 1) {
@@ -167,6 +169,10 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
         case StrategySource::Approximate:
             a.confidence = Confidence::Medium;
             a.confidenceNotes.push_back("approximate strategy table: solved without betting after the flop");
+            break;
+        case StrategySource::Imported:
+            a.confidence = Confidence::Medium;
+            a.confidenceNotes.push_back("imported chart, not checked by the app");
             break;
         case StrategySource::Placeholder:
             a.confidence = Confidence::Low;
@@ -516,8 +522,14 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     }
     if (placeholderRange) {
         advice.placeholder = true;
-        advice.confidenceNotes.push_back("opponent ranges use placeholder data");
-        advice.confidence = Confidence::Low;
+        if (advice.basis == AdviceBasis::StrategyTable) {
+            // The action comes from the table; only the equity shown used these ranges, so the
+            // table's confidence stands (the flag and the note still say placeholder data is shown).
+            advice.confidenceNotes.push_back("opponent ranges use placeholder data (the equity shown; not the action)");
+        } else {
+            advice.confidenceNotes.push_back("opponent ranges use placeholder data");
+            advice.confidence = Confidence::Low;
+        }
     }
     return advice;
 }
