@@ -5,6 +5,7 @@ add_library(poker_core STATIC
     version.cpp
     advice/advice.cpp
     opponent/hand_stats.cpp
+    opponent/notes.cpp
     opponent/opponent_stats.cpp
     opponent/priors.cpp
     cards/card.cpp

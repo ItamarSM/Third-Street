@@ -20,6 +20,7 @@ add_executable(poker_tests
     advice/test_pending.cpp
     app/test_app_edit.cpp
     app/test_app_logic.cpp
+    app/test_app_notes.cpp
     app/test_app_stats.cpp
     equity/reference_equity.cpp
     equity/test_equity.cpp

@@ -22,6 +22,14 @@ Rectangle {
 
     function refocus() { keyTarget.forceActiveFocus() }
 
+    // Session time in the top bar.
+    Timer {
+        interval: 30000
+        repeat: true
+        running: ctl.ready && root.screen.hasHand
+        onTriggered: ctl.tick()
+    }
+
     Component.onCompleted: {
         ctl.start()
         if (setupOpen) setup.focusFirst()
@@ -33,7 +41,14 @@ Rectangle {
         id: keyTarget
         anchors.fill: parent
         focus: true
-        Keys.onPressed: (event) => { event.accepted = ctl.handleKey(event.key, event.text, event.modifiers) }
+        Keys.onPressed: (event) => {
+            event.accepted = ctl.handleKey(event.key, event.text, event.modifiers)
+            // N adds a note for the selected player when the key had no other use.
+            if (!event.accepted && event.text.toLowerCase() === "n" && !(event.modifiers & (Qt.ControlModifier | Qt.MetaModifier))) {
+                notesPanel.focusNote()
+                event.accepted = true
+            }
+        }
 
         ScrollView {
             id: scroll
@@ -84,9 +99,11 @@ Rectangle {
                             onActed: if (!root.screen.editor.open) root.refocus()
                         }
                         NotesPanel {
+                            id: notesPanel
                             width: parent.width
                             screen: root.screen
                             controller: ctl
+                            onOpened: if (!root.screen.editor.open) root.refocus()
                         }
                     }
 

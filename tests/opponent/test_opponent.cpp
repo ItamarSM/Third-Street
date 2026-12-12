@@ -6,6 +6,7 @@
 
 #include "core/advice/advice.h"
 #include "core/opponent/hand_stats.h"
+#include "core/opponent/notes.h"
 #include "core/opponent/priors.h"
 #include "core/ranges/range_estimate.h"
 
@@ -219,4 +220,89 @@ TEST_CASE("a stat with fewer chances than the minimum is never named as a tenden
     const Advice ten = adviseWith(10, 10);
     REQUIRE(ten.tendency);
     CHECK_THAT(*ten.tendency, ContainsSubstring("PFR 100% over 10 chances"));
+}
+
+namespace {
+
+const PostflopActionModel& postflopModel() {
+    static const PostflopActionModel m =
+        PostflopActionModel::load(std::string(POKER_DATA_DIR) + "/ranges/postflop_actions_placeholder.txt");
+    return m;
+}
+
+// Heads-up, hero (seat 0) on the button with A♥ K♦. Checked to the river (Q♠ 9♦ 4♣ 2♥ 7♠),
+// where seat 1 bets `bet` into 4 and hero calls; seat 1 shows `shown`.
+std::vector<Event> riverBetHand(Chips bet, const char* shown) {
+    const auto cards = *parseCards(shown);
+    return {PostBlind{0, 1}, PostBlind{1, 2}, DealHero{c("Ah"), c("Kd")}, Call{0}, Check{1},
+            Board{{c("Qs"), c("9d"), c("4c")}}, Check{1}, Check{0}, Board{{c("2h")}}, Check{1}, Check{0},
+            Board{{c("7s")}}, Bet{1, bet}, Call{0}, Showdown{1, cards[0], cards[1]}};
+}
+
+}  // namespace
+
+TEST_CASE("automatic notes: what a shown hand says about the betting", "[opponent][notes]") {
+    const TableState t = table(2);
+    const auto bluff = analyseShowdown(t, riverBetHand(10, "3h 5c"), postflopModel());
+    REQUIRE(bluff.size() == 1);
+    CHECK(bluff[0].seat == 1);
+    CHECK(bluff[0].kind == NoteKind::RiverBluff);
+    CHECK(bluff[0].eventIndex == 12);
+    CHECK(bluff[0].text == "Bet $10 into $4 on the river and showed 3♥ 5♣ (high card, no made hand worth betting). Counted as a bluff.");
+
+    const auto overbet = analyseShowdown(t, riverBetHand(10, "7h 7c"), postflopModel());
+    REQUIRE(overbet.size() == 1);
+    CHECK(overbet[0].kind == NoteKind::ValueOverbet);
+    CHECK(overbet[0].text == "Bet $10 into $4 on the river, more than the pot, and showed 7♥ 7♣ (three of a kind). Counted as an overbet for value.");
+
+    const auto smallStrong = analyseShowdown(t, riverBetHand(2, "7h 7c"), postflopModel());
+    CHECK(smallStrong.empty());  // a strong hand betting less than the pot is ordinary value: no note
+
+    const auto thin = analyseShowdown(t, riverBetHand(2, "9h 8c"), postflopModel());
+    REQUIRE(thin.size() == 1);
+    CHECK(thin[0].kind == NoteKind::ThinValue);
+
+    // A set on the flop that only checked: a slow-play.
+    const auto slow = analyseShowdown(t, riverBetHand(2, "9h 9c"), postflopModel());
+    REQUIRE(slow.size() == 1);  // a strong river bet below the pot adds no river note
+    CHECK(slow[0].kind == NoteKind::SlowPlay);
+    CHECK(slow[0].eventIndex == 6);
+    CHECK(slow[0].text == "Only checked or called the flop (Q♠ 9♦ 4♣) holding 9♥ 9♣ (three of a kind, a strong hand). Counted as a slow-play.");
+
+    // No notes for an unfinished hand, or about hero.
+    auto unfinished = riverBetHand(10, "3h 5c");
+    unfinished.pop_back();
+    CHECK(analyseShowdown(t, unfinished, postflopModel()).empty());
+    CHECK(noteStatOf(NoteKind::ThinValue) == NoteStat::RiverBluff);
+    CHECK_FALSE(noteCountsAsDid(NoteKind::ThinValue));
+    CHECK(parseNoteLabel("slow_play") == NoteKind::SlowPlay);
+}
+
+TEST_CASE("note stats: priors, fading weights and the cap", "[opponent][notes]") {
+    CHECK(priors().hasNoteStats());
+    CHECK(priors().noteWeight(0) == 1.0);
+    CHECK_THAT(priors().noteWeight(200), WithinAbs(0.5, 1e-12));  // half-life 200 hands
+    CHECK_THAT(priors().noteWeight(400), WithinAbs(0.25, 1e-12));
+
+    NoteCounts one{};
+    one[static_cast<std::size_t>(NoteStat::RiverBluff)] = {1.0, 1.0};
+    const PlayerStats a = makePlayerStats("Ori", 5, {}, priors(), 2, one);
+    CHECK_THAT(a.noteShrunk[0], WithinAbs((1.0 + 10 * 0.30) / 11.0, 1e-12));  // one note: a small nudge
+    CHECK(noteFactor(a, NoteStat::RiverBluff, priors().limits()) > 1.0);
+
+    NoteCounts many{};
+    many[static_cast<std::size_t>(NoteStat::RiverBluff)] = {20.0, 20.0};
+    const PlayerStats b = makePlayerStats("Ori", 5, {}, priors(), 2, many);
+    CHECK_THAT(b.noteShrunk[0], WithinAbs(0.30 + 0.15, 1e-12));  // notes alone move it at most 15 points
+
+    const PlayerStats none = makePlayerStats("Ori", 5, {}, priors(), 2);
+    CHECK(none.noteShrunk[0] == 0.30);
+    CHECK(noteFactor(none, NoteStat::RiverBluff, priors().limits()) == 1.0);
+
+    // The note lines are optional, but all or none.
+    const std::string base = "format opponent-priors 1\nband *\nvpip 0 1\npfr 0 1\nthree_bet 0 1\nfold_to_three_bet 0 1\n"
+                             "cbet 0 1\nfold_to_cbet 0 1\naggression 0 1\nwtsd 0 1\n";
+    CHECK_FALSE(OpponentPriors::parse(base, "p.txt").hasNoteStats());
+    CHECK_THROWS_WITH(OpponentPriors::parse(base + "note river_bluff 0.3 10\n", "p.txt"),
+                      "p.txt: note stats need all of 'note river_bluff', 'note slow_play', 'note_half_life' and 'note_cap'");
 }

@@ -15,6 +15,12 @@ max_factor 1.6             # stats move a range width or a likelihood by at most
 tendency_min_factor 1.15   # the advice names a player's tendency only if it moved a model at least 1.15x
 tendency_min_chances 10    # ...and the player had at least 10 chances for that stat
 
+# Stats fed only by automatic notes (each note one data point, see core/opponent/notes.h).
+note river_bluff 0.30 10   # 30% of the river bets shown down are bluffs
+note slow_play 0.20 10     # 20% of strong flop hands shown down were checked or called on the flop
+note_half_life 200         # a note counts half as much after the player plays 200 more hands
+note_cap 0.15              # notes alone move a note stat at most 15 points from its prior
+
 band *                     # every stake
 vpip 0.26 20               # enters 26% of hands
 pfr 0.18 20                # raises 18% of hands preflop

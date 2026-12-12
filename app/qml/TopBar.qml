@@ -1,7 +1,7 @@
 import QtQuick
 
-// App name, table and street chips, and session profit (empty until session tracking arrives).
-// The app has one mode, which always shows advice, so there is no mode switch.
+// App name, table and street chips, session profit (finished hands, in money and big blinds, with
+// the session time) and End session. The app has one mode, which always shows advice.
 Item {
     id: bar
     property var screen
@@ -57,16 +57,26 @@ Item {
             UiText {
                 objectName: "sessionProfit"
                 anchors.right: parent.right
-                text: "No profit data yet"
-                color: Theme.textSoft
+                // The sign carries the meaning; the colour only repeats it.
+                text: bar.screen.hasHand ? bar.screen.profit.text : "No session yet"
+                color: !bar.screen.hasHand ? Theme.textSoft : bar.screen.profit.negative ? Theme.warning : Theme.accent
                 font.weight: Font.DemiBold
             }
             UiText {
+                objectName: "sessionProfitSub"
                 anchors.right: parent.right
-                text: "Session profit · not tracked yet"
+                text: bar.screen.hasHand ? bar.screen.profit.sub : "Session profit"
                 color: Theme.textMuted
                 font.pixelSize: Theme.small
             }
+        }
+        PokerButton {
+            objectName: "endSession"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: bar.screen.hasHand
+            text: "End session"
+            fontSize: Theme.small
+            onClicked: { bar.controller.openEndSession(); bar.done() }
         }
     }
 }

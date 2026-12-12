@@ -40,6 +40,15 @@ std::optional<Stat> parseStatKey(std::string_view key) noexcept {
     return std::nullopt;
 }
 
+std::string_view noteStatLabel(NoteStat stat) noexcept { return stat == NoteStat::RiverBluff ? "River bluffs" : "Slow-plays"; }
+std::string_view noteStatKey(NoteStat stat) noexcept { return stat == NoteStat::RiverBluff ? "river_bluff" : "slow_play"; }
+
+double noteFactor(const PlayerStats& stats, NoteStat stat, const StatsLimits& limits) {
+    const auto i = static_cast<std::size_t>(stat);
+    if (!stats.hasNoteStats || stats.notePrior[i] <= 0.0) return 1.0;
+    return clampFactor(stats.noteShrunk[i] / stats.notePrior[i], limits);
+}
+
 double shrink(const StatCount& count, double prior, double k) {
     const double n = count.chances;
     if (n + k <= 0.0) return prior;

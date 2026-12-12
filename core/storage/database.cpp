@@ -1,5 +1,7 @@
 #include "core/storage/database.h"
 
+#include <filesystem>
+
 #include "core/storage/event_codec.h"
 #include "core/storage/sqlite.h"
 
@@ -164,6 +166,7 @@ NoteRecord readNote(const sql::Statement& q) {
     n.nudge = q.real(6);
     n.text = q.text(7);
     n.createdAt = q.integer(8);
+    n.dismissed = q.integer(9) != 0;
     return n;
 }
 
@@ -181,10 +184,33 @@ Database& Database::operator=(Database&&) noexcept = default;
 Database::~Database() = default;
 
 Database Database::open(const std::string& path) {
+    // A file made by an older schema is copied before it is upgraded. Opening it first lets
+    // SQLite roll back any unfinished transaction, so the copy is consistent.
+    std::optional<std::string> backup;
+    if (!path.empty() && path != ":memory:" && std::filesystem::exists(path)) {
+        int version = 0;
+        {
+            sql::Connection probe(path);
+            sql::Statement q(probe, "PRAGMA user_version");
+            q.step();
+            version = static_cast<int>(q.integer(0));
+        }
+        if (version >= 1 && version < kSchemaVersion) {
+            std::string target = path + ".schema-v" + std::to_string(version) + "-backup";
+            for (int n = 2; std::filesystem::exists(target); ++n) {
+                target = path + ".schema-v" + std::to_string(version) + "-backup-" + std::to_string(n);
+            }
+            std::error_code error;
+            std::filesystem::copy_file(path, target, error);
+            if (error) throw StorageError("could not back up " + path + " before upgrading it: " + error.message());
+            backup = target;
+        }
+    }
     auto connection = std::make_unique<sql::Connection>(path);
     connection->exec("PRAGMA foreign_keys = ON");
     Database db(std::move(connection));
     db.migrate();
+    db.backup_ = backup;
     return db;
 }
 
@@ -213,7 +239,10 @@ void Database::migrate() {
         }
         db_->exec(kSchemaV1);
     }
-    // Later versions add their migrations here, one step at a time.
+    // One step per version.
+    if (version <= 1) {
+        db_->exec("ALTER TABLE player_notes ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0");
+    }
     db_->exec("PRAGMA user_version = " + std::to_string(kSchemaVersion));
     tx.commit();
 }
@@ -538,7 +567,7 @@ void Database::rewriteEvents(Id handId, std::span<const Event> events) {
 Id Database::addNote(const NoteRecord& note) {
     sql::Statement q(*db_,
                      "INSERT INTO player_notes (player_id, hand_id, event_index, source, label, "
-                     "nudge, text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                     "nudge, text, created_at, dismissed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
     std::optional<std::int64_t> eventIndex;
     if (note.eventIndex) {
         eventIndex = *note.eventIndex;
@@ -551,6 +580,7 @@ Id Database::addNote(const NoteRecord& note) {
         .bind(6, note.nudge)
         .bind(7, std::string_view(note.text))
         .bind(8, note.createdAt)
+        .bind(9, note.dismissed ? 1 : 0)
         .run();
     return db_->lastInsertId();
 }
@@ -558,13 +588,48 @@ Id Database::addNote(const NoteRecord& note) {
 std::vector<NoteRecord> Database::notes(Id playerId) const {
     sql::Statement q(*db_,
                      "SELECT id, player_id, hand_id, event_index, source, label, nudge, text, "
-                     "created_at FROM player_notes WHERE player_id = ? ORDER BY id");
+                     "created_at, dismissed FROM player_notes WHERE player_id = ? ORDER BY id");
     q.bind(1, playerId);
     std::vector<NoteRecord> out;
     while (q.step()) {
         out.push_back(readNote(q));
     }
     return out;
+}
+
+std::vector<NoteListing> Database::allNotes() const {
+    sql::Statement q(*db_,
+                     "SELECT n.id, n.player_id, n.hand_id, n.event_index, n.source, n.label, n.nudge, n.text, "
+                     "n.created_at, n.dismissed, h.hand_number FROM player_notes n LEFT JOIN hands h ON h.id = n.hand_id "
+                     "ORDER BY n.id");
+    std::vector<NoteListing> out;
+    while (q.step()) {
+        NoteListing l{readNote(q), std::nullopt};
+        if (const auto number = q.optionalInteger(10)) l.handNumber = static_cast<int>(*number);
+        out.push_back(std::move(l));
+    }
+    return out;
+}
+
+std::vector<NoteRecord> Database::handNotes(Id handId) const {
+    sql::Statement q(*db_,
+                     "SELECT id, player_id, hand_id, event_index, source, label, nudge, text, "
+                     "created_at, dismissed FROM player_notes WHERE hand_id = ? ORDER BY id");
+    q.bind(1, handId);
+    std::vector<NoteRecord> out;
+    while (q.step()) out.push_back(readNote(q));
+    return out;
+}
+
+void Database::dismissNote(Id noteId) {
+    sql::Statement q(*db_, "UPDATE player_notes SET dismissed = 1 WHERE id = ?");
+    q.bind(1, noteId).run();
+    requireChanged(*db_, "note " + std::to_string(noteId));
+}
+
+void Database::deleteAutoNotes(Id handId) {
+    sql::Statement q(*db_, "DELETE FROM player_notes WHERE hand_id = ? AND source = 'auto' AND dismissed = 0");
+    q.bind(1, handId).run();
 }
 
 void Database::deleteNote(Id noteId) {

@@ -41,6 +41,8 @@ public:
 
     const PlayerTotals* totals(const std::string& key) const;
     bool counts(storage::Id handId) const { return perHand_.count(handId) > 0; }
+    // Finished hands the player has played after `handId` (later hands have larger ids).
+    int handsAfter(const std::string& key, storage::Id handId) const;
     std::size_t handsCounted() const { return perHand_.size(); }
 
 private:

@@ -100,10 +100,10 @@ Found in the M7a screenshot: ace-king on the button, facing a raise and a call w
 
 ## M8b: Automatic and manual notes, session profit
 
-- [ ] Schema version 2: a dismissed flag on notes, so notes the user deleted stay deleted when a hand is analysed again. Before migrating, copy the database file as a backup next to it; test that the migration keeps all existing hands, events and notes.
-- [ ] Automatic notes from showdowns that nudge stats slightly, with delete; manual notes (`N`), shown but never used in the math.
-- [ ] Session profit from per-hand stack changes, buy-ins and cash-out; End session.
-- **Checks:** deleting a note removes its nudge exactly; profit equals the sum of hand results; the migration keeps every hand, event and note, and the backup file exists.
+- [x] Schema version 2: a dismissed flag on notes, so notes the user deleted stay deleted when a hand is analysed again. Before migrating, the database file is copied next to it (`<file>.schema-v1-backup`); the migration keeps all existing hands, events and notes.
+- [x] Automatic notes from showdowns (river bluff, value overbet, thin value, slow-play) that nudge two note stats slightly (fading weights, a cap), with delete; manual notes (`N`), shown but never used in the math.
+- [x] Session profit from per-hand results, buy-ins (first stack, rebuys, add-ons) and cash-out; End session with the mismatch warning.
+- **Checks:** deleting a note gives stats identical to a player who never had it, and the note does not come back when the hand is analysed again; a manual note changes no stat; profit equals the sum of hand results (with a rebuy counted as a buy-in); the migration test builds a version 1 file and checks the backup and every session, player, hand, event and note after upgrading; note detection rules with their exact text; End session saves the result, warns about a mismatch and refuses a hand in progress; on the real screen, `N` adds a note and End session shows the mismatch (Qt Quick Test). Screenshots: `docs/screenshots/notes_panel.png`, `docs/screenshots/session_profit.png`.
 
 ## M9: Missed blinds
 

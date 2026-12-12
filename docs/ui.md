@@ -11,14 +11,14 @@ One screen holds the whole hand. Two columns under a top bar.
 **Top bar**
 
 - App name, a table chip (stakes, number of players, hand number) and a street chip.
-- Session profit (money and big blinds) with session time.
+- Session profit (money and big blinds) with session time and hands (finished hands only; the sign carries the meaning, the colour repeats it), and End session: it opens the command palette with `end <tracked stack>`, shows the session's buy-ins, tracked stack and profit, warns when the cash-out typed differs from the tracked stack, and returns to the new table screen.
 
 **Left column**
 
 1. **Table.** Oval table with one card per seat: name, stack, position tag, last action. Position tags by number of players dealt in, clockwise from the button: 2: BTN, BB (heads-up the button is also the small blind); 3: BTN, SB, BB; 4: + UTG; 5: + UTG, CO; 6: + UTG, HJ, CO; 7: + UTG, LJ, HJ, CO; 8: + UTG, UTG+1, LJ, HJ, CO; 9: + UTG, UTG+1, UTG+2, LJ, HJ, CO. The first seat after the big blind is always UTG. Hero's seat is outlined in green and shows hero's two cards. The seat to act is marked. The dealer button sits next to the button seat. The pot and five board slots are in the centre; used slots fill as cards are entered. Folded seats are greyed.
 2. **Table tools.** Set dealer, Set blinds, Seat player, Stand up, Rebuy, and Commands (`Ctrl+K`). All work at any moment, including mid-hand. Each opens the edit dialog for that table event, filled in from the table (the selected seat, the current button or blinds, 100 big blinds for a rebuy or a new player), with the same preview before it is added. Mid-hand, stack and seat changes take effect at the next hand, and the dialog says so. Set dealer and Set blinds correct the current hand; if the blinds already posted no longer fit, the change is still allowed and the step to fix is highlighted.
 3. **Hand timeline.** Every event of the current hand as a chip. Select a chip (click it, or `Left` and `Right`) and press Edit selected step (`E`, or double-click), Insert before (`I`) or Delete step (`Delete`); each opens the edit dialog. Undo last removes the newest event. After any edit the advice, the pot and the opponent stats recompute, and the first illegal later event (if any) is highlighted for the user to fix. Events the engine fixed automatically (a call that became a check, a bet that became a raise, a bet larger than the stack that became all-in) are marked on their chips so the user can see what changed.
-4. **Notes and stats for the selected player.** Core stats with the number of hands seen (built in M8a: VPIP, PFR, 3-bet, fold to 3-bet, c-bet, fold to c-bet, aggression and WTSD, each shown as its share with how many chances it is based on, for example "VPIP 33% (2/6)"; finished hands only, in every session under the same name), a line with what the advice uses (shrunk toward the placeholder priors), Rename, Merge into… and Reset stats (each opens the command palette with the command filled in), automatic notes, and a field for manual notes (M8b). Each automatic note says what the app saw (for example "raised big on the river, all-in, showed no value hand: counted as a bluff") and has a Delete button that also removes its small stat nudge.
+4. **Notes and stats for the selected player.** Core stats with the number of hands seen (built in M8a: VPIP, PFR, 3-bet, fold to 3-bet, c-bet, fold to c-bet, aggression and WTSD, each shown as its share with how many chances it is based on, for example "VPIP 33% (2/6)"; finished hands only, in every session under the same name), a line with what the advice uses (shrunk toward the placeholder priors), Rename, Merge into… and Reset stats (each opens the command palette with the command filled in), automatic notes (newest first, "Auto · hand 11 · ..."; Delete removes the note and its nudge, and it does not come back if the hand is analysed again), and a field for manual notes (`N` focuses it, Enter adds; shown but never used in the math). Each automatic note says what the app saw (for example "raised big on the river, all-in, showed no value hand: counted as a bluff") and has a Delete button that also removes its small stat nudge.
 
 **Right column**
 
@@ -32,12 +32,12 @@ One screen holds the whole hand. Two columns under a top bar.
 - **Action shortcuts:** `F` fold, `C` call or check, `R` raise, `Enter` confirm, `Ctrl+Z` undo. The full key map is under "Keyboard" below. `N` (add a note to the selected seat) arrives with the opponent model.
 - **Seat selection:** click a seat to select it. The notes panel follows the selected seat. The seat to act is selected automatically after each action.
 - **Table events** (set dealer, blinds, sit down, stand up, rebuy) are available from the table tools and from a command palette (`Ctrl+K`).
-- **Command palette** (`Ctrl+K`, also `Cmd+K` on macOS): type a step as a short command and see the same preview as the edit dialog; `Enter` adds it. Seats are numbered from 1; the last field takes the rest of the line. Table: `button 3`, `blinds 2 3` (`0` for a dead small blind), `sit 7 200 Dana`, `stand 4`, `rebuy 4 100`, `addon 4 50`, `move 2 8`. Hand: `fold 4`, `check 4`, `call 4`, `bet 4 10`, `raise 4 20`, `allin 4`, `post 2 1`, `ante 3 1`, `straddle 4 4`, `hero Ah Kd`, `board Qs 9d 4c`, `show 4 Jh Jd`, `award 1 4 6` (pot 1 is the main pot). Players: `rename Mika to Mikka`, `merge Mikka into Mika` (one player's hands join another's), `reset Mika` (starts their stats again; the earlier hands move to "Mika (before reset 1)", which can be merged back). An unnamed seat ("Seat 4") is renamed in this session only.
+- **Command palette** (`Ctrl+K`, also `Cmd+K` on macOS): type a step as a short command and see the same preview as the edit dialog; `Enter` adds it. Seats are numbered from 1; the last field takes the rest of the line. Table: `button 3`, `blinds 2 3` (`0` for a dead small blind), `sit 7 200 Dana`, `stand 4`, `rebuy 4 100`, `addon 4 50`, `move 2 8`. Hand: `fold 4`, `check 4`, `call 4`, `bet 4 10`, `raise 4 20`, `allin 4`, `post 2 1`, `ante 3 1`, `straddle 4 4`, `hero Ah Kd`, `board Qs 9d 4c`, `show 4 Jh Jd`, `award 1 4 6` (pot 1 is the main pot). Players: `rename Mika to Mikka`, `merge Mikka into Mika` (one player's hands join another's), `reset Mika` (starts their stats again; the earlier hands move to "Mika (before reset 1)", which can be merged back). An unnamed seat ("Seat 4") is renamed in this session only. Session: `end 312` (End session with a cash-out of 312).
 - **Standing up mid-hand** asks nothing: the seat's cards fold and its committed chips stay in the pot.
 - **Advice refreshes after every event,** and the previous advice stays visible with a "stale" mark while the new one computes.
 - **Hero's cards are asked for first,** right after the blinds are posted (they are posted automatically when a hand starts). `Esc` skips them; there is no advice until they are entered (`H` brings the entry back), and they stay editable through the timeline.
 - **Every event is saved as it is entered.** If the app was closed in the middle of a hand, the next start offers to resume it (`Enter` resumes, `Esc` sets up a new table; the unfinished hand stays saved).
-- **Empty states, no sample numbers.** Session profit and the notes and stats panel show an empty state until session tracking and the opponent model exist.
+- **No sample numbers.** Profit starts at $0, and a player with no finished hands shows an empty state.
 
 ## Keyboard
 
@@ -73,7 +73,7 @@ Every key goes to the screen unless a text field has focus. Clicking a button do
 | New table screen | `Enter` | Starts the table (every field has a default); `Tab` moves between fields |
 | Resume prompt | `Enter`, `Esc` | Resume the hand, or set up a new table |
 
-Planned: `N` for notes (M8).
+`N` (when the key has no other use) puts the cursor in the note field for the selected player; `Enter` adds the note, `Esc` leaves the field.
 
 ## Other screens to design next
 

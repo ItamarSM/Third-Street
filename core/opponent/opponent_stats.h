@@ -43,6 +43,23 @@ struct StatCount {
 };
 using StatCounts = std::array<StatCount, kStatCount>;
 
+// Stats fed only by automatic notes (core/opponent/notes.h), each note one weighted data point.
+enum class NoteStat : std::uint8_t {
+    RiverBluff,  // share of shown river bets that were bluffs
+    SlowPlay,    // share of shown strong flop hands played slowly
+};
+inline constexpr int kNoteStatCount = 2;
+std::string_view noteStatLabel(NoteStat stat) noexcept;  // "River bluffs", "Slow-plays"
+std::string_view noteStatKey(NoteStat stat) noexcept;    // "river_bluff", "slow_play"
+
+// Weighted data points: notes fade, so their weights are not whole numbers.
+struct WeightedCount {
+    double chances = 0.0;
+    double times = 0.0;
+    friend bool operator==(const WeightedCount&, const WeightedCount&) = default;
+};
+using NoteCounts = std::array<WeightedCount, kNoteStatCount>;
+
 // Small samples shrink toward the prior: (n * observed + k * prior) / (n + k), with n the
 // chances seen. With no chances this is the prior; as n grows it approaches the observed share.
 double shrink(const StatCount& count, double prior, double k);
@@ -53,6 +70,11 @@ struct PlayerStats {
     StatCounts counts{};                  // what was seen
     std::array<double, kStatCount> prior{};   // the stake-level prior used
     std::array<double, kStatCount> shrunk{};  // what the advice uses
+    // Note stats: only set when the priors file has them (hasNoteStats).
+    bool hasNoteStats = false;
+    NoteCounts noteCounts{};
+    std::array<double, kNoteStatCount> notePrior{};
+    std::array<double, kNoteStatCount> noteShrunk{};  // shrunk, then kept within the cap of the prior
     friend bool operator==(const PlayerStats&, const PlayerStats&) = default;
 };
 
@@ -81,5 +103,7 @@ struct OpponentStats {
 double statFactor(const PlayerStats& stats, Stat stat, const StatsLimits& limits);
 // The same for calling preflop (VPIP minus PFR).
 double callFactor(const PlayerStats& stats, const StatsLimits& limits);
+// The same for a note stat (1 without note stats).
+double noteFactor(const PlayerStats& stats, NoteStat stat, const StatsLimits& limits);
 
 }  // namespace poker

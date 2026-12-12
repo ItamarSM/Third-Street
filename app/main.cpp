@@ -1,4 +1,5 @@
 #include <QFontDatabase>
+#include <QImage>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -46,11 +47,13 @@ void runDemo(HandController* controller, bool history) {
     if (history) {
         // Six finished hands first (sample play), so the stats panel has data; the button goes
         // round once and hero is on the button again. "~" skips hero's cards.
-        const QString raiseAndTakeIt = "~ r6\n f f f f f \n";
-        const QString reRaise = "~ r6\n r18\n f f f f f \n";
-        const QString cbet = "~ f f f r6\n f c 2c7d9h c r8\n f \n";
-        const QString showdown = "~ f f f c c c 2c7d9h c c c js c c c 4d c c c ahas khks qhqs \n";
-        keys(raiseAndTakeIt + reRaise + cbet + showdown + reRaise + cbet);
+        const QString heroSteals = "~ f f f r6\n f f \n";                          // hand 1: hero raises on the button, wins the blinds
+        const QString bluff = "~ f f f c c c 2c7d9h c c c js c c c 4d r10\n f c ahas 3h5s \n";  // hand 2: Ori bluffs the river, Lee calls with aces
+        const QString reRaise = "~ r6\n r18\n f f f f f \n";                      // hand 3: Sam opens, hero re-raises
+        const QString cbet = "~ f f f r6\n f c 2c7d9h c r8\n f \n";               // hand 4: Mika c-bets, Sam folds
+        const QString showdown = "~ f f f c c c 2c7d9h c c c js c c c 4d c c c ahas khks qhqs \n";  // hand 5: checked down
+        const QString raiseAndTakeIt = "~ r6\n f f f f f \n";                      // hand 6: Ori opens, everyone folds
+        keys(heroSteals + bluff + reRaise + cbet + showdown + raiseAndTakeIt);
     }
     keys("ahkd r6\n f c");  // hero A♥ K♦; Mika raises to 6, Dana folds, Sam calls
     controller->selectSeat(3);  // inspect Mika, as in the mockup
@@ -83,11 +86,15 @@ int main(int argc, char* argv[]) {
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
     auto* controller = window ? window->findChild<HandController*>() : nullptr;
     if (args.contains("--demo") && controller) {
-        runDemo(controller, argument(args, "--demo-open") == "stats");
+        const QString openWhat = argument(args, "--demo-open");
+        runDemo(controller, openWhat == "stats" || openWhat == "notes");
+        if (openWhat == "notes") controller->selectSeat(2);  // Ori, who bluffed in hand 2
         // --demo-open edit: the edit dialog on Mika's raise, changed to 20.
         // --demo-open conflict: deleting Mika's raise, which makes a later step illegal.
         // --demo-open tool: the Rebuy table tool for Sam.
         // --demo-open stats: six sample hands first, so the stats panel (Mika) has data.
+        // --demo-open notes: the same hands, with Ori (an automatic note) selected.
+        // --crop-top N saves only the top N pixels (the top bar).
         const QString open = argument(args, "--demo-open");
         if (open == "edit") {
             controller->editStep(3);
@@ -115,7 +122,10 @@ int main(int argc, char* argv[]) {
                 return;
             }
             timer->stop();
-            const bool saved = window->grabWindow().save(shotPath);
+            QImage image = window->grabWindow();
+            const int crop = argument(args, "--crop-top").toInt();
+            if (crop > 0) image = image.copy(0, 0, image.width(), std::min(crop, image.height()));
+            const bool saved = image.save(shotPath);
             delete waited;
             QCoreApplication::exit(saved ? 0 : 2);
         });

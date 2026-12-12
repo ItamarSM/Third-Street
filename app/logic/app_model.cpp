@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <ctime>
 #include <map>
 #include <utility>
 
 #include "app/logic/format.h"
+#include "core/opponent/notes.h"
 #include "core/state/rules.h"
 
 namespace poker::app {
@@ -21,7 +23,9 @@ AppModel::AppModel(storage::Database database, std::shared_ptr<const AdviceData>
         inboxReady_.notify_all();
         if (resultReady_) resultReady_();
     });
+    clock_ = [] { return static_cast<std::int64_t>(std::time(nullptr)); };
     book_.rebuild(session_.database());
+    refreshNotes();
     previewRunner_ = std::make_unique<AdviceRunner>(data_, [this](AdviceResult result) {
         {
             std::lock_guard lock(inboxMutex_);
@@ -52,6 +56,7 @@ void AppModel::afterChange() {
     if (session_.hasHand() && (session_.state().complete || book_.counts(session_.handId()))) {
         book_.updateHand(session_.database(), session_.handId());
     }
+    regenerateNotes();
     ++generation_;
     input_.setSuggestedRaise(std::nullopt);
     const HandState& s = session_.state();
@@ -63,13 +68,152 @@ void AppModel::afterChange() {
     } else if (selectedStep_ >= static_cast<int>(session_.events().size())) {
         selectedStep_ = -1;
     }
-    const bool heroTurn = session_.hasHand() && !session_.replay().conflict && s.toAct &&
-                          *s.toAct == s.config.heroSeat && s.heroCards.has_value();
+    requestAdvice();
+}
+
+void AppModel::requestAdvice() {
+    if (!session_.hasHand()) return;
+    const HandState& s = session_.state();
+    const bool heroTurn = !session_.replay().conflict && s.toAct && *s.toAct == s.config.heroSeat && s.heroCards.has_value();
     if (heroTurn) {
         requested_ = generation_;
         runner_->submit({generation_, session_.table(), session_.events(),
                          adviceSeed(session_.handId(), session_.events().size()), tableStats()});
     }
+}
+
+void AppModel::regenerateNotes() {
+    if (!session_.hasHand() || !data_->postflop) return;
+    storage::Database& db = session_.database();
+    const storage::Id hand = session_.handId();
+    const auto existing = db.handNotes(hand);
+    const bool hadAuto = std::any_of(existing.begin(), existing.end(), [](const storage::NoteRecord& n) {
+        return n.source == storage::NoteSource::Auto && !n.dismissed;
+    });
+    if (!session_.state().complete) {
+        if (hadAuto) {
+            db.deleteAutoNotes(hand);
+            refreshNotes();
+        }
+        return;
+    }
+    db.deleteAutoNotes(hand);
+    for (const AutoNote& n : analyseShowdown(session_.table(), session_.events(), *data_->postflop)) {
+        const auto& player = session_.seatPlayers()[static_cast<std::size_t>(n.seat)];
+        if (!player) continue;
+        const std::string label(noteLabel(n.kind));
+        const bool dismissed = std::any_of(existing.begin(), existing.end(), [&](const storage::NoteRecord& e) {
+            return e.dismissed && e.playerId == *player && e.label == label;
+        });
+        if (dismissed) continue;  // the user deleted this note; analysing again does not bring it back
+        db.addNote({0, *player, hand, static_cast<int>(n.eventIndex), storage::NoteSource::Auto, label, 1.0, n.text, clock_(), false});
+    }
+    refreshNotes();
+}
+
+void AppModel::refreshNotes() {
+    notes_.clear();
+    const storage::Database& db = session_.database();
+    std::map<storage::Id, std::string> keyOf;
+    for (const storage::PlayerRecord& p : db.allPlayers()) keyOf[p.id] = identityKey(p.nickname, p.sessionId);
+    for (const storage::NoteListing& l : db.allNotes()) {
+        if (l.note.dismissed) continue;
+        const auto it = keyOf.find(l.note.playerId);
+        if (it == keyOf.end()) continue;
+        notes_.push_back({l.note.id, it->second, l.note.source, l.note.label, l.note.text, l.note.handId, l.handNumber});
+    }
+}
+
+NoteCounts AppModel::noteCounts(const std::string& key) const {
+    NoteCounts counts{};
+    if (!data_->priors || !data_->priors->hasNoteStats()) return counts;
+    for (const NoteEntry& n : notes_) {
+        if (n.key != key || n.source != storage::NoteSource::Auto) continue;
+        const auto kind = parseNoteLabel(n.label);
+        if (!kind) continue;
+        const double w = data_->priors->noteWeight(n.handId ? book_.handsAfter(key, *n.handId) : 0);
+        WeightedCount& c = counts[static_cast<std::size_t>(noteStatOf(*kind))];
+        c.chances += w;
+        if (noteCountsAsDid(*kind)) c.times += w;
+    }
+    return counts;
+}
+
+std::optional<std::string> AppModel::addNote(const std::string& text) {
+    const auto b = text.find_first_not_of(" \t");
+    if (b == std::string::npos) return "Type the note first.";
+    if (!session_.hasHand()) return "There is no table yet.";
+    const int seat = selectedSeat_ >= 0 ? selectedSeat_ : session_.state().config.heroSeat;
+    const auto& player = session_.seatPlayers()[static_cast<std::size_t>(seat)];
+    if (!player) return "This seat has no player.";
+    const auto e = text.find_last_not_of(" \t");
+    session_.database().addNote({0, *player, session_.handId(), std::nullopt, storage::NoteSource::User, "note", 0.0,
+                                 text.substr(b, e - b + 1), clock_(), false});
+    refreshNotes();
+    return std::nullopt;
+}
+
+void AppModel::deleteNote(std::int64_t noteId) {
+    const auto it = std::find_if(notes_.begin(), notes_.end(), [&](const NoteEntry& n) { return n.id == noteId; });
+    if (it == notes_.end()) return;
+    if (it->source == storage::NoteSource::Auto) {
+        session_.database().dismissNote(noteId);  // kept, so analysing the hand again does not bring it back
+    } else {
+        session_.database().deleteNote(noteId);
+    }
+    refreshNotes();
+    ++generation_;  // the stats changed: advice again
+    requestAdvice();
+}
+
+AppModel::Money AppModel::sessionMoney() const {
+    Money m;
+    if (!session_.hasHand()) return m;
+    const storage::Database& db = session_.database();
+    const storage::Id sid = session_.sessionId();
+    const int hero = session_.table().config.heroSeat;
+    const auto rebuys = [&](const std::vector<Event>& events) {
+        Chips total = 0;
+        for (const Event& e : events) {
+            if (const auto* r = std::get_if<Rebuy>(&e); r && r->seat == hero) total += r->amount;
+            if (const auto* a = std::get_if<AddOn>(&e); a && a->seat == hero) total += a->amount;
+        }
+        return total;
+    };
+    const auto hands = db.hands(sid);
+    if (!startingStack_.count(sid) && !hands.empty()) {
+        const auto first = std::min_element(hands.begin(), hands.end(), [](const auto& a, const auto& b) { return a.handNumber < b.handNumber; });
+        startingStack_[sid] = db.loadHand(first->id).table.seats[static_cast<std::size_t>(hero)].stack;
+    }
+    m.buyIns = startingStack_.count(sid) ? startingStack_[sid] : 0;
+    for (const storage::HandSummary& h : hands) {
+        if (h.id == session_.handId()) {
+            m.buyIns += rebuys(session_.events());
+            if (session_.state().complete) {
+                m.profit += h.heroNet.value_or(0);
+                ++m.hands;
+            }
+            continue;
+        }
+        if (!handMoney_.count(h.id)) handMoney_[h.id] = {h.complete ? h.heroNet.value_or(0) : 0, rebuys(db.loadHand(h.id).events)};
+        m.buyIns += handMoney_[h.id].second;
+        if (h.complete) {
+            m.profit += handMoney_[h.id].first;
+            ++m.hands;
+        }
+    }
+    return m;
+}
+
+bool AppModel::canEndSession() const {
+    if (!session_.hasHand()) return false;
+    if (session_.state().complete) return true;
+    // A hand with nothing played yet (blinds, cards, table changes) can be left behind.
+    return std::none_of(session_.events().begin(), session_.events().end(), [](const Event& e) {
+        return std::holds_alternative<Fold>(e) || std::holds_alternative<Check>(e) || std::holds_alternative<Call>(e) ||
+               std::holds_alternative<Bet>(e) || std::holds_alternative<Raise>(e) || std::holds_alternative<AllIn>(e) ||
+               std::holds_alternative<Board>(e) || std::holds_alternative<Showdown>(e);
+    });
 }
 
 void AppModel::resume(storage::Id handId) {
@@ -219,6 +363,23 @@ std::string payoutText(const HandState& s) {
         const Payout& p = s.payouts[i];
         out += playerName(s, p.seat) + (p.seat == s.config.heroSeat ? " win " : " wins ") + formatChips(p.amount);
     }
+    return out;
+}
+
+// "45m", "2h 05m".
+std::string durationText(std::int64_t seconds) {
+    if (seconds < 3600) return std::to_string(seconds / 60) + "m";
+    const auto minutes = seconds % 3600 / 60;
+    return std::to_string(seconds / 3600) + "h " + (minutes < 10 ? "0" : "") + std::to_string(minutes) + "m";
+}
+
+// Profit in big blinds: "+1.5", "-10", "0".
+std::string bigBlindsText(Chips profit, Chips bigBlind) {
+    if (profit == 0 || bigBlind <= 0) return "0";
+    char text[32];
+    std::snprintf(text, sizeof text, "%+.1f", static_cast<double>(profit) / static_cast<double>(bigBlind));
+    std::string out = text;
+    if (out.size() > 2 && out.substr(out.size() - 2) == ".0") out.resize(out.size() - 2);
     return out;
 }
 
@@ -403,8 +564,37 @@ ScreenView AppModel::view() const {
                 for (std::size_t i = 0; i < kStatCount; ++i) {
                     st.usedText += (i ? " · " : "") + std::string(statLabel(static_cast<Stat>(i))) + " " + percent(ps->shrunk[i]);
                 }
+                if (ps->hasNoteStats && (ps->noteCounts[0].chances > 0 || ps->noteCounts[1].chances > 0)) {
+                    for (std::size_t i = 0; i < kNoteStatCount; ++i) {
+                        if (ps->noteCounts[i].chances <= 0) continue;
+                        st.usedText += " · " + std::string(noteStatLabel(static_cast<NoteStat>(i))) + " " + percent(ps->noteShrunk[i]) +
+                                       " (from notes)";
+                    }
+                }
             }
         }
+        // Notes for this player, newest first.
+        const std::string key = seatKey(selected);
+        for (auto it = notes_.rbegin(); it != notes_.rend(); ++it) {
+            if (it->key != key) continue;
+            const bool automatic = it->source == storage::NoteSource::Auto;
+            st.notes.push_back({it->id,
+                                std::string(automatic ? "Auto" : "Note") + (it->handNumber ? " · hand " + std::to_string(*it->handNumber) : ""),
+                                it->text, automatic});
+        }
+        st.canAddNote = session_.seatPlayers()[static_cast<std::size_t>(selected)].has_value();
+        if (st.notes.empty()) st.notesText = "No notes yet. Shown hands add automatic notes; press N to add your own.";
+    }
+    {
+        const Money money = sessionMoney();
+        ProfitView& p = v.profit;
+        p.known = true;
+        p.negative = money.profit < 0;
+        p.trackedStack = money.buyIns + money.profit;
+        p.text = (money.profit > 0 ? "+" : "") + formatChips(money.profit) + " · " + bigBlindsText(money.profit, config.stakes.bigBlind) + " bb";
+        const auto record = session_.database().session(session_.sessionId());
+        const std::int64_t seconds = record ? std::max<std::int64_t>(0, clock_() - record->startedAt) : 0;
+        p.sub = "Session profit · " + durationText(seconds) + " · " + std::to_string(money.hands) + (money.hands == 1 ? " hand" : " hands");
     }
     const std::string selectedPosition = positionOf(s, selected);
     v.notesTitle = playerName(s, selected) + (selectedPosition.empty() ? "" : " · " + selectedPosition) + " · notes and stats";
@@ -547,7 +737,26 @@ ScreenView AppModel::view() const {
         if (editor_.op == EditOp::Replace || editor_.op == EditOp::Erase) {
             if (editor_.index < v.timeline.size()) ed.oldText = v.timeline[editor_.index].text;
         }
-        if (!editor_.playerCommand.empty() && editor_.canApply) {
+        if (editor_.playerCommand == "end" && editor_.canApply) {
+            const Money money = sessionMoney();
+            const Chips tracked = money.buyIns + money.profit;
+            const Chips bb = s.config.stakes.bigBlind;
+            const auto record = session_.database().session(session_.sessionId());
+            const std::int64_t seconds = record ? std::max<std::int64_t>(0, clock_() - record->startedAt) : 0;
+            const std::string duration = durationText(seconds);
+            const std::string signedProfit = (money.profit > 0 ? "+" : "") + formatChips(money.profit);
+            const std::string bbs = bigBlindsText(money.profit, bb);
+            ed.newText = "Ends the session: " + std::to_string(money.hands) + (money.hands == 1 ? " hand" : " hands") + " in " +
+                         duration + ". Buy-ins " + formatChips(money.buyIns) + ", tracked stack " + formatChips(tracked) +
+                         " (profit " + signedProfit + ", " + bbs + " bb). Cash-out " + formatChips(editor_.cashOut) + ".";
+            if (editor_.cashOut != tracked) {
+                const Chips diff = editor_.cashOut - tracked;
+                ed.conflictText = "Mismatch: you entered " + formatChips(editor_.cashOut) + ", but the tracked stack is " +
+                                  formatChips(tracked) + " (" + formatChips(diff < 0 ? -diff : diff) + (diff < 0 ? " less" : " more") +
+                                  "). A missed rebuy, add-on or pot can explain it; the session is saved with the amount you entered.";
+            }
+            ed.applyText = "End session";
+        } else if (!editor_.playerCommand.empty() && editor_.canApply) {
             const PlayerTotals* t = book_.totals(identityKey(editor_.playerFrom, session_.sessionId()));
             const int hands = t ? t->hands : 0;
             const std::string handsText = std::to_string(hands) + (hands == 1 ? " finished hand" : " finished hands");
@@ -702,6 +911,23 @@ void AppModel::refreshPreview() {
         const auto wordEnd = trimmed.find(' ');
         std::string word = trimmed.substr(0, wordEnd);
         for (char& ch : word) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (word == "end") {
+            ed.playerCommand = word;
+            std::string digits;
+            for (const char ch : trimmed.substr(wordEnd == std::string::npos ? trimmed.size() : wordEnd)) {
+                if (std::isdigit(static_cast<unsigned char>(ch))) digits.push_back(ch);
+                else if (ch != ' ' && ch != '$' && ch != ',') digits = "x";
+            }
+            if (digits.empty() || digits.find('x') != std::string::npos || digits.size() > 12) {
+                ed.error = "Type the cash-out amount, for example: end " + std::to_string(sessionMoney().buyIns + sessionMoney().profit) + ".";
+            } else if (!canEndSession()) {
+                ed.error = "Finish the current hand first (or undo it back to the blinds).";
+            } else {
+                ed.cashOut = std::stoll(digits);
+                ed.canApply = true;
+            }
+            return;
+        }
         if (word == "rename" || word == "merge" || word == "reset") {
             ed.playerCommand = word;
             // A space at the end lets "merge A into" (nothing after the separator yet) be read.
@@ -791,7 +1017,20 @@ std::optional<std::string> AppModel::applyEdit() {
         const std::string command = editor_.playerCommand;
         const std::string from = editor_.playerFrom;
         const std::string to = editor_.playerTo;
+        const Chips cashOut = editor_.cashOut;
         closeEditor();
+        if (command == "end") {
+            const Money money = sessionMoney();
+            storage::Database& db = session_.database();
+            const auto record = db.session(session_.sessionId());
+            const std::int64_t duration = record ? std::max<std::int64_t>(0, clock_() - record->startedAt) : 0;
+            db.saveSessionResult({session_.sessionId(), money.buyIns, cashOut, money.hands, duration});
+            change([&] {
+                session_.closeSession();
+                return 0;
+            });
+            return std::nullopt;
+        }
         change([&] {
             if (command == "reset") {
                 std::string archive;
@@ -803,7 +1042,9 @@ std::optional<std::string> AppModel::applyEdit() {
             } else {
                 session_.renamePlayer(from, to);  // a merge gives `from` the existing player's name
             }
-            book_.rebuild(session_.database());
+            clock_ = [] { return static_cast<std::int64_t>(std::time(nullptr)); };
+    book_.rebuild(session_.database());
+    refreshNotes();
             return 0;
         });
         return std::nullopt;
@@ -850,9 +1091,10 @@ std::optional<std::string> AppModel::findPlayerName(const std::string& name) con
 
 std::optional<PlayerStats> AppModel::statsForSeat(int seat) const {
     if (!session_.hasHand() || !data_->priors) return std::nullopt;
-    const PlayerTotals* t = book_.totals(seatKey(seat));
+    const std::string key = seatKey(seat);
+    const PlayerTotals* t = book_.totals(key);
     if (!t) return std::nullopt;
-    return makePlayerStats(t->name, t->hands, t->counts, *data_->priors, session_.table().config.stakes.bigBlind);
+    return makePlayerStats(t->name, t->hands, t->counts, *data_->priors, session_.table().config.stakes.bigBlind, noteCounts(key));
 }
 
 OpponentStats AppModel::tableStats() const {

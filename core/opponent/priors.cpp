@@ -1,5 +1,7 @@
 #include "core/opponent/priors.h"
 
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -51,6 +53,23 @@ OpponentPriors OpponentPriors::parse(std::string_view text, const std::string& n
             p.tendencyMinChances_ = *v;
             return;
         }
+        if (w[0] == "note" && w.size() == 4) {
+            const std::optional<NoteStat> stat = w[1] == "river_bluff" ? std::optional(NoteStat::RiverBluff)
+                                                 : w[1] == "slow_play" ? std::optional(NoteStat::SlowPlay)
+                                                                       : std::nullopt;
+            if (!stat) fail(name, n, "unknown note stat '" + std::string(w[1]) + "' (river_bluff or slow_play)");
+            p.notePriors_[static_cast<std::size_t>(*stat)] =
+                StatPrior{number(name, n, w[2], 0.0, 1.0, "0 to 1"), number(name, n, w[3], 0.0, 10000.0, "0 to 10000")};
+            return;
+        }
+        if (w[0] == "note_half_life" && w.size() == 2) {
+            p.noteHalfLife_ = number(name, n, w[1], 1.0, 100000.0, "1 to 100000");
+            return;
+        }
+        if (w[0] == "note_cap" && w.size() == 2) {
+            p.noteCap_ = number(name, n, w[1], 0.0, 1.0, "0 to 1");
+            return;
+        }
         if (w[0] == "band" && w.size() == 2) {
             Band b;
             if (w[1] != "*") {
@@ -83,6 +102,10 @@ OpponentPriors OpponentPriors::parse(std::string_view text, const std::string& n
         }
     }
     if (!hasDefault) fail(name, 0, "a 'band *' default is needed");
+    const int noteLines = (p.notePriors_[0] ? 1 : 0) + (p.notePriors_[1] ? 1 : 0) + (p.noteHalfLife_ ? 1 : 0) + (p.noteCap_ ? 1 : 0);
+    if (noteLines != 0 && noteLines != 4) {
+        fail(name, 0, "note stats need all of 'note river_bluff', 'note slow_play', 'note_half_life' and 'note_cap'");
+    }
     return p;
 }
 
@@ -105,6 +128,11 @@ const std::array<StatPrior, kStatCount>& OpponentPriors::forBigBlind(Chips bigBl
     throw PriorsError("no default band");  // parse() guarantees one
 }
 
+double OpponentPriors::noteWeight(int handsSince) const {
+    if (!noteHalfLife_) return 0.0;
+    return std::pow(0.5, static_cast<double>(std::max(0, handsSince)) / *noteHalfLife_);
+}
+
 StatsLimits OpponentPriors::limits() const {
     StatsLimits l;
     l.maxFactor = maxFactor_;
@@ -115,7 +143,7 @@ StatsLimits OpponentPriors::limits() const {
 }
 
 PlayerStats makePlayerStats(std::string name, int hands, const StatCounts& counts, const OpponentPriors& priors,
-                            Chips bigBlind) {
+                            Chips bigBlind, const NoteCounts& noteCounts) {
     PlayerStats s;
     s.name = std::move(name);
     s.hands = hands;
@@ -124,6 +152,17 @@ PlayerStats makePlayerStats(std::string name, int hands, const StatCounts& count
     for (std::size_t i = 0; i < kStatCount; ++i) {
         s.prior[i] = band[i].value;
         s.shrunk[i] = shrink(counts[i], band[i].value, band[i].k);
+    }
+    if (priors.hasNoteStats()) {
+        s.hasNoteStats = true;
+        s.noteCounts = noteCounts;
+        for (std::size_t i = 0; i < kNoteStatCount; ++i) {
+            const StatPrior& prior = *priors.notePriors()[i];
+            const WeightedCount& c = noteCounts[i];
+            const double shrunk = c.chances + prior.k > 0.0 ? (c.times + prior.k * prior.value) / (c.chances + prior.k) : prior.value;
+            s.notePrior[i] = prior.value;
+            s.noteShrunk[i] = std::clamp(shrunk, prior.value - priors.noteCap(), prior.value + priors.noteCap());
+        }
     }
     return s;
 }

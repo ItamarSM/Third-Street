@@ -76,6 +76,13 @@ public:
     Q_INVOKABLE void openPalette();
     // Opens the palette with a player command for the selected player: "rename", "merge", "reset".
     Q_INVOKABLE void openPlayerCommand(const QString& command);
+    // Notes: a manual note for the selected player (returns why not, or ""); delete a note.
+    Q_INVOKABLE QString addNote(const QString& text);
+    Q_INVOKABLE void deleteNote(qint64 noteId);
+    // Opens the palette with "end <tracked stack>" (End session).
+    Q_INVOKABLE void openEndSession();
+    // Refreshes time-dependent text (session time).
+    Q_INVOKABLE void tick();
     Q_INVOKABLE void setDraftField(const QString& key, const QString& value);
     Q_INVOKABLE void setCommand(const QString& text);
     Q_INVOKABLE void applyEdit();

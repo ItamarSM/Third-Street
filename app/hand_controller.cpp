@@ -139,13 +139,25 @@ QVariantMap toVariant(const ScreenView& v) {
                              {"applyText", q(e.applyText)}};
     QStringList statChips;
     for (const auto& chip : v.stats.chips) statChips.append(q(chip));
+    QVariantList playerNotes;
+    for (const NoteView& n : v.stats.notes) {
+        playerNotes.append(QVariantMap{{"id", QVariant::fromValue<qint64>(n.id)}, {"title", q(n.title)}, {"text", q(n.text)}, {"automatic", n.automatic}});
+    }
+    const QVariantMap profit{{"known", v.profit.known},
+                             {"text", q(v.profit.text)},
+                             {"sub", q(v.profit.sub)},
+                             {"negative", v.profit.negative}};
     const QVariantMap stats{{"handsText", q(v.stats.handsText)},
+                            {"notes", playerNotes},
+                            {"notesText", q(v.stats.notesText)},
+                            {"canAddNote", v.stats.canAddNote},
                             {"chips", statChips},
                             {"usedText", q(v.stats.usedText)},
                             {"emptyText", q(v.stats.emptyText)},
                             {"playerName", q(v.stats.playerName)}};
     return QVariantMap{{"hasHand", v.hasHand},
                        {"stats", stats},
+                       {"profit", profit},
                        {"editor", editor},
                        {"selectedStep", v.selectedStep},
                        {"expect", expectName(v.expect)},
@@ -337,6 +349,17 @@ void HandController::openTool(const QString& kind) {
     run([&] { model_->openEditor(EditOp::Append, std::nullopt, kind.toStdString()); });
 }
 void HandController::openPalette() { run([&] { model_->openPalette(); }); }
+QString HandController::addNote(const QString& text) {
+    if (!model_) return "The app is not ready.";
+    std::optional<std::string> error;
+    run([&] { error = model_->addNote(text.toStdString()); });
+    return error ? q(*error) : QString();
+}
+void HandController::deleteNote(qint64 noteId) { run([&] { model_->deleteNote(noteId); }); }
+void HandController::openEndSession() {
+    run([&] { model_->openPalette("end " + std::to_string(model_->view().profit.trackedStack)); });
+}
+void HandController::tick() { run([] {}); }
 void HandController::openPlayerCommand(const QString& command) {
     run([&] {
         const std::string name = model_->view().stats.playerName;

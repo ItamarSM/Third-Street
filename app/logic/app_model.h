@@ -9,6 +9,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -142,6 +143,13 @@ struct EditorView {
     std::string applyText;  // "Apply", "Insert", "Delete", "Add"
 };
 
+struct NoteView {
+    std::int64_t id = 0;
+    std::string title;  // "Auto · hand 11" or "Note · hand 7"
+    std::string text;
+    bool automatic = false;
+};
+
 // The selected player's stats (notes and stats panel).
 struct StatsView {
     std::string handsText;  // "8 hands seen"
@@ -149,6 +157,18 @@ struct StatsView {
     std::string usedText;   // what the advice uses, shrunk toward the priors
     std::string emptyText;  // when nothing is known yet
     std::string playerName; // for rename, merge and reset
+    std::vector<NoteView> notes;  // newest first; dismissed notes are not listed
+    std::string notesText;        // when there are none, or the note stats used
+    bool canAddNote = false;
+};
+
+// Session profit (top bar).
+struct ProfitView {
+    bool known = false;
+    std::string text;   // "+$84 · +42 bb"
+    std::string sub;    // "Session profit · 2h 10m · 14 hands"
+    bool negative = false;
+    Chips trackedStack = 0;  // buy-ins plus profit
 };
 
 struct ScreenView {
@@ -170,6 +190,7 @@ struct ScreenView {
     int selectedStep = -1;
     EditorView editor;
     StatsView stats;
+    ProfitView profit;
 };
 
 class AppModel {
@@ -212,6 +233,23 @@ public:
     // The stats of the player in `seat` (finished hands, shrunk toward the priors), if known.
     std::optional<PlayerStats> statsForSeat(int seat) const;
     const PlayerBook& book() const { return book_; }
+
+    // Notes (M8b). A manual note is for the selected player: shown, never used in the math.
+    std::optional<std::string> addNote(const std::string& text);
+    // Deletes a manual note; an automatic one is dismissed, so it does not come back.
+    void deleteNote(std::int64_t noteId);
+    // Weighted note data points for a player (automatic notes, not dismissed, fading).
+    NoteCounts noteCounts(const std::string& key) const;
+
+    // Session money: buy-ins (starting stack, rebuys, add-ons) and profit (finished hands).
+    struct Money {
+        Chips buyIns = 0;
+        Chips profit = 0;
+        int hands = 0;  // finished hands hero was dealt into
+    };
+    Money sessionMoney() const;
+    // The clock (Unix seconds) for session time; tests set their own.
+    void setClock(std::function<std::int64_t()> clock) { clock_ = std::move(clock); }
     void setDraftField(const std::string& key, const std::string& value);  // "kind" changes the kind
     void setCommand(const std::string& text);                               // palette
     // Applies the previewed change; returns why it cannot be applied, or nullopt.
@@ -262,7 +300,21 @@ private:
         std::string playerCommand;
         std::string playerFrom;
         std::string playerTo;
+        Chips cashOut = 0;  // "end <amount>"
     };
+    struct NoteEntry {
+        storage::Id id = 0;
+        std::string key;  // player identity
+        storage::NoteSource source = storage::NoteSource::User;
+        std::string label;
+        std::string text;
+        std::optional<storage::Id> handId;
+        std::optional<int> handNumber;
+    };
+    void refreshNotes();
+    void regenerateNotes();
+    void requestAdvice();
+    bool canEndSession() const;
     OpponentStats tableStats() const;
     std::string seatKey(int seat) const;
     std::optional<std::string> findPlayerName(const std::string& name) const;
@@ -279,6 +331,10 @@ private:
     int selectedStep_ = -1;
     Editor editor_;
     PlayerBook book_;
+    std::vector<NoteEntry> notes_;  // not dismissed, oldest first
+    std::function<std::int64_t()> clock_;
+    mutable std::map<storage::Id, std::pair<Chips, Chips>> handMoney_;  // finished hand: hero net, hero rebuys
+    mutable std::map<storage::Id, Chips> startingStack_;                // session: hero's first stack
     std::uint64_t previewGeneration_ = 0;
 
     std::mutex inboxMutex_;

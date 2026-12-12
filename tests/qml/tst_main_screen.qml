@@ -211,9 +211,38 @@ Item {
             compare(text("handsSeen"), "1 hand seen")  // the same player, renamed
         }
 
+        function test_manual_note_with_n_and_end_session() {
+            startTable()
+            keyClick(Qt.Key_Escape)  // skip hero's cards; seat 4 is to act and selected
+            type("n")                // N: the note field for the selected player
+            tryVerify(() => findChild(screen, "noteInput").activeFocus)
+            typeText("Calls too much")
+            keyClick(Qt.Key_Return)
+            tryVerify(() => state().stats.notes.length === 1)
+            compare(state().stats.notes[0].title, "Note · hand 1")
+            compare(state().stats.notes[0].text, "Calls too much")
+            type("f")  // the keyboard is back on the hand: seat 4 folds
+            compare(timeline()[timeline().length - 1], "Seat 4 folds")
+            type("f f f f")  // folds to the big blind
+            verify(state().expect === "complete")
+
+            click("endSession")  // opens the palette with "end <tracked stack>"
+            const palette = findChild(screen, "commandPalette")
+            tryVerify(() => palette.visible)
+            compare(findChild(screen, "paletteInput").text, "end 200")
+            verify(!findChild(palette, "previewConflict").visible)
+            tryVerify(() => findChild(screen, "paletteInput").activeFocus)
+            keyClick(Qt.Key_Backspace)
+            typeText("5")  // 205: a mismatch, shown before ending
+            verify(findChild(palette, "previewConflict").visible)
+            keyClick(Qt.Key_Return)
+            tryVerify(() => findChild(screen, "setupDialog").visible)  // ended: a new table can start
+        }
+
         function test_empty_states_show_no_numbers() {
             startTable()
-            compare(findChild(screen, "sessionProfit").text, "No profit data yet")
+            compare(findChild(screen, "sessionProfit").text, "$0 · 0 bb")  // no finished hand yet
+            compare(findChild(screen, "sessionProfitSub").text, "Session profit · 0m · 0 hands")
             verify(findChild(screen, "notesEmpty").visible)
             verify(findChild(screen, "studyMode") === null)  // one mode: no Study / Live switch
             verify(findChild(screen, "liveMode") === null)

@@ -95,31 +95,31 @@ TEST_CASE("the schema version is stored and kept when the file is reopened", "[s
     {
         Database db = Database::open(file.path.string());
         CHECK(db.schemaVersion() == Database::kSchemaVersion);
-        CHECK(Database::kSchemaVersion == 1);
+        CHECK(Database::kSchemaVersion == 2);
     }
     sqlite3* raw = nullptr;
     REQUIRE(sqlite3_open(file.path.string().c_str(), &raw) == SQLITE_OK);
     sqlite3_stmt* stmt = nullptr;
     REQUIRE(sqlite3_prepare_v2(raw, "PRAGMA user_version", -1, &stmt, nullptr) == SQLITE_OK);
     REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
-    CHECK(sqlite3_column_int(stmt, 0) == 1);
+    CHECK(sqlite3_column_int(stmt, 0) == 2);
     sqlite3_finalize(stmt);
     sqlite3_close(raw);
 
     Database again = Database::open(file.path.string());
-    CHECK(again.schemaVersion() == 1);
+    CHECK(again.schemaVersion() == 2);
 }
 
 TEST_CASE("a database from a newer version of the app is refused", "[storage]") {
     TempFile file;
-    rawExec(file.path, "PRAGMA user_version = 2");
+    rawExec(file.path, "PRAGMA user_version = 3");
     try {
         Database::open(file.path.string());
         FAIL("expected StorageError");
     } catch (const StorageError& e) {
         CHECK(std::string(e.what()) ==
-              "this database was made by a newer version of the app (schema 2); this version "
-              "supports schema 1 and older");
+              "this database was made by a newer version of the app (schema 3); this version "
+              "supports schema 2 and older");
     }
 }
 
@@ -367,4 +367,126 @@ TEST_CASE("hands persist in a file across closing and reopening", "[storage]") {
     Database db = Database::open(file.path.string());
     checkSameHand(db.loadHand(hand), table, events);
     CHECK(db.loadHand(hand).replay.state.complete);
+}
+
+namespace {
+
+int rawCount(const std::string& path, const char* sql) {
+    sqlite3* db = nullptr;
+    REQUIRE(sqlite3_open(path.c_str(), &db) == SQLITE_OK);
+    sqlite3_stmt* stmt = nullptr;
+    REQUIRE(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK);
+    REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
+    const int n = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    sqlite3_close(db);
+    return n;
+}
+
+// Turns a current database back into a version 1 file: the notes table without `dismissed`.
+// (Rebuilt rather than ALTER TABLE ... DROP COLUMN, which older system SQLite lacks.)
+void downgradeToVersion1(const std::filesystem::path& path) {
+    rawExec(path,
+            "PRAGMA foreign_keys = OFF;"
+            "CREATE TABLE notes_v1 (id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,"
+            " hand_id INTEGER REFERENCES hands(id) ON DELETE CASCADE, event_index INTEGER,"
+            " source TEXT NOT NULL CHECK (source IN ('auto', 'user')), label TEXT NOT NULL, nudge REAL NOT NULL DEFAULT 0,"
+            " text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);"
+            "INSERT INTO notes_v1 SELECT id, player_id, hand_id, event_index, source, label, nudge, text, created_at FROM player_notes;"
+            "DROP TABLE player_notes; ALTER TABLE notes_v1 RENAME TO player_notes;"
+            "CREATE INDEX notes_by_player ON player_notes(player_id);"
+            "PRAGMA user_version = 1;");
+}
+
+}  // namespace
+
+TEST_CASE("upgrading a version 1 database backs it up and keeps every hand, event and note", "[storage][migration]") {
+    TempFile file;
+    const std::string path = file.path.string();
+    const TableState table = makeTable({100, 100, 100, 100, 0, 0, 0, 0, 0}, 0, kOneTwo);
+    std::vector<SessionRecord> sessions;
+    std::vector<PlayerRecord> players;
+    std::vector<LoadedHand> hands;
+    std::vector<NoteRecord> notes;
+    {
+        Database db = Database::open(path);
+        const Id session = db.createSession(table.config, Mode::Study, 1'700'000'000);
+        const Id lee = db.addPlayer(session, 1, "Lee");
+        const Id ori = db.addPlayer(session, 2, "Ori");
+        SeatPlayers seats{};
+        seats[1] = lee;
+        seats[2] = ori;
+        const Id h1 = db.saveHand(session, 1, table, std::vector<Event>{PostBlind{1, 1}, PostBlind{2, 2}, Fold{3}, Fold{0}, Fold{1}}, seats);
+        const Id h2 = db.saveHand(session, 2, table, everyEventType(), seats);
+        db.addNote({0, lee, h1, 4, NoteSource::Auto, "river_bluff", 1.0, "Bet big on the river and showed nothing.", 1'700'000'100});
+        db.addNote({0, ori, std::nullopt, std::nullopt, NoteSource::User, "note", 0.0, "Tilts after losing a big pot.", 1'700'000'200});
+        db.saveSessionResult({session, 100, 140, 2, 3600});
+        sessions = db.sessions();
+        players = db.players(session);
+        hands = {db.loadHand(h1), db.loadHand(h2)};
+        notes = db.notes(lee);
+        const auto oriNotes = db.notes(ori);
+        notes.insert(notes.end(), oriNotes.begin(), oriNotes.end());
+    }
+    downgradeToVersion1(file.path);
+    REQUIRE(rawCount(path, "PRAGMA user_version") == 1);
+    const int events = rawCount(path, "SELECT count(*) FROM events");
+
+    Database db = Database::open(path);
+    CHECK(db.schemaVersion() == 2);
+    REQUIRE(db.backupPath());
+    const std::string backup = *db.backupPath();
+    CHECK(backup == path + ".schema-v1-backup");
+    REQUIRE(std::filesystem::exists(backup));
+    // The backup is the version 1 file as it was.
+    CHECK(rawCount(backup, "PRAGMA user_version") == 1);
+    CHECK(rawCount(backup, "SELECT count(*) FROM events") == events);
+    CHECK(rawCount(backup, "SELECT count(*) FROM player_notes") == 2);
+
+    // Everything is still there, and no note is dismissed.
+    CHECK(db.sessions() == sessions);
+    CHECK(db.players(sessions[0].id) == players);
+    for (const LoadedHand& before : hands) {
+        const LoadedHand after = db.loadHand(before.id);
+        CHECK(after.events == before.events);
+        CHECK(after.table == before.table);
+        CHECK(after.players == before.players);
+    }
+    std::vector<NoteRecord> after = db.notes(players[0].id);
+    const auto oriAfter = db.notes(players[1].id);
+    after.insert(after.end(), oriAfter.begin(), oriAfter.end());
+    CHECK(after == notes);
+    CHECK(rawCount(path, "SELECT count(*) FROM events") == events);
+    CHECK(db.sessionResult(sessions[0].id)->cashOut == 140);
+
+    // Dismissing works on the upgraded file; reopening an up-to-date file makes no backup.
+    db.dismissNote(after[0].id);
+    CHECK(db.notes(players[0].id)[0].dismissed);
+    CHECK_FALSE(Database::open(path).backupPath());
+
+    // A second upgrade does not overwrite the first backup.
+    downgradeToVersion1(file.path);
+    CHECK(*Database::open(path).backupPath() == path + ".schema-v1-backup-2");
+    std::filesystem::remove(backup);
+    std::filesystem::remove(path + ".schema-v1-backup-2");
+}
+
+TEST_CASE("a hand's automatic notes can be replaced, keeping the dismissed ones", "[storage]") {
+    Database db = Database::open(":memory:");
+    const TableState table = makeTable({100, 100, 100, 0, 0, 0, 0, 0, 0}, 0, kOneTwo);
+    const Id session = db.createSession(table.config, Mode::Study, 1);
+    const Id lee = db.addPlayer(session, 1, "Lee");
+    const Id hand = db.saveHand(session, 1, table, std::vector<Event>{});
+    const Id kept = db.addNote({0, lee, hand, 1, NoteSource::Auto, "slow_play", 1.0, "a", 1});
+    const Id gone = db.addNote({0, lee, hand, 2, NoteSource::Auto, "river_bluff", 1.0, "b", 1});
+    const Id user = db.addNote({0, lee, hand, std::nullopt, NoteSource::User, "note", 0.0, "c", 1});
+    db.dismissNote(kept);
+    db.deleteAutoNotes(hand);
+    std::vector<Id> left;
+    for (const auto& n : db.handNotes(hand)) left.push_back(n.id);
+    CHECK(left == std::vector<Id>{kept, user});  // the dismissed note and the user note stay
+    (void)gone;
+    const auto all = db.allNotes();
+    REQUIRE(all.size() == 2);
+    CHECK(all[0].handNumber == 1);
 }

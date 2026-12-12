@@ -21,6 +21,7 @@ std::optional<UnfinishedHand> HandSession::findUnfinishedHand() const {
     if (sessions.empty()) return std::nullopt;
     const auto latest = std::max_element(sessions.begin(), sessions.end(),
                                          [](const auto& a, const auto& b) { return a.id < b.id; });
+    if (db_.sessionResult(latest->id)) return std::nullopt;  // the session was ended
     const auto hands = db_.hands(latest->id);
     if (hands.empty()) return std::nullopt;
     const auto last = std::max_element(hands.begin(), hands.end(),
@@ -75,6 +76,17 @@ storage::SeatPlayers HandSession::seatPlayersFor(storage::Id sessionId, const Ta
         out[static_cast<std::size_t>(seat)] = found ? *found : db_.addPlayer(sessionId, seat, s.name);
     }
     return out;
+}
+
+void HandSession::closeSession() {
+    sessionId_ = 0;
+    handId_ = 0;
+    handNumber_ = 0;
+    table_ = TableState{};
+    events_.clear();
+    replay_ = ReplayResult{};
+    seatPlayers_ = {};
+    ++revision_;
 }
 
 void HandSession::renamePlayer(const std::string& from, const std::string& to) {

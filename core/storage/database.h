@@ -54,7 +54,16 @@ struct NoteRecord {
     double nudge = 0.0;  // size of the stat nudge; its meaning is defined by M8
     std::string text;
     std::int64_t createdAt = 0;  // Unix seconds
+    // An automatic note the user deleted: kept, so analysing the hand again does not bring it
+    // back, but never shown or counted (schema version 2).
+    bool dismissed = false;
     friend bool operator==(const NoteRecord&, const NoteRecord&) = default;
+};
+
+// A note with the number of its hand, for the notes panel.
+struct NoteListing {
+    NoteRecord note;
+    std::optional<int> handNumber;
 };
 
 struct SessionResultRecord {
@@ -97,11 +106,16 @@ struct LoadedHand {
 // several rows runs in one transaction. Errors throw StorageError.
 class Database {
 public:
-    static constexpr int kSchemaVersion = 1;
+    // 1: first schema. 2: player_notes.dismissed.
+    static constexpr int kSchemaVersion = 2;
 
     // Opens or creates the database at `path` (":memory:" for a private in-memory one) and
     // creates or upgrades the schema. Refuses a database whose schema is newer than this app.
+    // Before upgrading a file made by an older schema, copies it next to itself as
+    // "<path>.schema-v<old>-backup" (with "-2", "-3", ... if that name is taken).
     static Database open(const std::string& path);
+    // The backup made by open(), if it upgraded the file.
+    const std::optional<std::string>& backupPath() const { return backup_; }
 
     Database(Database&&) noexcept;
     Database& operator=(Database&&) noexcept;
@@ -149,7 +163,13 @@ public:
     // Notes.
     Id addNote(const NoteRecord& note);
     std::vector<NoteRecord> notes(Id playerId) const;
+    // Every note, dismissed ones included, oldest first, with the hand number when it has a hand.
+    std::vector<NoteListing> allNotes() const;
+    std::vector<NoteRecord> handNotes(Id handId) const;
     void deleteNote(Id noteId);
+    void dismissNote(Id noteId);
+    // Removes a hand's automatic notes that are not dismissed (before analysing it again).
+    void deleteAutoNotes(Id handId);
 
     // Session results.
     void saveSessionResult(const SessionResultRecord& result);
@@ -163,6 +183,7 @@ private:
     std::vector<Event> loadEvents(Id handId) const;
 
     std::unique_ptr<sql::Connection> db_;
+    std::optional<std::string> backup_;
 };
 
 }  // namespace poker::storage

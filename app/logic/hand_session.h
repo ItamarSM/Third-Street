@@ -57,6 +57,9 @@ public:
     // record with the seat's name, or a new one).
     const storage::SeatPlayers& seatPlayers() const { return seatPlayers_; }
     const storage::Database& database() const { return db_; }
+    storage::Database& database() { return db_; }
+    // Ends the session (after End session): no hand is open until a new table starts.
+    void closeSession();
 
     // Player identity (see player_book.h). Names the app gives unnamed seats ("Seat 4") are
     // changed in this session only; other names in every session.

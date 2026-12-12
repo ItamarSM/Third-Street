@@ -123,6 +123,9 @@ double adjustedLikelihood(const PostflopActionModel& pm, PostflopSituation situa
     const bool weak = group != HandGroup::StrongMade && group != HandGroup::StrongDraw;
     const double aggression = statFactor(*ps, Stat::Aggression, limits);
     const double fold = facing && street == Street::Flop ? statFactor(*ps, Stat::FoldToCBet, limits) : 1.0;
+    // Note stats: river bets with air (bluffs), and strong flop hands checked or called (slow-plays).
+    const double bluff = street == Street::River && group == HandGroup::Air ? noteFactor(*ps, NoteStat::RiverBluff, limits) : 1.0;
+    const double slow = street == Street::Flop && group == HandGroup::StrongMade ? noteFactor(*ps, NoteStat::SlowPlay, limits) : 1.0;
     std::array<double, 3> w{};
     double sum = 0.0;
     for (std::size_t i = 0; i < 3; ++i) {
@@ -130,6 +133,8 @@ double adjustedLikelihood(const PostflopActionModel& pm, PostflopSituation situa
         w[i] = pm.likelihood(situation, a, group);
         const bool aggressive = a == PostflopAction::BetSmall || a == PostflopAction::BetLarge || a == PostflopAction::Raise;
         if (aggressive && weak) w[i] *= aggression;
+        if (aggressive) w[i] *= bluff;
+        if (a == PostflopAction::Check || a == PostflopAction::Call) w[i] *= slow;
         if (a == PostflopAction::Fold) w[i] *= fold;
         sum += w[i];
     }

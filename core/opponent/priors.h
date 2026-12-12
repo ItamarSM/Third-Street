@@ -10,6 +10,13 @@
 //   band 2                   priors for big blinds up to 2 chips ("band *" is the default, required)
 //   vpip 0.28 20             <stat key> <prior share 0 to 1> <k: weight of the prior in hands>
 //
+// Optional, for the stats fed by automatic notes (all four lines, or none: then notes move
+// nothing):
+//   note river_bluff 0.30 10 <note stat key> <prior share> <k>
+//   note slow_play 0.20 10
+//   note_half_life 200       a note's weight halves every this many hands the player plays after it
+//   note_cap 0.15            notes alone move a note stat at most this far from its prior
+//
 // Every band must list all eight stats. Bands are tried in file order; the first whose limit is
 // at least the big blind is used, else "*".
 
@@ -55,10 +62,22 @@ private:
     double tendencyMinFactor_ = 1.0;
     int tendencyMinChances_ = 10;
     bool placeholder_ = false;
+    std::array<std::optional<StatPrior>, kNoteStatCount> notePriors_{};
+    std::optional<double> noteHalfLife_;
+    std::optional<double> noteCap_;
+
+public:
+    bool hasNoteStats() const { return notePriors_[0] && notePriors_[1] && noteHalfLife_ && noteCap_; }
+    // A note's weight after the player has played `handsSince` more hands (1 for a new note).
+    double noteWeight(int handsSince) const;
+    const std::array<std::optional<StatPrior>, kNoteStatCount>& notePriors() const { return notePriors_; }
+    double noteCap() const { return noteCap_.value_or(0.0); }
 };
 
 // A player's stats from their counts: each stat shrunk toward the prior for the table's stakes.
+// Note stats are shrunk the same way from their weighted counts, then kept within note_cap of
+// the prior.
 PlayerStats makePlayerStats(std::string name, int hands, const StatCounts& counts, const OpponentPriors& priors,
-                            Chips bigBlind);
+                            Chips bigBlind, const NoteCounts& noteCounts = {});
 
 }  // namespace poker

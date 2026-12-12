@@ -95,6 +95,19 @@ void PlayerBook::updateHand(const storage::Database& db, storage::Id handId) {
     }
 }
 
+int PlayerBook::handsAfter(const std::string& key, storage::Id handId) const {
+    int n = 0;
+    for (auto it = perHand_.upper_bound(handId); it != perHand_.end(); ++it) {
+        for (const SeatLine& line : it->second) {
+            if (line.key == key) {
+                ++n;
+                break;
+            }
+        }
+    }
+    return n;
+}
+
 const PlayerTotals* PlayerBook::totals(const std::string& key) const {
     const auto it = totals_.find(key);
     return it == totals_.end() ? nullptr : &it->second;
