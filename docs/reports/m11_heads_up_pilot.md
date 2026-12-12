@@ -243,4 +243,4 @@ After this report, the table was also solved at 3, 4, 5 and 8 bb. Each stack now
 | 5 bb | 6 | 100 | 0.351 | 56.1% | 43.8% | 0.1% | 0.0% |
 | 8 bb | 8 | 200 | 0.443 | 67.1% | 26.0% | 6.9% | 2.1% |
 
-The 6 to 200 bb rows are unchanged from the tables above. All twelve depths, base and sensitivity runs, solve in 6.3 s with 9 MB peak memory. The table file is 625 KB.
+The 6 to 200 bb rows are unchanged from the tables above. All twelve depths, base and sensitivity runs, solve in 6.3 s with 9 MB peak memory. The table file is 529 KB (541,326 bytes).
