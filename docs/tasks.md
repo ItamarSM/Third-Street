@@ -118,4 +118,4 @@ Real strategy data from our own preflop solver (decision of December 2026; an op
 
 ## Later
 
-Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), the Study review screen for saved hands, an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
+Heads-up postflop strategy tables (an open-source postflop solver plus a converter is the candidate), the Study review screen for saved hands, an optional "hide advice until I act" setting (the advice card stays covered until the user enters their own action, for practising decisions), revisiting the raise thresholds (ace-king facing a raise and a call is often a re-raise; this needs real strategy data), quick tags such as tilting (a bounded adjustment), tournament mode, phone builds. See the roadmap in `docs/architecture.md`.
