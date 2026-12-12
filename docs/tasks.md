@@ -85,10 +85,10 @@ M6 only narrows ranges preflop, from the strategy table, and falls back to any t
 
 Found in the M7a screenshot: ace-king on the button, facing a raise and a call with both blinds still to act, was advised to fold, because the blinds, who had only posted, counted as full opponents holding any two cards.
 
-- [ ] Players who have not acted yet in the hand (for example the blinds, or seats behind hero) are not counted as full opponents holding any two cards.
-- [ ] Their range reflects that they may fold or continue: what they continue with is the part of their range that would enter the pot facing the action so far, and the chance they fold is accounted for, instead of their whole range staying in.
-- [ ] The advice reason and confidence say when players still to act were estimated this way.
-- **Checks:** a test that ace-king facing a raise and a call, with players still to act, is not advised to fold in that spot; tests that a player who has not acted yet is estimated differently from one who has called; existing advice and range tests still pass.
+- [x] Players who have not acted yet (still owing chips to call, for example the blinds facing a raise, or players behind hero facing a bet after the flop) are not counted as full opponents holding any two cards (`playersYetToAct`, `core/ranges/range_estimate.h`).
+- [x] Their range reflects that they may fold or continue: each hand continues with a chance from the strategy table, the preflop widths or the postflop fold likelihoods, and hero's equity comes from `computeEquityWithPending` (`core/equity/equity.h`). Raise and bet decisions use a second run in which everyone left faces hero's raise; both runs share the sample budget of one.
+- [x] The advice reason and confidence say when players still to act were estimated this way, and that chips they may add are not in the pot odds.
+- **Checks:** the M7a screenshot spot (ace-king on the button, UTG raises to 6, CO calls, blinds to act) is advised to call, with 35% equity against 29% needed, not to fold (`tests/advice/test_pending.cpp`, `docs/screenshots/main.png`); ace-king against a single raise with the blinds to act is not a fold (heuristic model, without the chart); a player still to act is estimated differently from one who called; the equity limits (every hand stays: plain equity; every hand folds: equity against the rest; everyone folds: hero wins) hold within the Monte Carlo error; existing advice and range tests pass (two reason strings now say "equity if you raise / bet"). Timing: 157 to 195 ms for the slowest 9-player spots.
 
 ## M8: Opponent model, automatic notes, session profit
 

@@ -239,4 +239,83 @@ std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::
     return out;
 }
 
+std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<const Event> events, int heroSeat,
+                                           const RangeModel& model) {
+    const ReplayResult full = replay(table, events);
+    if (full.conflict) return {};
+    const HandState& end = full.state;
+    if (end.complete || end.street == Street::Showdown) return {};
+
+    // Preflop raises so far (hero's included), as the widths model counts them.
+    int raises = 0;
+    {
+        HandState s = startHand(table, full.state.overrides);
+        for (const Event& event : full.events) {
+            const auto seen = observe(s, event);
+            if (s.street == Street::Preflop && seen && seen->kind == Kind::Raise) ++raises;
+            if (applyEvent(s, event)) break;
+        }
+    }
+
+    std::optional<std::array<std::optional<HandGroup>, kComboCount>> groups;
+    std::vector<PendingPlayer> out;
+    for (int seat = 0; seat < end.config.seatCount; ++seat) {
+        const SeatState& st = end.seat(seat);
+        if (seat == heroSeat || !st.dealtIn || st.folded || st.allIn || end.amountToCall(seat) <= 0) continue;
+        PendingPlayer p{seat, {}, RangeBasis::Fallback, false};
+        p.stay.fill(1.0);
+        if (end.street == Street::Preflop && st.position) {
+            bool usedTable = false;
+            if (model.strategy) {
+                const double stackBB = static_cast<double>(end.startingEffectiveStack(seat)) /
+                                       static_cast<double>(table.config.stakes.bigBlind);
+                const std::string history = preflopHistory(table, events);
+                std::array<double, kComboCount> stay{};
+                bool covered = true;
+                for (int c = 0; c < kComboCount && covered; ++c) {
+                    const auto r = model.strategy->lookup({end.playersDealt, *st.position, stackBB, history, {comboHigh(c), comboLow(c)}});
+                    if (!r) {
+                        covered = false;
+                        break;
+                    }
+                    double fold = 0.0;
+                    for (const ActionFrequency& a : r->actions) fold += a.action == StrategyAction::Fold ? a.frequency : 0.0;
+                    stay[static_cast<std::size_t>(c)] = std::clamp(1.0 - fold, 0.0, 1.0);
+                }
+                if (covered) {
+                    p.stay = stay;
+                    p.basis = RangeBasis::Table;
+                    p.placeholder = model.strategy->info().source == StrategySource::Placeholder;
+                    usedTable = true;
+                }
+            }
+            if (!usedTable && model.order && model.widths) {
+                const PreflopWidth w = model.widths->lookup(end.playersDealt, *st.position, raises);
+                const double soft = model.widths->softness();
+                for (int c = 0; c < kComboCount; ++c) {
+                    const auto slice = model.order->slice(end.playersDealt, handClass(comboHigh(c), comboLow(c)));
+                    p.stay[static_cast<std::size_t>(c)] = inBand(slice, 0.0, w.raise + w.call, soft);
+                }
+                p.basis = RangeBasis::Heuristic;
+                p.placeholder = model.widths->placeholder();
+            }
+        } else if (end.street != Street::Preflop && model.postflop) {
+            const PostflopActionModel& pm = *model.postflop;
+            if (!groups) groups = groupCombos(end.board, pm);
+            const double toCall = static_cast<double>(end.amountToCall(seat));
+            const double potBefore = std::max(1.0, static_cast<double>(end.pot()) - toCall);
+            const PostflopSituation situation =
+                toCall / potBefore <= pm.smallBet() ? PostflopSituation::FacingSmall : PostflopSituation::FacingLarge;
+            for (int c = 0; c < kComboCount; ++c) {
+                const auto group = (*groups)[static_cast<std::size_t>(c)];
+                p.stay[static_cast<std::size_t>(c)] = group ? 1.0 - pm.likelihood(situation, PostflopAction::Fold, *group) : 0.0;
+            }
+            p.basis = RangeBasis::Heuristic;
+            p.placeholder = pm.placeholder();
+        }
+        out.push_back(p);
+    }
+    return out;
+}
+
 }  // namespace poker

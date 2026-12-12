@@ -17,6 +17,7 @@ add_executable(poker_tests
     reference_evaluator.cpp
     ranges/test_ranges.cpp
     advice/test_advice.cpp
+    advice/test_pending.cpp
     app/test_app_edit.cpp
     app/test_app_logic.cpp
     equity/reference_equity.cpp

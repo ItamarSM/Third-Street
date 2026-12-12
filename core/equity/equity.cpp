@@ -20,6 +20,7 @@ struct WeightedCombo {
 // An opponent's possible hands once known cards are removed.
 struct PreparedRange {
     std::vector<WeightedCombo> combos;
+    std::vector<double> stay;  // per combo, chance to stay in; empty: always stays
     std::vector<double> cumulative;  // running total of weights, for sampling
     double total = 0.0;
 };
@@ -121,14 +122,100 @@ public:
                     r.total += w;
                     r.combos.push_back({mask, w});
                     r.cumulative.push_back(r.total);
+                    combo_.push_back(c);
                 }
             }
             if (r.combos.empty()) {
                 throw EquityError("opponent " + std::to_string(i + 1) +
                                   "'s range has no hand left once known cards are removed");
             }
+            comboIndex_.push_back(std::move(combo_));
+            combo_.clear();
             ranges_.push_back(std::move(r));
         }
+    }
+
+    // Marks opponent `i` as pending: it stays in with stay[combo] (see computeEquityWithPending).
+    void setStay(std::size_t i, const std::array<double, kComboCount>& stay) {
+        PreparedRange& r = ranges_[i];
+        r.stay.clear();
+        for (const int c : comboIndex_[i]) {
+            const double p = stay[static_cast<std::size_t>(c)];
+            if (!(p >= 0.0 && p <= 1.0)) {
+                throw EquityError("a chance to stay in must be from 0 to 1");
+            }
+            r.stay.push_back(p);
+        }
+    }
+
+    // Monte Carlo where pending opponents may fold before the showdown.
+    EquityResult monteCarloWithFolds(std::uint64_t samples, Rng& rng) {
+        if (samples == 0) {
+            throw EquityError("Monte Carlo needs at least one sample");
+        }
+        const std::size_t players = ranges_.size() + 1;
+        std::vector<double> share(players, 0.0);
+        std::vector<char> in(players, 1);
+        std::vector<HandRank> ranks(players);
+        holes_.assign(players, 0);
+        holes_[0] = heroMask_;
+        std::vector<int> available;
+        available.reserve(deck_.size());
+        double sum = 0.0;
+        double sumSquares = 0.0;
+        double heroWin = 0.0;
+        double heroTie = 0.0;
+        for (std::uint64_t t = 0; t < samples; ++t) {
+            const std::uint64_t used = drawOpponents(rng);
+            for (std::size_t i = 0; i < ranges_.size(); ++i) {
+                const PreparedRange& r = ranges_[i];
+                in[i + 1] = r.stay.empty() || uniformReal(rng) < r.stay[drawn_[i]] ? 1 : 0;
+            }
+            available.clear();
+            for (const int c : deck_) {
+                if ((used & (std::uint64_t{1} << c)) == 0) {
+                    available.push_back(c);
+                }
+            }
+            std::uint64_t boardMask = boardMask_;
+            for (std::size_t k = 0; k < missing_; ++k) {
+                const auto j = k + static_cast<std::size_t>(uniformBelow(rng, available.size() - k));
+                std::swap(available[k], available[j]);
+                boardMask |= std::uint64_t{1} << available[k];
+            }
+            HandRank best;
+            int winners = 0;
+            for (std::size_t p = 0; p < players; ++p) {
+                if (!in[p]) continue;
+                ranks[p] = evaluate(CardSet(holes_[p] | boardMask));
+                if (winners == 0 || ranks[p] > best) {
+                    best = ranks[p];
+                    winners = 1;
+                } else if (ranks[p] == best) {
+                    ++winners;
+                }
+            }
+            double heroShare = 0.0;
+            for (std::size_t p = 0; p < players; ++p) {
+                if (in[p] && ranks[p] == best) {
+                    share[p] += 1.0 / winners;
+                    if (p == 0) heroShare = 1.0 / winners;
+                }
+            }
+            if (heroShare > 0.0) (winners == 1 ? heroWin : heroTie) += heroShare;
+            sum += heroShare;
+            sumSquares += heroShare * heroShare;
+        }
+        const double n = static_cast<double>(samples);
+        EquityResult r;
+        for (const double s : share) r.equity.push_back(s / n);
+        r.win = heroWin / n;
+        r.tie = heroTie / n;
+        r.trials = samples;
+        r.exactWork = exactWork();
+        const double mean = sum / n;
+        r.standardError = std::sqrt(std::max(0.0, sumSquares / n - mean * mean) / n);
+        return r;
     }
 
     std::uint64_t exactWork() const {
@@ -231,6 +318,7 @@ private:
     // Draws one hand per opponent in proportion to the weights, redrawing the whole set when
     // two opponents would share a card. Returns all cards in use.
     std::uint64_t drawOpponents(Rng& rng) {
+        drawn_.resize(ranges_.size());
         for (int attempt = 0; attempt < 100'000; ++attempt) {
             std::uint64_t used = known_;
             bool clash = false;
@@ -241,7 +329,9 @@ private:
                 if (it == r.cumulative.end()) {
                     --it;  // x rounded up to the total
                 }
-                const std::uint64_t mask = r.combos[static_cast<std::size_t>(it - r.cumulative.begin())].mask;
+                const auto picked = static_cast<std::size_t>(it - r.cumulative.begin());
+                const std::uint64_t mask = r.combos[picked].mask;
+                drawn_[i] = picked;
                 clash = (mask & used) != 0;
                 used |= mask;
                 holes_[i + 1] = mask;
@@ -272,6 +362,9 @@ private:
     std::vector<PreparedRange> ranges_;
     std::vector<std::uint64_t> holes_;  // hero, then each opponent, during a deal
     std::vector<HandRank> ranks_;
+    std::vector<std::vector<int>> comboIndex_;  // per opponent, the combo index of each prepared combo
+    std::vector<int> combo_;                    // being filled for the opponent being prepared
+    std::vector<std::size_t> drawn_;            // per opponent, the prepared combo drawn this trial
 };
 
 }  // namespace
@@ -284,6 +377,16 @@ EquityResult computeEquity(const std::array<Card, 2>& hero, std::span<const Rang
         options.method == EquityMethod::Exact ||
         (options.method == EquityMethod::Auto && calc.exactWork() <= options.exactLimit);
     return useExact ? calc.exact() : calc.monteCarlo(options.samples, rng);
+}
+
+EquityResult computeEquityWithPending(const std::array<Card, 2>& hero, std::span<const Range> active,
+                                      std::span<const PendingOpponent> pending, std::span<const Card> board,
+                                      CardSet dead, std::uint64_t samples, Rng& rng) {
+    std::vector<Range> all(active.begin(), active.end());
+    for (const PendingOpponent& p : pending) all.push_back(p.range);
+    Calculator calc(hero, all, board, dead);
+    for (std::size_t i = 0; i < pending.size(); ++i) calc.setStay(active.size() + i, pending[i].stay);
+    return calc.monteCarloWithFolds(samples, rng);
 }
 
 }  // namespace poker

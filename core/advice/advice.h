@@ -78,6 +78,10 @@ struct AdviceParameters {
     // "random" fallback (nothing could narrow it): equity against any two cards is overstated,
     // because players who bet after the flop rarely hold any two cards.
     double randomRangeCallPenalty = 0.10;
+    // When advice needs two equity runs (call or check, and the planned bet or raise), each run
+    // uses this share of EquityOptions::samples, to keep the time near one run's. Players still to
+    // act need Monte Carlo; a run without them may still be exact.
+    double twoRunSampleShare = 0.5;
 };
 
 struct AdviceInput {

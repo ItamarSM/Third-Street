@@ -58,4 +58,23 @@ EquityResult computeEquity(const std::array<Card, 2>& hero, std::span<const Rang
                            std::span<const Card> board, CardSet dead, const EquityOptions& options,
                            Rng& rng);
 
+// An opponent who still has to answer a bet: they hold a hand drawn from `range` like any
+// opponent, then stay in with probability `stay[combo]` (0 to 1) and fold otherwise.
+struct PendingOpponent {
+    Range range;
+    std::array<double, kComboCount> stay{};
+};
+
+// Hero's share of the pot at showdown when `pending` opponents may fold first. Monte Carlo only
+// (`samples` trials): in each trial every opponent is dealt a hand (no shared cards), each
+// pending opponent stays with their hand's `stay` chance, and the pot is split among hero and
+// the opponents still in. A folded opponent's cards stay out of the deck; if everyone folds,
+// hero wins the pot. equity[] lists hero, then `active`, then `pending` (0 for a fold). With
+// every `stay` at 1 this is computeEquity; with every `stay` at 0 it is computeEquity against
+// `active` alone (the pending hands only remove cards). Throws EquityError for invalid input,
+// as computeEquity does, or a `stay` value outside 0 to 1.
+EquityResult computeEquityWithPending(const std::array<Card, 2>& hero, std::span<const Range> active,
+                                      std::span<const PendingOpponent> pending, std::span<const Card> board,
+                                      CardSet dead, std::uint64_t samples, Rng& rng);
+
 }  // namespace poker

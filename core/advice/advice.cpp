@@ -169,28 +169,64 @@ Advice fromStrategy(const Spot& spot, const StrategyLookup& r, bool randomPick, 
     return a;
 }
 
-Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool randomRange, bool heuristicRange, bool postflop,
-                  const AdviceParameters& p, Chips effectiveStack) {
+// Hero's equity for one planned action, and how the players still to act were counted.
+struct EquityRun {
+    EquityResult eq;
+    int pending = 0;                // players still to act counted by how often they continue
+    std::vector<int> modelledSeats;  // their seats
+    bool pendingHeuristic = false;
+    bool pendingPlaceholder = false;
+};
+
+// The bet or raise hero would make, if hero may bet or raise: a bet of betPotFraction of the pot,
+// or a raise to raiseMultiple times the bet; all-in when the stack is short against the pot.
+std::optional<std::pair<AdviceAction, Chips>> plannedAggression(const Spot& spot, const AdviceParameters& p,
+                                                                Chips effectiveStack) {
+    const LegalActions& l = spot.legal;
+    if (!(l.bet || l.raise)) return std::nullopt;
+    const Chips pot = spot.pot();
+    const double spr = pot == 0 ? 0.0 : static_cast<double>(effectiveStack) / static_cast<double>(pot);
+    if (spr <= p.jamStackToPot && l.allIn) return std::pair{AdviceAction::AllIn, l.maxTo};
+    const Chips to = l.bet ? spot.committed() + static_cast<Chips>(std::llround(p.betPotFraction * static_cast<double>(pot)))
+                           : static_cast<Chips>(std::llround(p.raiseMultiple * static_cast<double>(spot.s.currentBet)));
+    return legalRaise(spot, to);
+}
+
+Event heroEvent(int hero, AdviceAction action, Chips amount) {
+    switch (action) {
+        case AdviceAction::Bet: return Bet{hero, amount};
+        case AdviceAction::Raise: return Raise{hero, amount};
+        case AdviceAction::AllIn: return AllIn{hero};
+        case AdviceAction::Call: return Call{hero};
+        case AdviceAction::Check: return Check{hero};
+        case AdviceAction::Fold: return Fold{hero};
+    }
+    return Fold{hero};
+}
+
+std::string playersText(int n) { return n == 1 ? "1 player" : std::to_string(n) + " players"; }
+
+// `passive`: hero's equity if hero calls (or checks); `aggressive`: if hero makes the planned bet
+// or raise, when hero may. Players still to act in each case count by how often they continue.
+Advice fromEquity(const Spot& spot, const EquityRun& passive, const EquityRun* aggressive,
+                  const std::optional<std::pair<AdviceAction, Chips>>& planned, int opponents, bool randomRange,
+                  bool heuristicRange, bool postflop, const AdviceParameters& p, Chips effectiveStack) {
     Advice a;
     a.basis = AdviceBasis::EquityHeuristic;
-    const double e = eq.equity[0];
+    const double e = passive.eq.equity[0];
+    const double ea = aggressive ? aggressive->eq.equity[0] : 0.0;
     const int extra = std::max(0, opponents - 1);
     const double betThreshold = p.betEquity + extra * p.perExtraOpponent;
     const double raiseThreshold = p.raiseEquity + extra * p.perExtraOpponent;
     const LegalActions& l = spot.legal;
     const Chips pot = spot.pot();
     const double spr = pot == 0 ? 0.0 : static_cast<double>(effectiveStack) / static_cast<double>(pot);
-    const bool canRaise = l.bet || l.raise;
+    const bool canRaise = aggressive && planned;
     bool thresholdDecided = false;
     bool penaltyUsed = false;
-
-    // A bet or raise, all-in when the stack is short against the pot.
-    const auto aggressive = [&](Chips to) {
-        if (spr <= p.jamStackToPot && l.allIn) {
-            return std::pair{AdviceAction::AllIn, l.maxTo};
-        }
-        return legalRaise(spot, to);
-    };
+    bool usedAggressive = false;
+    const std::string facing =
+        aggressive && aggressive->pending > 0 ? " (with " + playersText(aggressive->pending) + " facing it counted by how often they continue)" : "";
 
     std::string why;
     if (l.call) {
@@ -206,13 +242,13 @@ Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool 
                           " because the opponent's range is unknown and equity against any two cards is "
                           "overstated"
                     : "";
-        if (e >= raiseThreshold && canRaise) {
-            const auto [action, amount] = aggressive(
-                static_cast<Chips>(std::llround(p.raiseMultiple * static_cast<double>(spot.s.currentBet))));
-            a.action = action;
-            a.amount = amount;
+        if (canRaise && ea >= raiseThreshold) {
+            a.action = planned->first;
+            a.amount = planned->second;
             thresholdDecided = true;
-            why = percent(e) + " equity is at least the " + percent(raiseThreshold) + " raise threshold (heuristic)";
+            usedAggressive = true;
+            why = percent(ea) + " equity if you raise" + facing + " is at least the " + percent(raiseThreshold) +
+                  " raise threshold (heuristic)";
         } else if (e >= callThreshold) {
             a.action = AdviceAction::Call;
             a.amount = call;
@@ -223,22 +259,27 @@ Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool 
             penaltyUsed = penalty && e >= required;
             why = percent(e) + " equity is below the " + need + extraNeed;
         }
+        if (!usedAggressive && passive.pending > 0) {
+            why += "; " + playersText(passive.pending) + " still to act " + (passive.pending == 1 ? "is" : "are") +
+                   " counted by how often they continue";
+        }
         if (a.action == AdviceAction::Call && call == spot.stack()) {
             a.action = AdviceAction::AllIn;  // the call takes the whole stack
             a.amount = l.maxTo;
         }
     } else {
         thresholdDecided = true;
-        if (e >= betThreshold && canRaise) {
-            const Chips to = l.bet ? spot.committed() + static_cast<Chips>(std::llround(p.betPotFraction * static_cast<double>(pot)))
-                                   : static_cast<Chips>(std::llround(p.raiseMultiple * static_cast<double>(spot.s.currentBet)));
-            const auto [action, amount] = aggressive(to);
-            a.action = action;
-            a.amount = amount;
-            why = percent(e) + " equity is at least the " + percent(betThreshold) + " bet threshold (heuristic)";
+        if (canRaise && ea >= betThreshold) {
+            a.action = planned->first;
+            a.amount = planned->second;
+            usedAggressive = true;
+            why = percent(ea) + " equity if you bet" + facing + " is at least the " + percent(betThreshold) +
+                  " bet threshold (heuristic)";
         } else {
             a.action = AdviceAction::Check;
-            why = percent(e) + " equity is below the " + percent(betThreshold) + " bet threshold (heuristic)";
+            const double shown = canRaise ? ea : e;
+            why = percent(shown) + " equity" + (canRaise ? " if you bet" + facing : std::string()) + " is below the " +
+                  percent(betThreshold) + " bet threshold (heuristic)";
         }
     }
     if (a.action == AdviceAction::AllIn && spr <= p.jamStackToPot && thresholdDecided) {
@@ -246,16 +287,20 @@ Advice fromEquity(const Spot& spot, const EquityResult& eq, int opponents, bool 
                " (heuristic), so all-in";
     }
     a.potFraction = potFraction(spot, a.action, a.amount);
-    addEquity(a, eq);
+    const EquityRun& shownRun = usedAggressive || (!l.call && canRaise) ? *aggressive : passive;
+    addEquity(a, shownRun.eq);
     std::string head = describeAction(spot, a.action, a.amount);
     head[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(head[0])));
     a.reason = head + ": " + why + ".";
 
     // Confidence (see docs/architecture.md).
     const bool multiwayPostflop = postflop && opponents > 1;
-    const bool precise = eq.exact || eq.standardError < 0.01;
+    const bool precise = shownRun.eq.exact || shownRun.eq.standardError < 0.01;
+    const bool pendingUsed = passive.pending > 0 || (aggressive && aggressive->pending > 0);
     if (randomRange) a.confidenceNotes.push_back("an opponent's range is unknown (any two cards)");
     if (heuristicRange) a.confidenceNotes.push_back("heuristic range model");
+    if (pendingUsed) a.confidenceNotes.push_back("players still to act were estimated by how often they continue (heuristic)");
+    if (l.call && passive.pending > 0) a.confidenceNotes.push_back("chips that players still to act may add are not counted in the pot odds");
     if (multiwayPostflop) a.confidenceNotes.push_back("multiway after the flop has no solved baseline");
     if (thresholdDecided) a.confidenceNotes.push_back("heuristic bet/raise thresholds decided the action");
     if (penaltyUsed) a.confidenceNotes.push_back("heuristic call penalty for an unknown range");
@@ -304,19 +349,36 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
     const RangeModel rangeModel{input.strategy, input.preflopOrder, input.preflopWidths, input.postflopModel,
                                 &input.stats};
     const std::vector<OpponentRange> estimated = estimateOpponentRanges(input.table, input.events, hero, rangeModel);
-    std::vector<Range> ranges;
-    bool randomRange = false;
-    bool heuristicRange = false;
-    bool placeholderRange = false;
-    for (const OpponentRange& r : estimated) {
-        ranges.push_back(r.range);
-        randomRange = randomRange || r.basis == RangeBasis::Fallback;
-        heuristicRange = heuristicRange || r.basis == RangeBasis::Heuristic;
-        placeholderRange = placeholderRange || r.placeholder;
-    }
-    const EquityResult eq = computeEquity(*s.heroCards, ranges, s.board, CardSet{}, input.equityOptions, rng);
 
-    Advice advice;
+    // Equity for one planned hero action: opponents who would still have to answer a bet after it
+    // count by how often they continue; the others are full opponents.
+    const auto runEquity = [&](const Event& heroAction, std::uint64_t samples) {
+        std::vector<Event> events(input.events.begin(), input.events.end());
+        events.push_back(heroAction);
+        const std::vector<PendingPlayer> pending = playersYetToAct(input.table, events, hero, rangeModel);
+        EquityRun run;
+        std::vector<Range> active;
+        std::vector<PendingOpponent> folding;
+        for (const OpponentRange& r : estimated) {
+            const auto it = std::find_if(pending.begin(), pending.end(), [&](const PendingPlayer& p) { return p.seat == r.seat; });
+            if (it == pending.end() || it->basis == RangeBasis::Fallback) {
+                active.push_back(r.range);
+                continue;
+            }
+            folding.push_back({r.range, it->stay});
+            run.modelledSeats.push_back(r.seat);
+            run.pendingHeuristic = run.pendingHeuristic || it->basis == RangeBasis::Heuristic;
+            run.pendingPlaceholder = run.pendingPlaceholder || it->placeholder;
+        }
+        run.pending = static_cast<int>(folding.size());
+        EquityOptions options = input.equityOptions;
+        options.samples = samples;
+        run.eq = folding.empty() ? computeEquity(*s.heroCards, active, s.board, CardSet{}, options, rng)
+                                 : computeEquityWithPending(*s.heroCards, active, folding, s.board, CardSet{}, samples, rng);
+        return run;
+    };
+    const auto planned = plannedAggression(spot, input.parameters, s.effectiveStack(hero));
+
     std::optional<StrategyLookup> lookup;
     if (!postflop && input.strategy) {
         const double stackBB = static_cast<double>(s.startingEffectiveStack(hero)) /
@@ -324,6 +386,28 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
         lookup = input.strategy->lookup({s.playersDealt, *s.seat(hero).position, stackBB,
                                          preflopHistory(input.table, input.events), *s.heroCards});
     }
+    // Two runs (call or check, and the planned bet or raise) share the time budget of one.
+    const bool twoRuns = !lookup && planned.has_value();
+    const std::uint64_t samples =
+        twoRuns ? std::max<std::uint64_t>(1, static_cast<std::uint64_t>(std::llround(
+                                                 static_cast<double>(input.equityOptions.samples) * input.parameters.twoRunSampleShare)))
+                : input.equityOptions.samples;
+    const EquityRun passive = runEquity(spot.legal.call ? Event{Call{hero}} : Event{Check{hero}}, samples);
+    std::optional<EquityRun> aggressive;
+    if (twoRuns) aggressive = runEquity(heroEvent(hero, planned->first, planned->second), samples);
+    const EquityResult& eq = passive.eq;
+
+    bool randomRange = false;
+    bool heuristicRange = passive.pendingHeuristic || (aggressive && aggressive->pendingHeuristic);
+    bool placeholderRange = passive.pendingPlaceholder || (aggressive && aggressive->pendingPlaceholder);
+    for (const OpponentRange& r : estimated) {
+        const bool modelled = std::find(passive.modelledSeats.begin(), passive.modelledSeats.end(), r.seat) != passive.modelledSeats.end();
+        randomRange = randomRange || (r.basis == RangeBasis::Fallback && !modelled);
+        heuristicRange = heuristicRange || r.basis == RangeBasis::Heuristic;
+        placeholderRange = placeholderRange || r.placeholder;
+    }
+
+    Advice advice;
     if (lookup) {
         advice = fromStrategy(spot, *lookup, input.randomPick, rng);
         addEquity(advice, eq);
@@ -332,8 +416,9 @@ std::optional<Advice> advise(const AdviceInput& input, Rng& rng) {
                                     static_cast<double>(spot.pot() + spot.legal.callAmount);
         }
     } else {
-        advice = fromEquity(spot, eq, static_cast<int>(estimated.size()), randomRange, heuristicRange, postflop,
-                            input.parameters, s.effectiveStack(hero));
+        advice = fromEquity(spot, passive, aggressive ? &*aggressive : nullptr, planned,
+                            static_cast<int>(estimated.size()), randomRange, heuristicRange, postflop, input.parameters,
+                            s.effectiveStack(hero));
         if (!postflop && input.strategy) {
             advice.confidenceNotes.push_back("this spot is not in the strategy table");
         }

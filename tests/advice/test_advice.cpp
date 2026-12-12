@@ -203,7 +203,7 @@ TEST_CASE("equity advice facing a bet: fold, call and raise", "[advice][equity-a
     CHECK(raise.amount == 30);
     CHECK(raise.equity == 1.0);
     CHECK(raise.equityExact);
-    CHECK(raise.reason == "Raise to 30 (15 BB): 100% equity is at least the 65% raise threshold (heuristic).");
+    CHECK(raise.reason == "Raise to 30 (15 BB): 100% equity if you raise is at least the 65% raise threshold (heuristic).");
     CHECK(raise.confidence == Confidence::Low);
     CHECK(hasNote(raise, "heuristic bet/raise thresholds"));
 
@@ -283,7 +283,7 @@ TEST_CASE("equity advice with no bet: bet, check, and all-in when the stack is s
     CHECK(bet.action == AdviceAction::Bet);
     CHECK(bet.amount == 10);  // 50% of the pot
     CHECK(bet.potFraction == 0.5);
-    CHECK(bet.reason == "Bet 10: 100% equity is at least the 60% bet threshold (heuristic).");
+    CHECK(bet.reason == "Bet 10: 100% equity if you bet is at least the 60% bet threshold (heuristic).");
 
     const Advice check = adviseOk(headsUpRiver("7c 2d", "Ah Kh Qs 9c 5d", 0, 200, 10).input());
     CHECK(check.action == AdviceAction::Check);

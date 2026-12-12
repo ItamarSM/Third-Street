@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -68,5 +69,29 @@ struct RangeModel {
 // are not removed here; computeEquity does that.
 std::vector<OpponentRange> estimateOpponentRanges(const TableState& table, std::span<const Event> events,
                                                   int heroSeat, const RangeModel& model);
+
+// An opponent who still has to answer a bet, with how likely each hand is to continue (call or
+// raise) rather than fold.
+struct PendingPlayer {
+    int seat;
+    std::array<double, kComboCount> stay{};  // 0 to 1 per combo
+    // Table: from the strategy table; Heuristic: preflop widths or postflop likelihoods;
+    // Fallback: no model covers the spot, so every hand stays (a full opponent).
+    RangeBasis basis = RangeBasis::Fallback;
+    bool placeholder = false;
+};
+
+// Opponents who, after `events`, face a bet they have not answered yet: dealt in, not folded,
+// not all-in, with chips still to call. Put hero's planned action at the end of `events` to see
+// who will face it (after a call, the blinds still to act; after a raise, everyone left).
+// Their chance to continue, per hand:
+//   Preflop: 1 minus the strategy table's fold frequency when the spot covers every hand;
+//   otherwise the preflop widths for their position and the raises so far, continuing with the
+//   hands that would call or raise (the top raise + call share), edges blended over `softness`.
+//   After the flop: 1 minus the postflop fold likelihood for the hand's board group, facing a
+//   small or large bet by the chips to call relative to the pot before the bet.
+// Pure and deterministic; empty if the events conflict.
+std::vector<PendingPlayer> playersYetToAct(const TableState& table, std::span<const Event> events, int heroSeat,
+                                           const RangeModel& model);
 
 }  // namespace poker
